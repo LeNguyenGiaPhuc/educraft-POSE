@@ -28,12 +28,10 @@ const criteriaSchema: JsonSchema = {
         type: 'OBJECT',
         properties: { content: { type: 'STRING' } },
         required: ['content'],
-        additionalProperties: false,
       },
     },
   },
   required: ['criteria'],
-  additionalProperties: false,
 };
 
 function textFromResponse(value: unknown): string {

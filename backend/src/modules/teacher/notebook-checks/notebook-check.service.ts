@@ -44,6 +44,18 @@ function toPublicNotebookCheck(activity: NonNullable<NotebookCheckDetail>) {
 function toPublicSubmission(submission: NonNullable<SubmissionReview>) {
   return {
     ...submission,
+    period: {
+      ...submission.period,
+      activity: {
+        ...submission.period.activity,
+        referenceFiles: submission.period.activity.referenceFiles.map((file) => ({
+          id: file.id,
+          mime_type: file.mime_type,
+          byte_size: Number(file.byte_size),
+          sort_order: file.sort_order,
+        })),
+      },
+    },
     files: submission.files.map((file) => ({
       id: file.id,
       mime_type: file.mime_type,

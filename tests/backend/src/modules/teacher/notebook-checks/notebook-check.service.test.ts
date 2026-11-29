@@ -622,6 +622,15 @@ describe('NotebookCheckService', () => {
         period: {
           activity: {
             activity: { classroom_subject_id: 'cs-1' },
+            referenceFiles: [
+              {
+                id: 'reference-1',
+                storage_key: 'private/reference-1.jpg',
+                mime_type: 'image/jpeg',
+                byte_size: BigInt(20),
+                sort_order: 1,
+              },
+            ],
           },
         },
         files: [
@@ -640,6 +649,9 @@ describe('NotebookCheckService', () => {
 
       expect(result.files[0]).not.toHaveProperty('storage_key');
       expect(result.files[0].byte_size).toBe(10);
+      expect(result.period.activity.referenceFiles[0]).not.toHaveProperty('storage_key');
+      expect(result.period.activity.referenceFiles[0].byte_size).toBe(20);
+      expect(() => JSON.stringify(result)).not.toThrow();
     });
 
     it('downloadReferenceFile authorizes the teacher before opening private storage', async () => {

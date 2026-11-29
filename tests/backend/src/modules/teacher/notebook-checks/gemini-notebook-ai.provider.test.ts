@@ -76,9 +76,12 @@ describe('Gemini notebook AI provider', () => {
     expect(imageParts).toHaveLength(2);
     expect(firstBody.generationConfig.responseSchema.type).toBe('OBJECT');
     expect(firstBody.generationConfig.responseSchema.properties.reference_text.type).toBe('STRING');
+    expect(firstBody.generationConfig.responseSchema).not.toHaveProperty('additionalProperties');
     expect(secondBody.generationConfig.responseSchema.type).toBe('OBJECT');
     expect(secondBody.generationConfig.responseSchema.properties.suggestions.type).toBe('ARRAY');
     expect(secondBody.generationConfig.responseSchema.properties.suggestions.items.properties.confidence.type).toBe('NUMBER');
+    expect(secondBody.generationConfig.responseSchema).not.toHaveProperty('additionalProperties');
+    expect(secondBody.generationConfig.responseSchema.properties.suggestions.items).not.toHaveProperty('additionalProperties');
     expect(fetchMock.mock.calls[0][0]).toContain('/models/gemini-test:generateContent?key=test-key');
   });
 

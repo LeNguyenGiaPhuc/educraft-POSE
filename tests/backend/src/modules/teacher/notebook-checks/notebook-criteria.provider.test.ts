@@ -53,6 +53,7 @@ describe('Gemini notebook criteria provider', () => {
     expect(body.systemInstruction.parts[0].text).not.toContain('sample-image');
     expect(body.contents[0].parts.some((part: Record<string, unknown>) => part.inline_data)).toBe(true);
     expect(body.generationConfig.responseSchema.properties.criteria.type).toBe('ARRAY');
+    expect(JSON.stringify(body.generationConfig.responseSchema)).not.toContain('additionalProperties');
   });
 
   it.each([

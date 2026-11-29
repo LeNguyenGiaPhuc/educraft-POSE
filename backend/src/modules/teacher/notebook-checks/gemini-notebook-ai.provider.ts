@@ -29,7 +29,6 @@ const ocrSchema: JsonSchema = {
     submission_text: { type: 'STRING' },
   },
   required: ['reference_text', 'submission_text'],
-  additionalProperties: false,
 };
 
 const evaluationSchema: JsonSchema = {
@@ -50,12 +49,10 @@ const evaluationSchema: JsonSchema = {
           confidence: { type: 'NUMBER', minimum: 0, maximum: 1 },
         },
         required: ['criterion_id', 'status', 'note', 'evidence', 'confidence'],
-        additionalProperties: false,
       },
     },
   },
   required: ['suggestions'],
-  additionalProperties: false,
 };
 
 function unavailable(message: string): AiAnalysisResult {
