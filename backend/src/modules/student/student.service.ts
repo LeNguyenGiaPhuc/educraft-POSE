@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma.js';
+import { env } from '../../config/env.js';
 import { AppError, BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors/app-error.js';
 import { defaultStorageProvider } from '../storage/storage-factory.js';
 import { generateStorageKey, validateMaterialFile } from '../storage/file-validation.js';
@@ -184,6 +185,46 @@ export const studentService = {
     };
   },
 
+  async summarizeLesson(studentId: string, lessonId: string) {
+    const lesson = await this.getLesson(studentId, lessonId);
+    if (lesson.classroom.status !== 'ACTIVE') throw new ForbiddenError('Lớp đã học chỉ được xem lại bài học');
+    const enrollment = await prisma.classroomEnrollment.findFirst({
+      where: { student_id: studentId, classroom_id: lesson.classroom.id, left_at: null },
+      select: { id: true },
+    });
+    if (!enrollment) throw new ForbiddenError('Chỉ học sinh trong lớp hiện tại mới tạo được tóm tắt');
+
+    const sources = lesson.materials.flatMap((material) => material.versions
+      .filter((version) => version.processingStatus === 'PROCESSED' && version.publishedAt)
+      .flatMap((version) => version.sources.filter((source) => source.content.trim()).map((source) => ({
+        id: source.id,
+        label: `${material.name} · ${source.position}`,
+        content: source.content,
+        materialName: material.name,
+        position: source.position,
+      }))));
+    if (!sources.length) throw new BadRequestError('Bài học chưa có học liệu đã xử lý và công bố để tóm tắt');
+    const sourceBytes = Buffer.byteLength(JSON.stringify(sources), 'utf8');
+    if (sourceBytes > env.AI_MAX_TEXT_CONTEXT_BYTES) throw new BadRequestError('Học liệu quá dài để tóm tắt trong một lần');
+
+    const result = await studentTutorAiProvider.answer({
+      purpose: 'SUMMARY',
+      subjectName: lesson.subject.name,
+      question: `Hãy tóm tắt bài học "${lesson.title}" bằng tiếng Việt thành 3 đến 5 ý ngắn gọn, dễ hiểu cho học sinh. Chỉ dùng học liệu được cung cấp, nêu các ý chính và trích dẫn nguồn cho từng ý.`,
+      history: [],
+      sources: sources.map(({ id, label, content }) => ({ id, label, content })),
+    });
+    const sourceById = new Map(sources.map((source) => [source.id, source]));
+    return {
+      summary: result.answer,
+      sources: result.citations.map((citation) => {
+        const source = sourceById.get(citation.segmentId);
+        if (!source) throw new AppError('Tóm tắt chứa nguồn không hợp lệ', 502, 'AI_PROVIDER_INVALID_RESPONSE');
+        return { segmentId: source.id, materialName: source.materialName, position: source.position, excerpt: citation.excerpt };
+      }),
+    };
+  },
+
   async createPracticeSession(studentId: string, input: { classroomSubjectId: string; lessonIds: string[]; exerciseType: 'QUIZ' | 'WRITTEN'; difficulty: 'BASIC' | 'INTERMEDIATE' | 'ADVANCED'; questionCount: number }) {
     const membership = await prisma.classroomEnrollment.findFirst({
       where: { student_id: studentId, left_at: null, classroom: { status: 'ACTIVE' } },
@@ -252,7 +293,7 @@ export const studentService = {
           answer_key: question.answerKey,
           marking_criteria: question.markingCriteria,
           explanation: question.explanation,
-          sort_order: index,
+          sort_order: index + 1,
           citations: { create: question.citations.map((citation) => ({ segment_id: citation.segmentId, excerpt: citation.excerpt })) },
         })) },
       },
@@ -353,7 +394,7 @@ export const studentService = {
       where: { student_id: studentId }, select: { classroom_id: true },
     });
     const classroomIds = memberships.map((item) => item.classroom_id);
-    return prisma.activity.findMany({
+    const activities = await prisma.activity.findMany({
       where: {
         classroomSubject: { classroom_id: { in: classroomIds } },
         status: { in: ['PUBLISHED', 'CLOSED'] },
@@ -400,6 +441,19 @@ export const studentService = {
         },
       },
     });
+    return activities.map((activity) => ({
+      ...activity,
+      notebookCheck: activity.notebookCheck ? {
+        ...activity.notebookCheck,
+        periods: activity.notebookCheck.periods.map((period) => ({
+          ...period,
+          submissions: period.submissions.map((submission) => ({
+            ...submission,
+            files: submission.files.map((file) => ({ ...file, byte_size: Number(file.byte_size) })),
+          })),
+        })),
+      } : null,
+    }));
   },
 
   async submitExercise(studentId: string, activityId: string, input: { answers: Array<{ questionId: string; answer: string }> }) {
@@ -535,12 +589,13 @@ export const studentService = {
 
   async saveNotebookImages(studentId: string, activityId: string, files: Array<{ originalname: string; mimetype: string; size: number; buffer: Buffer }>, mode: 'append' | 'replace') {
     if (!files.length) throw new BadRequestError('Chọn ít nhất một ảnh JPEG hoặc PNG');
-    if (files.length > 10) throw new BadRequestError('Mỗi bài nộp tối đa 10 ảnh');
+    if (files.length > 5) throw new BadRequestError('Mỗi bài nộp tối đa 5 ảnh');
     for (const file of files) {
       const validation = validateMaterialFile(file);
       if (!validation.isValid || !['image/jpeg', 'image/png'].includes(file.mimetype)) {
         throw new BadRequestError(validation.error ?? 'Chỉ chấp nhận ảnh JPEG hoặc PNG hợp lệ');
       }
+      if (file.size > 10 * 1024 * 1024) throw new BadRequestError('Mỗi ảnh vở không được vượt quá 10MB');
     }
 
     // Reject invalid uploads before writing their bytes to external storage. The same checks
@@ -563,7 +618,7 @@ export const studentService = {
     });
     if (preflightSubmission && preflightSubmission.status !== 'CURRENT') throw new ConflictError('Bài nộp đã khóa và không thể sửa');
     if (mode === 'append' && !preflightSubmission) throw new BadRequestError('Chưa có bài nộp hiện tại; hãy thay ảnh để tạo bài nộp mới');
-    if (mode === 'append' && (preflightSubmission?.files.length ?? 0) + files.length > 10) throw new BadRequestError('Mỗi bài nộp tối đa 10 ảnh');
+    if (mode === 'append' && (preflightSubmission?.files.length ?? 0) + files.length > 5) throw new BadRequestError('Mỗi bài nộp tối đa 5 ảnh');
 
     const keys = files.map((file) => generateStorageKey(file.originalname));
     try {
@@ -602,29 +657,29 @@ export const studentService = {
           oldKeys = mode === 'replace' ? submission.files.map((file) => file.storage_key) : [];
           const offset = mode === 'append' ? submission.files.length : 0;
           if (mode === 'replace') await tx.notebookSubmissionFile.deleteMany({ where: { submission_id: submission.id } });
-          if (mode === 'append' && submission.files.length + files.length > 10) throw new BadRequestError('Mỗi bài nộp tối đa 10 ảnh');
+          if (mode === 'append' && submission.files.length + files.length > 5) throw new BadRequestError('Mỗi bài nộp tối đa 5 ảnh');
+          await tx.notebookAIDraft.deleteMany({ where: { submission_id: submission.id } });
           submission = await tx.notebookSubmission.update({
             where: { id: submission.id },
             data: {
               updated_at: new Date(),
-              files: { create: files.map((file, index) => ({ storage_key: keys[index], mime_type: file.mimetype, byte_size: file.size, sort_order: offset + index })) },
+              processing_status: 'PENDING',
+              analysis_attempt_id: null,
+              files: { create: files.map((file, index) => ({ storage_key: keys[index], mime_type: file.mimetype, byte_size: file.size, sort_order: offset + index + 1 })) },
             },
             include: { files: { orderBy: { sort_order: 'asc' } } },
           });
         } else {
           if (mode === 'append') throw new BadRequestError('Chưa có bài nộp hiện tại; hãy thay ảnh để tạo bài nộp mới');
-          if (files.length > 10) throw new BadRequestError('Mỗi bài nộp tối đa 10 ảnh');
+          if (files.length > 5) throw new BadRequestError('Mỗi bài nộp tối đa 5 ảnh');
           submission = await tx.notebookSubmission.create({
             data: {
               student_id: studentId,
               period_id: period.id,
-              files: { create: files.map((file, index) => ({ storage_key: keys[index], mime_type: file.mimetype, byte_size: file.size, sort_order: index })) },
+              files: { create: files.map((file, index) => ({ storage_key: keys[index], mime_type: file.mimetype, byte_size: file.size, sort_order: index + 1 })) },
             },
             include: { files: { orderBy: { sort_order: 'asc' } } },
           });
-        }
-        if (!activity.notebookCheck.criteria_locked_at) {
-          await tx.notebookCheckActivity.update({ where: { activity_id: activityId }, data: { criteria_locked_at: new Date() } });
         }
         return { id: submission.id, status: submission.status, submittedAt: submission.submitted_at, updatedAt: submission.updated_at, files: submission.files.map((file) => ({ id: file.id, mimeType: file.mime_type, order: file.sort_order })) };
       });
@@ -836,15 +891,16 @@ export const studentService = {
     });
   },
 
-  async sendChatTurn(studentId: string, conversationId: string, input: { question: string; classroomSubjectId?: string }) {
+  async sendChatTurn(studentId: string, conversationId: string, input: { question: string; classroomSubjectId: string }) {
     const conversation = await prisma.aIConversation.findFirst({ where: { id: conversationId, student_id: studentId }, select: { id: true, classroom_id: true } });
     if (!conversation) throw new NotFoundError('Không tìm thấy hội thoại');
     const enrollment = await prisma.classroomEnrollment.findFirst({ where: { student_id: studentId, classroom_id: conversation.classroom_id, left_at: null, classroom: { status: 'ACTIVE' } }, select: { id: true } });
     if (!enrollment) throw new ForbiddenError('Hội thoại lớp cũ chỉ được xem lại');
-    if (input.classroomSubjectId) {
-      const subject = await prisma.classroomSubject.findFirst({ where: { id: input.classroomSubjectId, classroom_id: conversation.classroom_id }, select: { id: true } });
-      if (!subject) throw new ForbiddenError('Môn học không thuộc lớp của hội thoại này');
-    }
+    const subject = await prisma.classroomSubject.findFirst({
+      where: { id: input.classroomSubjectId, classroom_id: conversation.classroom_id },
+      select: { id: true, subject: { select: { name: true } } },
+    });
+    if (!subject) throw new ForbiddenError('Môn học không thuộc lớp của hội thoại này');
 
     const segments = await prisma.materialSegment.findMany({
       where: {
@@ -852,33 +908,42 @@ export const studentService = {
         materialVersion: {
           processing_status: 'PROCESSED', published_at: { not: null },
           material: { status: 'PUBLISHED', lesson: {
-            status: 'PUBLISHED', ...(input.classroomSubjectId ? { classroom_subject_id: input.classroomSubjectId } : {}),
+            status: 'PUBLISHED', classroom_subject_id: input.classroomSubjectId,
             classroomSubject: { classroom_id: conversation.classroom_id },
           } },
         },
       }, take: 80, orderBy: { ordinal: 'asc' },
-      select: { id: true, content: true, position_label: true, materialVersion: { select: { material: { select: { title: true, lesson: { select: { title: true } } } } } } },
+      select: { id: true, content: true, position_label: true, materialVersion: { select: { material: { select: { file_name: true, lesson: { select: { title: true } } } } } } },
     });
     const terms = input.question.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 2);
     const sources = segments.map((segment) => ({ segment, score: terms.reduce((score, term) => score + (segment.content.toLocaleLowerCase().includes(term) ? 1 : 0), 0) }))
       .sort((a, b) => b.score - a.score).slice(0, 6).map(({ segment }) => ({
         id: segment.id,
-        label: `${segment.materialVersion.material.lesson.title} · ${segment.materialVersion.material.title} · ${segment.position_label}`,
+        label: `${segment.materialVersion.material.lesson.title} · ${segment.materialVersion.material.file_name} · ${segment.position_label}`,
         content: segment.content,
       }));
-    const previous = await prisma.aIChatTurn.findMany({ where: { conversation_id: conversationId, status: 'ANSWERED' }, orderBy: { created_at: 'desc' }, take: 5, include: { messages: { orderBy: { created_at: 'asc' }, select: { role: true, content: true } } } });
+    const previous = await prisma.aIChatTurn.findMany({
+      where: {
+        conversation_id: conversationId,
+        status: 'ANSWERED',
+        messages: { some: { role: 'USER', attributed_classroom_subject_id: input.classroomSubjectId } },
+      },
+      orderBy: { created_at: 'desc' },
+      take: 5,
+      include: { messages: { orderBy: { created_at: 'asc' }, select: { role: true, content: true } } },
+    });
     const history = previous.reverse().flatMap((turn) => turn.messages.map((message) => ({ role: message.role === 'USER' ? 'user' as const : 'model' as const, content: message.content })));
     const turn = await prisma.aIChatTurn.create({ data: { conversation_id: conversationId, status: 'PENDING', messages: { create: { role: 'USER', content: input.question, attributed_classroom_subject_id: input.classroomSubjectId } } }, select: { id: true, status: true, created_at: true } });
     await prisma.aIConversation.update({ where: { id: conversationId }, data: { updated_at: new Date() } });
 
-    if (!sources.length) {
-      const message = 'Chưa có học liệu đã xử lý và xuất bản phù hợp trong lớp để trả lời câu hỏi này.';
-      await prisma.$transaction([prisma.aIMessage.create({ data: { turn_id: turn.id, role: 'ASSISTANT', content: message } }), prisma.aIChatTurn.update({ where: { id: turn.id }, data: { status: 'ANSWERED', completed_at: new Date() } })]);
-      return { ...turn, status: 'ANSWERED' as const, message };
-    }
-
     try {
-      const answer = await studentTutorAiProvider.answer({ question: input.question, history, sources });
+      const answer = await studentTutorAiProvider.answer({
+        purpose: 'CHAT',
+        subjectName: subject.subject.name,
+        question: input.question,
+        history,
+        sources,
+      });
       const assistant = await prisma.aIMessage.create({ data: { turn_id: turn.id, role: 'ASSISTANT', content: answer.answer, citations: { create: answer.citations.map((citation) => ({ segment_id: citation.segmentId, excerpt: citation.excerpt })) } } });
       await prisma.aIChatTurn.update({ where: { id: turn.id }, data: { status: 'ANSWERED', completed_at: new Date() } });
       return { ...turn, status: 'ANSWERED' as const, message: assistant.content, citations: answer.citations };

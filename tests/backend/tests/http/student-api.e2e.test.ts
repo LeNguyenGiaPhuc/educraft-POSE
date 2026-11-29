@@ -45,6 +45,14 @@ describe('Student API (E2E)', () => {
     expect(response.status).toBe(403);
   });
 
+  it('limits lesson summaries to Students', async () => {
+    vi.spyOn(sessionService, 'resolveSession').mockResolvedValue(teacher);
+    const response = await request(app)
+      .post(`/api/v1/student/lessons/${lessonId}/summary`)
+      .set('Cookie', ['educraft_session=mock_cookie']);
+    expect(response.status).toBe(403);
+  });
+
   describe('authenticated as STUDENT', () => {
     beforeEach(() => {
       vi.spyOn(sessionService, 'resolveSession').mockResolvedValue(student);
@@ -96,6 +104,27 @@ describe('Student API (E2E)', () => {
       expect(service).not.toHaveBeenCalled();
     });
 
+    it('returns a sourced lesson summary for a valid Student request', async () => {
+      const result = { summary: 'Nhà Lý dời đô.', sources: [{ segmentId: 'segment-1', materialName: 'Đại Việt.docx', position: 'Trang 1', excerpt: 'Nhà Lý dời đô về Thăng Long.' }] };
+      const service = vi.spyOn(studentService, 'summarizeLesson').mockResolvedValue(result);
+      const response = await request(app)
+        .post(`/api/v1/student/lessons/${lessonId}/summary`)
+        .set('Cookie', ['educraft_session=mock_cookie']);
+
+      expect(response.status).toBe(200);
+      expect(response.body.data).toEqual(result);
+      expect(service).toHaveBeenCalledWith(student.id, lessonId);
+    });
+
+    it('rejects malformed summary lesson IDs', async () => {
+      const service = vi.spyOn(studentService, 'summarizeLesson');
+      const response = await request(app)
+        .post('/api/v1/student/lessons/not-a-uuid/summary')
+        .set('Cookie', ['educraft_session=mock_cookie']);
+      expect(response.status).toBe(400);
+      expect(service).not.toHaveBeenCalled();
+    });
+
     it('rejects practice sessions without lessons', async () => {
       const service = vi.spyOn(studentService, 'createPracticeSession');
 
@@ -143,7 +172,7 @@ describe('Student API (E2E)', () => {
       expect(service).toHaveBeenCalledWith(student.id, classroomId);
     });
 
-    it('passes chat prompts and optional subject context to the Student backend', async () => {
+    it('passes chat prompts and the required subject context to the Student backend', async () => {
       const service = vi.spyOn(studentService, 'sendChatTurn').mockResolvedValue({ id: 'turn-id' } as never);
 
       const response = await request(app)
@@ -156,6 +185,18 @@ describe('Student API (E2E)', () => {
         question: 'Giải thích bài học',
         classroomSubjectId: subjectId,
       });
+    });
+
+    it('rejects chat prompts without a current subject context', async () => {
+      const service = vi.spyOn(studentService, 'sendChatTurn');
+
+      const response = await request(app)
+        .post(`/api/v1/student/conversations/${conversationId}/turns`)
+        .set('Cookie', ['educraft_session=mock_cookie'])
+        .send({ question: 'Giải thích bài học' });
+
+      expect(response.status).toBe(400);
+      expect(service).not.toHaveBeenCalled();
     });
 
     it('creates a practice session with validated Student input', async () => {

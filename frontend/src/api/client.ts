@@ -48,6 +48,7 @@ export const authApi = {
 export const studentApi = {
   workspace: () => apiRequest<StudentWorkspace>('/student/workspace'),
   lesson: (id: string) => apiRequest<StudentLesson>(`/student/lessons/${encodeURIComponent(id)}`),
+  summarizeLesson: (id: string) => apiRequest<StudentLessonSummary>(`/student/lessons/${encodeURIComponent(id)}/summary`, { method: 'POST' }),
   activities: () => apiRequest<StudentActivity[]>('/student/activities'),
   results: () => apiRequest<StudentResults>('/student/results'),
   profile: () => apiRequest<StudentProfile>('/student/profile'),
@@ -56,8 +57,8 @@ export const studentApi = {
   createConversation: (classroomId: string) => apiRequest<{ id: string; classroom_id: string; created_at: string; updated_at: string }>('/student/conversations', {
     method: 'POST', body: JSON.stringify({ classroomId }),
   }),
-  sendChatTurn: (conversationId: string, question: string, classroomSubjectId?: string) => apiRequest<{ id: string; status: string; created_at: string; message: string }>(`/student/conversations/${encodeURIComponent(conversationId)}/turns`, {
-    method: 'POST', body: JSON.stringify({ question, ...(classroomSubjectId ? { classroomSubjectId } : {}) }),
+  sendChatTurn: (conversationId: string, question: string, classroomSubjectId: string) => apiRequest<{ id: string; status: string; created_at: string; message: string }>(`/student/conversations/${encodeURIComponent(conversationId)}/turns`, {
+    method: 'POST', body: JSON.stringify({ question, classroomSubjectId }),
   }),
   createPracticeSession: (input: { classroomSubjectId: string; lessonIds: string[]; exerciseType: 'QUIZ' | 'WRITTEN'; difficulty: 'BASIC' | 'INTERMEDIATE' | 'ADVANCED'; questionCount: number }) => apiRequest<StudentPracticeSession>('/student/practice-sessions', {
     method: 'POST', body: JSON.stringify(input),
@@ -119,6 +120,11 @@ export type StudentLesson = {
       sources: Array<{ id: string; content: string; position: string }>
     }>
   }>
+}
+
+export type StudentLessonSummary = {
+  summary: string
+  sources: Array<{ segmentId: string; materialName: string; position: string; excerpt: string }>
 }
 
 export type StudentActivity = {

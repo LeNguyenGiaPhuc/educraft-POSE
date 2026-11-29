@@ -133,6 +133,7 @@ export const lessonRepository = {
         },
         select: {
           id: true,
+          active_version_id: true,
           activeVersion: { select: { processing_status: true } },
         },
       });
@@ -164,6 +165,15 @@ export const lessonRepository = {
         data: {
           status: 'PUBLISHED',
         },
+      });
+
+      await tx.materialVersion.updateMany({
+        where: {
+          id: { in: activeMaterials.map((material) => material.active_version_id).filter((id): id is string => id !== null) },
+          processing_status: 'PROCESSED',
+          published_at: null,
+        },
+        data: { published_at: now },
       });
 
       return lesson;

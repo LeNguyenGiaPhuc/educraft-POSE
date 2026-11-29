@@ -22,6 +22,7 @@ export const studentController = {
   calendar: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.getCalendar(studentId(req))),
   conversations: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.listConversations(studentId(req))),
   lesson: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.getLesson(studentId(req), z.string().uuid().parse(req.params.lessonId))),
+  summarizeLesson: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.summarizeLesson(studentId(req), z.string().uuid().parse(req.params.lessonId))),
   markNotification: (req: Request, res: Response, next: NextFunction) => handle(res, next, async () => {
     const input = z.object({ read: z.boolean() }).parse(req.body);
     return studentService.markNotificationRead(studentId(req), z.string().uuid().parse(req.params.notificationId), input.read);
@@ -57,7 +58,7 @@ export const studentController = {
     return studentService.createConversation(studentId(req), input.classroomId);
   }),
   sendChatTurn: (req: Request, res: Response, next: NextFunction) => handle(res, next, async () => {
-    const input = z.object({ question: z.string().trim().min(1).max(2000), classroomSubjectId: z.string().uuid().optional() }).parse(req.body);
+    const input = z.object({ question: z.string().trim().min(1).max(2000), classroomSubjectId: z.string().uuid() }).parse(req.body);
     return studentService.sendChatTurn(studentId(req), z.string().uuid().parse(req.params.conversationId), input);
   }),
   createPracticeSession: (req: Request, res: Response, next: NextFunction) => handle(res, next, async () => {

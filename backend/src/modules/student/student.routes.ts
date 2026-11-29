@@ -5,10 +5,11 @@ import { requireRole } from '../../middleware/require-role.js';
 import { studentController } from './student.controller.js';
 
 export const studentRouter = Router();
-const uploadNotebookImages = multer({ storage: multer.memoryStorage(), limits: { files: 10, fileSize: 20 * 1024 * 1024 } }).array('images', 10);
+const uploadNotebookImages = multer({ storage: multer.memoryStorage(), limits: { files: 5, fileSize: 10 * 1024 * 1024 } }).array('images', 5);
 studentRouter.use(authenticate, requireRole('STUDENT'));
 studentRouter.get('/workspace', studentController.workspace);
 studentRouter.get('/lessons/:lessonId', studentController.lesson);
+studentRouter.post('/lessons/:lessonId/summary', studentController.summarizeLesson);
 studentRouter.get('/activities', studentController.activities);
 studentRouter.get('/results', studentController.results);
 studentRouter.get('/profile', studentController.profile);
