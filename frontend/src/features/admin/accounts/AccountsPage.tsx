@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { CircleHelp, Plus } from 'lucide-react'
 import { accountDraftFrom, emptyAccountDraft, normalizeAccountDraft, validateAccountDraft, type AccountDraft } from './accountForm'
 import { validatePassword } from '../../../lib/accountIdentity'
@@ -32,6 +32,7 @@ export function AccountsPage() {
   const [passwordResetAccount, setPasswordResetAccount] = useState<AdminAccount | null>(null)
   const [isResettingPassword, setIsResettingPassword] = useState(false)
   const [accountPreview, setAccountPreview] = useState<{ draft: AccountDraft; password: string } | null>(null)
+  const returnFocus = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -62,15 +63,21 @@ export function AccountsPage() {
     }
   }, [])
 
-  // Scroll lock and Escape listener when modal is open
+  // Keep the account form and its confirmation in the same keyboard flow.
   useEffect(() => {
-    if (!modalMode) return
+    if (!modalMode && !accountPreview) return
     const originalOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         e.preventDefault()
-        setModalMode(null)
+        if (accountPreview) {
+          setAccountPreview(null)
+          setModalMode('create')
+        } else {
+          setModalMode(null)
+          window.requestAnimationFrame(() => returnFocus.current?.focus())
+        }
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -78,7 +85,7 @@ export function AccountsPage() {
       document.body.style.overflow = originalOverflow
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [modalMode])
+  }, [modalMode, accountPreview])
 
   const visible = useMemo(() => accountList.filter((account) => {
     const term = search.trim().toLocaleLowerCase()
@@ -89,6 +96,7 @@ export function AccountsPage() {
   const selected = visible.find((account) => account.id === selectedId) ?? visible[0] ?? null
 
   function startCreate() {
+    returnFocus.current = document.activeElement as HTMLElement | null
     setAccountPreview(null)
     setDraft(emptyAccountDraft)
     setPassword('')
@@ -96,6 +104,7 @@ export function AccountsPage() {
     setModalMode('create')
   }
   function startEdit(account: AdminAccount) {
+    returnFocus.current = document.activeElement as HTMLElement | null
     setSelectedId(account.id)
     setDraft(accountDraftFrom(account))
     setPassword('')
@@ -107,6 +116,11 @@ export function AccountsPage() {
     setModalMode(null)
     setPassword('')
     setErrors([])
+    restoreFocus()
+  }
+
+  function restoreFocus() {
+    window.requestAnimationFrame(() => returnFocus.current?.focus())
   }
 
   async function handleSubmitAccount(event: FormEvent<HTMLFormElement>) {
@@ -156,6 +170,7 @@ export function AccountsPage() {
         setAccountList((current) => current.map((item) => item.id === updated.id ? updated : item))
         setModalMode(null)
         setMessage(`Đã cập nhật thông tin tài khoản “${updated.fullName}” thành công.`)
+        restoreFocus()
       }
     } catch (error) {
       setErrors([error instanceof ApiError ? error.message : 'Không thể lưu tài khoản. Hãy thử lại.'])
@@ -187,6 +202,7 @@ export function AccountsPage() {
       setSelectedId(created.id)
       setAccountPreview(null)
       setMessage(`Đã tạo tài khoản “${created.fullName}” (@${created.username}) thành công.`)
+      restoreFocus()
     } catch (error) {
       setAccountPreview(null)
       setModalMode('create')
@@ -204,6 +220,7 @@ export function AccountsPage() {
       await adminApi.resetAccountPassword(passwordResetAccount.id, passwordValue)
       setMessage(`Đã đặt lại mật khẩu cho tài khoản “${passwordResetAccount.fullName}”.`)
       setPasswordResetAccount(null)
+      restoreFocus()
     } finally {
       setIsResettingPassword(false)
     }
@@ -224,7 +241,7 @@ export function AccountsPage() {
       )}
 
       <div className="adm-toolbar">
-        <div className="adm-toolbar-title"><strong>Danh sách tài khoản</strong><span>{visible.length}</span></div>
+        <div className="adm-toolbar-title"><strong>{visible.length} đang hiển thị</strong><span>trên {accountList.length} tài khoản</span></div>
         <button type="button" className="adm-primary" onClick={startCreate}>
           <Plus size={17} /> Tạo tài khoản
         </button>
@@ -253,11 +270,16 @@ export function AccountsPage() {
           />
         </section>
 
-        <aside className="adm-card adm-detail">
+        <aside key={selected?.id ?? 'empty'} className="adm-card adm-detail">
           {selected ? (
             <>
               <div className="adm-card-head">
-                <h2>{selected.fullName}</h2>
+                <div className="adm-detail-identity">
+                  <h2>{selected.fullName}</h2>
+                  <span className={`adm-status ${selected.status === 'ACTIVE' ? 'active' : 'inactive'}`}>
+                    {selected.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng hoạt động'}
+                  </span>
+                </div>
                 <span className={`adm-avatar ${selected.role === 'TEACHER' ? 'is-teacher' : ''}`}>
                   {selected.fullName.split(' ').slice(-2).map((part) => part[0]).join('')}
                 </span>
@@ -290,7 +312,10 @@ export function AccountsPage() {
                 }}>
                   {selected.status === 'ACTIVE' ? 'Ngừng hoạt động' : 'Kích hoạt lại'}
                 </button>
-                <button type="button" className="adm-text-button" onClick={() => setPasswordResetAccount(selected)}>
+                <button type="button" className="adm-text-button" onClick={() => {
+                  returnFocus.current = document.activeElement as HTMLElement | null
+                  setPasswordResetAccount(selected)
+                }}>
                   Đặt lại mật khẩu
                 </button>
               </div>
@@ -336,7 +361,7 @@ export function AccountsPage() {
         <PasswordResetDialog
           account={passwordResetAccount}
           isSaving={isResettingPassword}
-          onClose={() => setPasswordResetAccount(null)}
+          onClose={() => { setPasswordResetAccount(null); restoreFocus() }}
           onSave={handleResetPassword}
         />
       )}

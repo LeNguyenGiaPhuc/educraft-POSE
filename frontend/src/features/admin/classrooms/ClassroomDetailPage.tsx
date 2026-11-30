@@ -1,20 +1,12 @@
 import { useEffect, useState, useMemo, type FormEvent } from 'react'
 import {
   AlertCircle,
-  AlertTriangle,
   ArrowLeft,
-  Award,
-  BookOpen,
-  Check,
   CheckCircle2,
   Edit3,
   Lock,
-  Mail,
   RotateCcw,
   ShieldAlert,
-  UserMinus,
-  UserPlus,
-  Users,
   X,
 } from 'lucide-react'
 import { ApiError } from '../../../lib/api/client'
@@ -31,6 +23,13 @@ import { validateClassroomDraft, type ClassroomDraft } from './classroomForm'
 import { StudentExcelImportModal } from './StudentExcelImportModal'
 import { TransferStudentDialog } from './TransferStudentDialog'
 import { ClassroomSubjectTable, ClassroomStudentsTable, type StudentRow, type ClassroomSubjectRow, type SubjectOption } from './ClassroomDetailTables'
+import {
+  AddStudentDialog,
+  ArchiveClassroomDialog,
+  AssignTeacherDialog,
+  EditClassroomDialog,
+  RemoveStudentDialog,
+} from './ClassroomDetailDialogs'
 import './classrooms.css'
 import './classroom-detail.css'
 import './classroom-import.css'
@@ -204,23 +203,25 @@ export function ClassroomDetailPage({ classroomId, onBack }: ClassroomDetailPage
   if (loadError || !apiClassroom) {
     return (
       <div className="page-content adm-page cls-container">
-        <div className="cls-not-found-card">
-          <AlertCircle size={40} style={{ color: '#c81e1e', margin: '0 auto 12px' }} />
+        <div className="cls-not-found-card" role="alert">
+          <AlertCircle size={40} className="cls-not-found-icon" aria-hidden="true" />
           <h3>Không thể tải lớp học</h3>
           <p>{loadError || `Mã lớp “${classroomId}” không tồn tại hoặc đã bị xóa khỏi hệ thống.`}</p>
-          <button
-            type="button"
-            className="cls-btn-detail"
-            onClick={() => {
-              setIsLoading(true)
-              void refresh().finally(() => setIsLoading(false))
-            }}
-          >
-            <RotateCcw size={14} /> Thử lại
-          </button>
-          <button type="button" className="cls-btn-create" onClick={onBack}>
-            <ArrowLeft size={16} /> Quay lại danh sách lớp học
-          </button>
+          <div className="cls-not-found-actions">
+            <button
+              type="button"
+              className="cls-btn-detail"
+              onClick={() => {
+                setIsLoading(true)
+                void refresh().finally(() => setIsLoading(false))
+              }}
+            >
+              <RotateCcw size={15} aria-hidden="true" /> Thử lại
+            </button>
+            <button type="button" className="cls-btn-create" onClick={onBack}>
+              <ArrowLeft size={16} aria-hidden="true" /> Quay lại danh sách lớp học
+            </button>
+          </div>
         </div>
       </div>
     )
@@ -417,36 +418,41 @@ export function ClassroomDetailPage({ classroomId, onBack }: ClassroomDetailPage
       {feedback && (
         <div
           className={`cls-feedback-banner ${feedback.type === 'success' ? 'is-success' : 'is-error'}`}
-          role="status"
+          role={feedback.type === 'error' ? 'alert' : 'status'}
         >
-          {feedback.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
-          <div style={{ flex: 1 }}>{feedback.message}</div>
+          {feedback.type === 'success' ? (
+            <CheckCircle2 size={18} aria-hidden="true" />
+          ) : (
+            <AlertCircle size={18} aria-hidden="true" />
+          )}
+          <div className="cls-feedback-copy">{feedback.message}</div>
           <button
             type="button"
             className="cls-feedback-close"
             onClick={() => setFeedback(null)}
             aria-label="Đóng thông báo"
           >
-            <X size={15} />
+            <X size={16} />
           </button>
         </div>
       )}
 
       {/* Archived Read-Only Warning Banner */}
       {isArchived && (
-        <div className="cls-archived-banner" role="alert">
-          <ShieldAlert size={20} className="cls-archived-banner-icon" />
+        <div className="cls-archived-banner" role="note">
+          <ShieldAlert size={20} className="cls-archived-banner-icon" aria-hidden="true" />
           <div className="cls-archived-banner-text">
-            <strong>Lớp học đã lưu trữ (Read-only)</strong>
+            <strong>Lớp học đã lưu trữ (Chỉ đọc)</strong>
             <p>
-              Chỉ xem lịch sử, học liệu và kết quả; không thêm học sinh, môn hay phân công giáo viên mới. Mọi thao tác chỉnh sửa dữ liệu của lớp này đã được vô hiệu hóa.
+              Chỉ xem lịch sử, học liệu và kết quả; không thể thêm học sinh, sửa thông tin hay phân
+              công giáo viên mới. Mọi thao tác chỉnh sửa dữ liệu của lớp này đã được khóa.
             </p>
           </div>
         </div>
       )}
 
       {/* Classroom Header Card */}
-      <div className="cls-detail-header-card">
+      <div className={`cls-detail-header-card ${isArchived ? 'is-archived' : ''}`}>
         <div className="cls-detail-header-main">
           <div className="cls-class-badge-lg">
             Khối {classroom.gradeLevel}
@@ -480,7 +486,7 @@ export function ClassroomDetailPage({ classroomId, onBack }: ClassroomDetailPage
             disabled={isArchived}
             title={isArchived ? 'Lớp đã lưu trữ, không thể chỉnh sửa' : 'Chỉnh sửa thông tin lớp'}
           >
-            <Edit3 size={15} /> Chỉnh sửa thông tin
+            <Edit3 size={15} aria-hidden="true" /> Chỉnh sửa thông tin
           </button>
           {!isArchived && (
             <button
@@ -489,28 +495,32 @@ export function ClassroomDetailPage({ classroomId, onBack }: ClassroomDetailPage
               onClick={() => setIsArchiveConfirmOpen(true)}
               title="Lưu trữ lớp học này"
             >
-              <Lock size={15} /> Lưu trữ lớp học
+              <Lock size={15} aria-hidden="true" /> Lưu trữ lớp học
             </button>
           )}
         </div>
       </div>
 
       {/* Main Tabs Navigation */}
-      <div className="cls-tabs-container">
+      <div className="cls-tabs-container" role="tablist" aria-label="Thông tin chi tiết lớp học">
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'SUBJECTS'}
           className={`cls-tab-btn ${activeTab === 'SUBJECTS' ? 'is-active' : ''}`}
           onClick={() => setActiveTab('SUBJECTS')}
         >
-          Môn học & giáo viên
+          <span>Môn học & giáo viên</span>
           <span className="cls-tab-count">{classroomSubjectList.length}</span>
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'STUDENTS'}
           className={`cls-tab-btn ${activeTab === 'STUDENTS' ? 'is-active' : ''}`}
           onClick={() => setActiveTab('STUDENTS')}
         >
-          Học sinh & lịch sử
+          <span>Học sinh & lịch sử</span>
           <span className="cls-tab-count">{currentActiveStudents.length}</span>
         </button>
       </div>
@@ -522,419 +532,64 @@ export function ClassroomDetailPage({ classroomId, onBack }: ClassroomDetailPage
         <ClassroomStudentsTable studentSubTab={studentSubTab} onSubTabChange={setStudentSubTab} currentActiveStudents={currentActiveStudents} pastStudents={pastStudents} isArchived={isArchived} onImport={() => setIsExcelModalOpen(true)} onAdd={() => void openAddStudentModal()} onTransfer={(student) => void openTransferStudent(student)} onRemove={setRemovingStudent} />
       )}
 
-      {/* ================= MODALS ================= */}
-
-      {/* 1. Modal Chỉnh sửa thông tin lớp */}
       {isEditOpen && (
-        <div
-          className="cls-modal-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-class-title"
-        >
-          <div className="cls-modal">
-            <div className="cls-modal-head">
-              <h3 id="edit-class-title">Chỉnh sửa thông tin lớp {classroom.name}</h3>
-              <button
-                type="button"
-                className="cls-modal-close"
-                onClick={() => setIsEditOpen(false)}
-                aria-label="Đóng"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleSaveEdit}>
-              <div className="cls-modal-body">
-                <div className="cls-field">
-                  <label htmlFor="edit-name">Tên lớp học *</label>
-                  <input
-                    id="edit-name"
-                    type="text"
-                    value={editDraft.name}
-                    onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })}
-                    required
-                  />
-                </div>
-
-                <div className="cls-field-group">
-                  <div className="cls-field">
-                    <label htmlFor="edit-grade">Khối lớp *</label>
-                    <select
-                      id="edit-grade"
-                      value={editDraft.gradeLevel}
-                      onChange={(e) => setEditDraft({ ...editDraft, gradeLevel: Number(e.target.value) })}
-                    >
-                      <option value={10}>Khối 10</option>
-                      <option value={11}>Khối 11</option>
-                      <option value={12}>Khối 12</option>
-                    </select>
-                  </div>
-                  <div className="cls-field">
-                    <label htmlFor="edit-year">Năm học *</label>
-                    <input
-                      id="edit-year"
-                      type="text"
-                      value={editDraft.academicYear}
-                      onChange={(e) => setEditDraft({ ...editDraft, academicYear: e.target.value })}
-                      required
-                    />
-                  </div>
-                </div>
-
-                {editErrors.length > 0 && (
-                  <div className="adm-errors" role="alert" style={{ margin: 0 }}>
-                    <strong>Vui lòng kiểm tra lại:</strong>
-                    <ul>
-                      {editErrors.map((err) => (
-                        <li key={err}>{err}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-              <div className="cls-modal-foot">
-                <button
-                  type="button"
-                  className="cls-btn-cancel"
-                  onClick={() => setIsEditOpen(false)}
-                >
-                  Hủy
-                </button>
-                <button type="submit" className="cls-btn-submit" disabled={isMutating}>
-                  {isMutating ? 'Đang lưu...' : 'Lưu thay đổi'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <EditClassroomDialog
+          classroomName={classroom.name}
+          draft={editDraft}
+          errors={editErrors}
+          isMutating={isMutating}
+          onDraftChange={setEditDraft}
+          onClose={() => setIsEditOpen(false)}
+          onSubmit={handleSaveEdit}
+        />
       )}
 
-      {/* 2. Modal Xác nhận Lưu trữ lớp học */}
       {isArchiveConfirmOpen && (
-        <div
-          className="cls-modal-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="archive-class-title"
-        >
-          <div className="cls-modal" style={{ maxWidth: '480px' }}>
-            <div className="cls-modal-head">
-              <h3 id="archive-class-title" style={{ color: '#b72727' }}>
-                <Lock size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                Xác nhận lưu trữ lớp {classroom.name}
-              </h3>
-              <button
-                type="button"
-                className="cls-modal-close"
-                onClick={() => setIsArchiveConfirmOpen(false)}
-                aria-label="Đóng"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="cls-modal-body">
-              <div className="cls-atomic-banner" style={{ margin: 0 }}>
-                <div className="cls-atomic-title">
-                  <AlertTriangle size={18} />
-                  <span>Hành động này sẽ chuyển lớp sang trạng thái Read-only</span>
-                </div>
-                <p style={{ margin: '6px 0 0 24px', fontSize: '12px' }}>
-                  Toàn bộ các học sinh đang trong lớp sẽ được đóng đợt học (chuyển sang Lịch sử phân lớp).
-                  Không thể thêm học sinh, phân công hoặc thay đổi thông tin môn học của lớp này sau khi lưu trữ.
-                </p>
-              </div>
-              <p style={{ marginTop: 14, fontSize: '13px', color: '#445b4e' }}>
-                Bạn có chắc chắn muốn lưu trữ lớp <strong>{classroom.name}</strong> ({classroom.academicYear}) không?
-              </p>
-            </div>
-            <div className="cls-modal-foot">
-              <button
-                type="button"
-                className="cls-btn-cancel"
-                onClick={() => setIsArchiveConfirmOpen(false)}
-              >
-                Hủy bỏ
-              </button>
-              <button
-                type="button"
-                className="cls-btn-submit"
-                style={{ background: '#b72727', borderColor: '#b72727' }}
-                onClick={handleConfirmArchive}
-                disabled={isMutating}
-              >
-                {isMutating ? 'Đang lưu...' : 'Xác nhận lưu trữ lớp'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ArchiveClassroomDialog
+          classroom={classroom}
+          isMutating={isMutating}
+          onClose={() => setIsArchiveConfirmOpen(false)}
+          onConfirm={handleConfirmArchive}
+        />
       )}
 
-      {/* 3. Modal Phân công / Đổi giáo viên phụ trách môn */}
       {assigningSubject && (
-        <div
-          className="cls-modal-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="assign-teacher-title"
-        >
-          <div className="cls-modal" style={{ maxWidth: '560px' }}>
-            <div className="cls-modal-head">
-              <div>
-                <div className="cls-modal-badge">
-                  <BookOpen size={14} /> Phân công giáo viên bộ môn
-                </div>
-                <h3 id="assign-teacher-title" style={{ marginTop: 4 }}>
-                  Môn {assigningSubject.subject.name} · Lớp {classroom.name}
-                </h3>
-              </div>
-              <button
-                type="button"
-                className="cls-modal-close"
-                onClick={() => setAssigningSubject(null)}
-                aria-label="Đóng"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="cls-modal-body">
-              {/* Eligible Teachers Query */}
-              {(() => {
-                if (eligibleTeachers.length === 0) {
-                  return (
-                    <div className="cls-no-teachers-box">
-                      <AlertCircle size={32} style={{ color: '#c8761e', margin: '0 auto 10px' }} />
-                      <h4>Chưa có giáo viên nào có chuyên môn môn học này đang hoạt động</h4>
-                      <p>
-                        Chưa có giáo viên đang hoạt động phù hợp với môn <strong>{assigningSubject.subject.name}</strong>.
-                      </p>
-                      <p style={{ marginTop: 8, fontSize: '12px', color: 'var(--ec-muted)' }}>
-                        Cập nhật chuyên môn trong <strong>Tài khoản</strong> trước khi phân công.
-                      </p>
-                    </div>
-                  )
-                }
-
-                return (
-                  <div>
-                    <p style={{ fontSize: '13px', color: '#445b4e', marginBottom: 12 }}>
-                      Chọn một giáo viên từ danh sách có chuyên môn{' '}
-                      <strong>{assigningSubject.subject.name}</strong> (
-                      {eligibleTeachers.length} giáo viên đủ điều kiện):
-                    </p>
-
-                    <div className="cls-teacher-options">
-                      {/* Option to clear teacher (unassign) */}
-                      <label
-                        className={`cls-teacher-option-card ${selectedTeacherId === null ? 'is-selected' : ''}`}
-                      >
-                        <input
-                          type="radio"
-                          name="teacher-selection"
-                          checked={selectedTeacherId === null}
-                          onChange={() => setSelectedTeacherId(null)}
-                        />
-                        <div className="cls-teacher-option-body">
-                          <strong>Chưa phân công (để trống)</strong>
-                          <small>Không chỉ định giáo viên phụ trách môn này lúc này</small>
-                        </div>
-                      </label>
-
-                      {eligibleTeachers.map((t) => (
-                        <label
-                          key={t.id}
-                          className={`cls-teacher-option-card ${selectedTeacherId === t.id ? 'is-selected' : ''}`}
-                        >
-                          <input
-                            type="radio"
-                            name="teacher-selection"
-                            checked={selectedTeacherId === t.id}
-                            onChange={() => setSelectedTeacherId(t.id)}
-                          />
-                          <div className="cls-teacher-avatar-sm">
-                            {t.fullName.slice(-1)}
-                          </div>
-                          <div className="cls-teacher-option-body">
-                            <div className="cls-teacher-option-name">
-                              <strong>{t.fullName}</strong>
-                              <span className="cls-opt-role">@{t.username}</span>
-                            </div>
-                            <div className="cls-teacher-option-meta">
-                              <span><Mail size={12} /> {t.contact}</span>
-                              {t.qualification && (
-                                <span><Award size={12} /> {t.qualification}</span>
-                              )}
-                            </div>
-                          </div>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                )
-              })()}
-            </div>
-
-            <div className="cls-modal-foot">
-              <button
-                type="button"
-                className="cls-btn-cancel"
-                onClick={() => setAssigningSubject(null)}
-              >
-                Hủy bỏ
-              </button>
-              <button
-                type="button"
-                className="cls-btn-submit cls-btn-assign-confirm"
-                onClick={handleSaveTeacherAssignment}
-                disabled={isMutating}
-              >
-                <Check size={15} /> {isMutating ? 'Đang lưu...' : 'Xác nhận phân công'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <AssignTeacherDialog
+          classroomName={classroom.name}
+          assigningSubject={assigningSubject}
+          eligibleTeachers={eligibleTeachers}
+          selectedTeacherId={selectedTeacherId}
+          isMutating={isMutating}
+          onSelectTeacher={setSelectedTeacherId}
+          onClose={() => setAssigningSubject(null)}
+          onSave={handleSaveTeacherAssignment}
+        />
       )}
 
-      {/* 4. Modal Thêm học sinh thủ công */}
-      {isAddStudentOpen && (() => {
-        return (
-          <div
-            className="cls-modal-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="add-student-title"
-          >
-            <div className="cls-modal" style={{ maxWidth: '480px' }}>
-              <div className="cls-modal-head">
-                <h3 id="add-student-title">Thêm học sinh vào lớp {classroom.name}</h3>
-                <button
-                  type="button"
-                  className="cls-modal-close"
-                  onClick={() => setIsAddStudentOpen(false)}
-                  aria-label="Đóng"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <form onSubmit={handleManualAddStudent}>
-                <div className="cls-modal-body">
-                  {unassignedStudents.length === 0 ? (
-                    <div className="cls-empty-box" style={{ padding: '24px 16px' }}>
-                      <Users size={36} className="cls-empty-icon" style={{ color: '#c8761e' }} />
-                      <h4 style={{ fontSize: '15px', color: '#163323', margin: '0 0 6px' }}>
-                        Không có học sinh chưa có lớp
-                      </h4>
-                      <p style={{ fontSize: '13px', color: '#688272', margin: '0 0 14px', lineHeight: 1.5 }}>
-                        Tất cả tài khoản học sinh đang hoạt động đều đã thuộc một lớp học. Để thêm học sinh mới,
-                        Admin hãy tạo tài khoản tại mục <strong>Quản lý tài khoản</strong> trước khi thêm thủ công.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="cls-field">
-                      <label htmlFor="manual-student-select">Chọn tài khoản học sinh *</label>
-                      <select
-                        id="manual-student-select"
-                        value={selectedStudentId}
-                        onChange={(e) => {
-                          setSelectedStudentId(e.target.value)
-                          setStudentFormError('')
-                        }}
-                        required
-                      >
-                        <option value="">-- Chọn học sinh ({unassignedStudents.length} học sinh chưa có lớp) --</option>
-                        {unassignedStudents.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.fullName} (@{s.username}) — {s.contact}
-                          </option>
-                        ))}
-                      </select>
-                      <small style={{ color: '#688272', fontSize: '11px', marginTop: 4 }}>
-                        Chỉ hiển thị các tài khoản vai trò Học sinh đang hoạt động và chưa thuộc lớp nào.
-                      </small>
-                    </div>
-                  )}
+      {isAddStudentOpen && (
+        <AddStudentDialog
+          classroomName={classroom.name}
+          unassignedStudents={unassignedStudents}
+          selectedStudentId={selectedStudentId}
+          studentFormError={studentFormError}
+          isMutating={isMutating}
+          onSelectStudent={(value) => {
+            setSelectedStudentId(value)
+            setStudentFormError('')
+          }}
+          onClose={() => setIsAddStudentOpen(false)}
+          onSubmit={handleManualAddStudent}
+        />
+      )}
 
-                  {studentFormError && (
-                    <div className="cls-error-container">
-                      <div className="cls-error-title">
-                        <AlertCircle size={15} /> Không thể thêm học sinh
-                      </div>
-                      <p style={{ margin: 0, fontSize: '12px', color: '#b72727' }}>{studentFormError}</p>
-                    </div>
-                  )}
-                </div>
-                <div className="cls-modal-foot">
-                  <button
-                    type="button"
-                    className="cls-btn-cancel"
-                    onClick={() => setIsAddStudentOpen(false)}
-                  >
-                    Hủy
-                  </button>
-                  {unassignedStudents.length > 0 && (
-                    <button type="submit" className="cls-btn-submit" disabled={isMutating}>
-                      <UserPlus size={15} /> {isMutating ? 'Đang lưu...' : 'Thêm vào lớp'}
-                    </button>
-                  )}
-                </div>
-              </form>
-            </div>
-          </div>
-        )
-      })()}
-
-      {/* 5. Modal Xác nhận chuyển học sinh ra khỏi lớp */}
       {removingStudent && (
-        <div
-          className="cls-modal-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="remove-student-title"
-        >
-          <div className="cls-modal" style={{ maxWidth: '440px' }}>
-            <div className="cls-modal-head">
-              <h3 id="remove-student-title" style={{ color: '#b72727' }}>
-                <UserMinus size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                Chuyển học sinh ra khỏi lớp
-              </h3>
-              <button
-                type="button"
-                className="cls-modal-close"
-                onClick={() => setRemovingStudent(null)}
-                aria-label="Đóng"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="cls-modal-body">
-              <p style={{ fontSize: '13px', color: '#334e40' }}>
-                Bạn có chắc chắn muốn chuyển học sinh <strong>{removingStudent.fullName}</strong> (@{removingStudent.username}) ra khỏi lớp <strong>{classroom.name}</strong> không?
-              </p>
-              <p style={{ fontSize: '12px', color: '#688272', marginTop: 8 }}>
-                Học sinh này sẽ được ghi nhận vào tab <strong>Lịch sử phân lớp</strong> và có thể được phân vào lớp khác sau này.
-              </p>
-            </div>
-            <div className="cls-modal-foot">
-              <button
-                type="button"
-                className="cls-btn-cancel"
-                onClick={() => setRemovingStudent(null)}
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                className="cls-btn-submit"
-                style={{ background: '#b72727', borderColor: '#b72727' }}
-                onClick={handleConfirmRemoveStudent}
-                disabled={isMutating}
-              >
-                {isMutating ? 'Đang lưu...' : 'Xác nhận chuyển ra'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <RemoveStudentDialog
+          student={removingStudent}
+          classroomName={classroom.name}
+          isMutating={isMutating}
+          onClose={() => setRemovingStudent(null)}
+          onConfirm={handleConfirmRemoveStudent}
+        />
       )}
 
       {transferringStudent && (
@@ -949,7 +604,6 @@ export function ClassroomDetailPage({ classroomId, onBack }: ClassroomDetailPage
         />
       )}
 
-      {/* 6. Modal Import Excel (Task 5 Component) */}
       <StudentExcelImportModal
         isOpen={isExcelModalOpen}
         onClose={() => setIsExcelModalOpen(false)}

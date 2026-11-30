@@ -15,3 +15,8 @@ export function validateClassroomDraft(draft: ClassroomDraft): string[] {
   if (!draft.academicYear.trim()) errors.push('Cần nhập năm học.')
   return errors
 }
+
+export function getDisplayInitial(fullName: string): string {
+  const lastWord = fullName.trim().split(/\s+/).pop()
+  return lastWord ? lastWord.charAt(0).toUpperCase() : '?'
+}

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import type { AdminSubject } from '../../../lib/api/admin'
 import { ApiError } from '../../../lib/api/client'
+import { useModalAccessibility } from '../classrooms/useModalAccessibility'
 import { validateSubjectName } from './subjectRules'
 
 type Props = {
@@ -15,6 +16,8 @@ export function SubjectEditDialog({ subject, subjects, onClose, onSave }: Props)
   const [name, setName] = useState(subject.name)
   const [errors, setErrors] = useState<string[]>([])
   const [isSaving, setIsSaving] = useState(false)
+
+  useModalAccessibility({ isOpen: true, canClose: !isSaving, onClose })
 
   const nameChanged = name.trim() !== subject.name.trim()
 
@@ -43,18 +46,20 @@ export function SubjectEditDialog({ subject, subjects, onClose, onSave }: Props)
     <dialog
       open
       className="sbj-modal-backdrop"
+      aria-modal="true"
       aria-labelledby="modal-edit-subject-title"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !isSaving) onClose()
+      }}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        if (!isSaving) onClose()
       }}
     >
       <div className="sbj-modal">
         <div className="sbj-modal-head">
-          <h2 id="modal-edit-subject-title" className="sbj-modal-title">
-            Sửa môn học
-          </h2>
-          <button type="button" className="sbj-modal-close-btn" onClick={onClose} aria-label="Đóng cửa sổ">
+          <div><h2 id="modal-edit-subject-title" className="sbj-modal-title">Sửa môn học</h2><p>Cập nhật tên trong danh mục toàn trường.</p></div>
+          <button type="button" className="sbj-modal-close-btn" onClick={onClose} disabled={isSaving} aria-label="Đóng cửa sổ">
             <X size={18} />
           </button>
         </div>
@@ -63,7 +68,7 @@ export function SubjectEditDialog({ subject, subjects, onClose, onSave }: Props)
           <div className="sbj-modal-body">
             <div className="sbj-form-field">
               <label htmlFor="edit-subject-name" className="sbj-form-label">
-                Tên môn học <span style={{ color: '#dc2626' }}>*</span>
+                Tên môn học <span className="sbj-required">*</span>
               </label>
               <input
                 id="edit-subject-name"
@@ -75,6 +80,7 @@ export function SubjectEditDialog({ subject, subjects, onClose, onSave }: Props)
                 }}
                 autoFocus
                 maxLength={150}
+                required
               />
             </div>
 

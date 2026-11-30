@@ -29,4 +29,21 @@ describe('AccountPreviewDialog', () => {
     expect(markup).toContain('Đã nhập')
     expect(markup).not.toContain('super-secret')
   })
+
+  it('names the role and requires an explicit final confirmation', () => {
+    const markup = renderToStaticMarkup(
+      <AccountPreviewDialog
+        draft={{ role: 'STUDENT', fullName: 'Nguyễn Minh Anh', username: 'minhanh', contact: 'minhanh@example.com', qualification: '', specializedSubjectId: '' }}
+        password="private-value"
+        isSaving={false}
+        onBack={() => undefined}
+        onConfirm={() => undefined}
+      />,
+    )
+    expect(markup).toContain('Học sinh')
+    expect(markup).toContain('Kiểm tra thông tin trước khi tạo')
+    expect(markup).toContain('Quay lại chỉnh sửa')
+    expect(markup).toContain('Xác nhận tạo tài khoản')
+    expect(markup).not.toContain('private-value')
+  })
 })

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { CheckCircle2, X } from 'lucide-react'
+import { BookOpenText, CheckCircle2, School, UsersRound, X } from 'lucide-react'
 import type { AdminAccount, AdminSubject } from '../../../lib/api/admin'
 import { adminApi } from '../../../lib/api/admin'
 import { ApiError } from '../../../lib/api/client'
 import { validateSubjectName } from './subjectRules'
 import { SubjectEditDialog } from './SubjectEditDialog'
 import { SubjectCreateDialog } from './SubjectCreateDialog'
+import { SubjectStatusDialog } from './SubjectStatusDialog'
 import { SubjectToolbar } from './SubjectToolbar'
 import { SubjectsTable } from './SubjectsTable'
 import './subjects.css'
@@ -13,6 +14,7 @@ import './subjects.css'
 export function ClassroomSubjectsPage() {
   const [subjectList, setSubjectList] = useState<AdminSubject[]>([])
   const [teachers, setTeachers] = useState<AdminAccount[]>([])
+  const [totalEligibleTeachers, setTotalEligibleTeachers] = useState(0)
   const [activeClassroomCount, setActiveClassroomCount] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -25,6 +27,7 @@ export function ClassroomSubjectsPage() {
   const [successNotice, setSuccessNotice] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [editingSubject, setEditingSubject] = useState<AdminSubject | null>(null)
+  const [statusDialogSubject, setStatusDialogSubject] = useState<AdminSubject | null>(null)
   const [statusSavingId, setStatusSavingId] = useState<string | null>(null)
   const [statusError, setStatusError] = useState('')
 
@@ -40,6 +43,7 @@ export function ClassroomSubjectsPage() {
         if (cancelled) return
         setSubjectList(subjects)
         setTeachers(accountResult.items)
+        setTotalEligibleTeachers(accountResult.meta.totalItems)
         setActiveClassroomCount(classroomResult.meta.totalItems)
         setLoadError('')
       })
@@ -56,8 +60,6 @@ export function ClassroomSubjectsPage() {
       cancelled = true
     }
   }, [])
-
-  const totalEligibleTeachers = useMemo(() => teachers.length, [teachers])
 
   // Filtered subjects
   const filteredSubjects = useMemo(() => {
@@ -115,14 +117,9 @@ export function ClassroomSubjectsPage() {
     return updated
   }
 
-  async function handleToggleSubjectStatus(subject: AdminSubject) {
+  async function handleConfirmSubjectStatus(subject: AdminSubject) {
     const nextStatus = !subject.isActive
-    const action = nextStatus ? 'bật lại' : 'tắt'
-    const detail = nextStatus
-      ? `Bật lại môn “${subject.name}” cho các lớp đang hoạt động?`
-      : `Tắt môn “${subject.name}”? Dữ liệu lớp và lịch sử học tập sẽ không bị xóa.`
-
-    if (!window.confirm(detail)) return
+    const action = nextStatus ? 'áp dụng lại' : 'ngừng áp dụng'
 
     setStatusSavingId(subject.id)
     setStatusError('')
@@ -130,6 +127,7 @@ export function ClassroomSubjectsPage() {
       const updated = await adminApi.updateSubjectStatus(subject.id, nextStatus)
       setSubjectList((current) => current.map((item) => item.id === updated.id ? updated : item))
       setSuccessNotice(`Đã ${action} môn “${updated.name}”.`)
+      setStatusDialogSubject(null)
     } catch (error) {
       setStatusError(error instanceof ApiError ? error.message : `Không thể ${action} môn học.`)
     } finally {
@@ -139,11 +137,13 @@ export function ClassroomSubjectsPage() {
 
   return (
     <div className="page-content adm-page sbj-page">
-      {/* Page Heading */}
-      <div className="page-heading">
-        <h1>Danh mục môn học</h1>
-        <p>Quản lý môn học dùng chung và giáo viên chuyên môn.</p>
-      </div>
+      <header className="sbj-hero">
+        <div className="sbj-hero-copy">
+          <h1>Danh mục môn học</h1>
+          <p>Môn học được quản lý chung cho toàn trường. Phân công giáo viên thực hiện trong từng lớp.</p>
+        </div>
+        <div className="sbj-hero-mark" aria-hidden="true"><BookOpenText size={56} strokeWidth={1.4} /></div>
+      </header>
 
       {/* Success Alert Banner */}
       {successNotice && (
@@ -172,28 +172,10 @@ export function ClassroomSubjectsPage() {
         </div>
       )}
 
-      {/* Stats Cards */}
-      <div className="sbj-stats-grid">
-        <div className="sbj-stat-card">
-          <div className="sbj-stat-info">
-            <span className="sbj-stat-value">{subjectList.length}</span>
-            <span className="sbj-stat-label">Môn học</span>
-          </div>
-        </div>
-
-        <div className="sbj-stat-card">
-          <div className="sbj-stat-info">
-            <span className="sbj-stat-value">{totalEligibleTeachers}</span>
-            <span className="sbj-stat-label">Giáo viên chuyên môn</span>
-          </div>
-        </div>
-
-        <div className="sbj-stat-card">
-          <div className="sbj-stat-info">
-            <span className="sbj-stat-value">{activeClassroomCount}</span>
-            <span className="sbj-stat-label">Lớp đang áp dụng</span>
-          </div>
-        </div>
+      <div className="sbj-overview" aria-label="Tổng quan danh mục">
+        <div><BookOpenText size={20} /><strong>{subjectList.length}</strong><span>Môn học</span></div>
+        <div><UsersRound size={20} /><strong>{totalEligibleTeachers}</strong><span>Giáo viên chuyên môn</span></div>
+        <div><School size={20} /><strong>{activeClassroomCount}</strong><span>Lớp đang hoạt động</span></div>
       </div>
 
       <SubjectToolbar value={searchTerm} onChange={setSearchTerm} onCreate={openAddModal} />
@@ -201,14 +183,13 @@ export function ClassroomSubjectsPage() {
       <SubjectsTable
         subjects={filteredSubjects}
         teachers={teachers}
-        activeClassroomCount={activeClassroomCount}
         isLoading={isLoading}
         loadError={loadError}
         searchTerm={searchTerm}
         statusSavingId={statusSavingId}
         onClearSearch={() => setSearchTerm('')}
         onEdit={setEditingSubject}
-        onToggleStatus={(subject) => void handleToggleSubjectStatus(subject)}
+        onToggleStatus={setStatusDialogSubject}
       />
 
       {isModalOpen && (
@@ -233,6 +214,15 @@ export function ClassroomSubjectsPage() {
           onSave={handleSaveSubjectName}
         />
       )}
+
+      <SubjectStatusDialog
+        subject={statusDialogSubject}
+        busy={Boolean(statusDialogSubject && statusSavingId === statusDialogSubject.id)}
+        onClose={() => {
+          if (!statusSavingId) setStatusDialogSubject(null)
+        }}
+        onConfirm={handleConfirmSubjectStatus}
+      />
     </div>
   )
 }

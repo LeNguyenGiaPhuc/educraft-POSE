@@ -24,13 +24,13 @@ export function AccountsTable({ accounts, selectedId, isLoading, onSelect }: Pro
   return (
     <div className="adm-list">
       {accounts.map((account) => (
-        <button key={account.id} type="button" className={`adm-row ${selectedId === account.id ? 'is-selected' : ''}`} onClick={() => onSelect(account.id)}>
+        <button key={account.id} type="button" className={`adm-row ${selectedId === account.id ? 'is-selected' : ''}`} aria-pressed={selectedId === account.id} onClick={() => onSelect(account.id)}>
           <span className={`adm-avatar ${account.role === 'TEACHER' ? 'is-teacher' : ''}`}>{initials(account.fullName)}</span>
           <span className="adm-row-copy">
             <strong>{account.fullName}</strong>
             <small>@{account.username} · {account.role === 'TEACHER' ? 'Giáo viên' : 'Học sinh'}</small>
           </span>
-          <span className={`adm-status ${account.status === 'ACTIVE' ? 'active' : 'inactive'}`}>{account.status === 'ACTIVE' ? 'Hoạt động' : 'Tạm khóa'}</span>
+          <span className={`adm-status ${account.status === 'ACTIVE' ? 'active' : 'inactive'}`}>{account.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng hoạt động'}</span>
         </button>
       ))}
     </div>

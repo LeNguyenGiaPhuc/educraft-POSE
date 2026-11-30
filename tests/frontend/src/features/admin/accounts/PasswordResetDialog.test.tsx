@@ -25,6 +25,8 @@ describe('PasswordResetDialog', () => {
 
     expect(markup).toContain('student.demo')
     expect(markup).toContain('Mật khẩu mới')
+    expect(markup).toContain('(Học sinh, @student.demo)')
+    expect(markup).toContain('Các phiên đăng nhập cũ sẽ kết thúc sau khi lưu')
     expect(markup).not.toContain('demo123')
   })
 })

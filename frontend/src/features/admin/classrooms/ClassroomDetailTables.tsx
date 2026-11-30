@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { AdminAccount } from "../../../lib/api/admin";
 import { formatVietnamDate as formatClassroomDate } from "../../../lib/date/format";
+import { getDisplayInitial } from "./classroomForm";
 
 export type StudentRow = {
 	membership: {
@@ -50,16 +51,16 @@ export function ClassroomSubjectTable({
 	onAssignTeacher: (subject: ClassroomSubjectRow) => void;
 }) {
 	return (
-		<div className="cls-card-wrapper cls-tab-content">
+		<div className="cls-card-wrapper cls-tab-content" role="tabpanel">
 			<table className="cls-table">
 				<thead>
 					<tr>
-						<th style={{ width: "60px", textAlign: "center" }}>STT</th>
-						<th style={{ width: "220px" }}>Môn học</th>
+						<th className="cls-col-index">STT</th>
+						<th>Môn học</th>
 						<th>Giáo viên phụ trách</th>
-						<th style={{ width: "200px" }}>Chuyên môn / Bằng cấp</th>
-						<th style={{ width: "160px", textAlign: "center" }}>Trạng thái</th>
-						<th style={{ width: "180px", textAlign: "right" }}>Thao tác</th>
+						<th>Chuyên môn / Bằng cấp</th>
+						<th className="cls-col-status">Trạng thái</th>
+						<th className="cls-col-actions">Thao tác</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -71,34 +72,26 @@ export function ClassroomSubjectTable({
 						return (
 							<tr
 								key={item.id}
-								className={!hasTeacher ? "cls-row-unassigned" : ""}
+								className={!hasTeacher ? "cls-row-unassigned" : undefined}
 							>
-								<td
-									style={{
-										textAlign: "center",
-										fontWeight: 600,
-										color: "#688272",
-									}}
-								>
+								<td data-label="STT" className="cls-col-index cls-index-cell">
 									{idx + 1}
 								</td>
 
-								{/* Môn học */}
-								<td>
+								<td data-label="Môn học">
 									<div className="cls-subject-name-cell">
-										<BookOpen size={17} className="cls-sub-icon" />
+										<BookOpen size={17} className="cls-sub-icon" aria-hidden="true" />
 										<div>
 											<strong>{sub?.name ?? item.subjectId}</strong>
 										</div>
 									</div>
 								</td>
 
-								{/* Giáo viên */}
-								<td>
+								<td data-label="Giáo viên phụ trách">
 									{teacher ? (
 										<div className="cls-teacher-cell">
-											<div className="cls-teacher-avatar">
-												{teacher.fullName.slice(-1)}
+											<div className="cls-teacher-avatar" aria-hidden="true">
+												{getDisplayInitial(teacher.fullName)}
 											</div>
 											<div>
 												<div className="cls-teacher-name">
@@ -116,34 +109,29 @@ export function ClassroomSubjectTable({
 									)}
 								</td>
 
-								{/* Chuyên môn / Bằng cấp */}
-								<td>
+								<td data-label="Chuyên môn / Bằng cấp">
 									{teacher?.qualification ? (
 										<span className="cls-qual-badge">
-											<Award size={13} /> {teacher.qualification}
+											<Award size={14} aria-hidden="true" /> {teacher.qualification}
 										</span>
 									) : (
-										<span style={{ color: "#8d9f92", fontSize: "12px" }}>
-											—
-										</span>
+										<span className="cls-empty-dash">—</span>
 									)}
 								</td>
 
-								{/* Trạng thái phân công */}
-								<td style={{ textAlign: "center" }}>
+								<td data-label="Trạng thái" className="cls-col-status">
 									{hasTeacher ? (
 										<span className="cls-status-pill cls-pill-assigned">
-											<UserCheck size={12} /> Đã phân công
+											<UserCheck size={13} aria-hidden="true" /> Đã phân công
 										</span>
 									) : (
 										<span className="cls-status-pill cls-pill-unassigned">
-											<AlertCircle size={12} /> Chưa phân công
+											<AlertCircle size={13} aria-hidden="true" /> Chưa phân công
 										</span>
 									)}
 								</td>
 
-								{/* Thao tác */}
-								<td style={{ textAlign: "right" }}>
+								<td data-label="Thao tác" className="cls-col-actions">
 									<button
 										type="button"
 										className={
@@ -161,11 +149,11 @@ export function ClassroomSubjectTable({
 									>
 										{hasTeacher ? (
 											<>
-												<RotateCcw size={13} /> Đổi giáo viên
+												<RotateCcw size={14} aria-hidden="true" /> Đổi giáo viên
 											</>
 										) : (
 											<>
-												<UserPlus size={13} /> Phân công GV
+												<UserPlus size={14} aria-hidden="true" /> Phân công GV
 											</>
 										)}
 									</button>
@@ -201,27 +189,32 @@ export function ClassroomStudentsTable({
 	onRemove: (student: AdminAccount) => void;
 }) {
 	return (
-		<div className="cls-card-wrapper cls-tab-content">
+		<div className="cls-card-wrapper cls-tab-content" role="tabpanel">
 			<div className="cls-subtabs-toolbar">
-				<div className="cls-subtabs">
+				<div className="cls-subtabs" role="tablist" aria-label="Phân loại danh sách học sinh">
 					<button
 						type="button"
+						role="tab"
+						aria-selected={studentSubTab === "ACTIVE"}
 						className={`cls-subtab-btn ${studentSubTab === "ACTIVE" ? "is-active" : ""}`}
 						onClick={() => onSubTabChange("ACTIVE")}
 					>
-						<Users size={15} /> Học sinh hiện tại (
-						{currentActiveStudents.length})
+						<Users size={15} aria-hidden="true" />
+						<span>Học sinh hiện tại ({currentActiveStudents.length})</span>
 					</button>
 					<button
 						type="button"
+						role="tab"
+						aria-selected={studentSubTab === "HISTORY"}
 						className={`cls-subtab-btn ${studentSubTab === "HISTORY" ? "is-active" : ""}`}
 						onClick={() => onSubTabChange("HISTORY")}
 					>
-						<History size={15} /> Lịch sử phân lớp ({pastStudents.length})
+						<History size={15} aria-hidden="true" />
+						<span>Lịch sử phân lớp ({pastStudents.length})</span>
 					</button>
 				</div>
 
-				{/* Action buttons (only in Active students view and not archived) */}
+				{/* Action buttons */}
 				<div className="cls-student-actions">
 					<button
 						type="button"
@@ -231,15 +224,14 @@ export function ClassroomStudentsTable({
 						title={
 							isArchived
 								? "Lớp đã lưu trữ, không thể thêm học sinh"
-								: "Nhập danh sách học sinh từ file Excel/CSV"
+								: "Nhập danh sách học sinh từ file Excel (.xlsx)"
 						}
 					>
-						<FileSpreadsheet size={15} /> Nhập từ Excel
+						<FileSpreadsheet size={15} aria-hidden="true" /> Nhập từ Excel
 					</button>
 					<button
 						type="button"
-						className="cls-btn-create"
-						style={{ minHeight: "36px", padding: "0 14px" }}
+						className="cls-btn-create cls-btn-compact"
 						onClick={() => onAdd()}
 						disabled={isArchived}
 						title={
@@ -248,9 +240,23 @@ export function ClassroomStudentsTable({
 								: "Thêm từng học sinh thủ công"
 						}
 					>
-						<Plus size={15} /> Thêm học sinh thủ công
+						<Plus size={15} aria-hidden="true" /> Thêm học sinh thủ công
 					</button>
 				</div>
+			</div>
+
+			<div className={`cls-roster-context-note ${studentSubTab === "HISTORY" ? "is-history" : ""}`}>
+				{studentSubTab === "ACTIVE" ? (
+					<p>
+						<strong>Học sinh hiện tại:</strong> danh sách học sinh đang theo học tại lớp
+						này (mỗi học sinh chỉ thuộc tối đa một lớp hiện tại).
+					</p>
+				) : (
+					<p>
+						<strong>Lịch sử phân lớp:</strong> ghi nhận các học sinh từng học tại lớp này và
+						đã chuyển lớp hoặc chuyển ra — dữ liệu được lưu làm lịch sử.
+					</p>
+				)}
 			</div>
 
 			{/* Sub-tab 1: Học sinh hiện tại */}
@@ -258,35 +264,27 @@ export function ClassroomStudentsTable({
 				<div>
 					{currentActiveStudents.length === 0 ? (
 						<div className="cls-empty-box">
-							<Users size={36} className="cls-empty-icon" />
+							<Users size={36} className="cls-empty-icon" aria-hidden="true" />
 							<h4>Lớp chưa có học sinh nào</h4>
 							<p>
-								Hãy nhấn "Nhập từ Excel" hoặc "Thêm học sinh thủ công" để bắt
-								đầu xếp danh sách lớp.
+								Hãy nhấn “Nhập từ Excel” hoặc “Thêm học sinh thủ công” để bắt đầu xếp
+								danh sách lớp.
 							</p>
 							{!isArchived && (
-								<div
-									style={{
-										display: "flex",
-										gap: 10,
-										justifyContent: "center",
-										marginTop: 12,
-									}}
-								>
+								<div className="cls-empty-actions">
 									<button
 										type="button"
 										className="cls-btn-action-outline"
 										onClick={() => onImport()}
 									>
-										<FileSpreadsheet size={14} /> Nhập từ Excel
+										<FileSpreadsheet size={15} aria-hidden="true" /> Nhập từ Excel
 									</button>
 									<button
 										type="button"
-										className="cls-btn-create"
-										style={{ minHeight: "36px", padding: "0 14px" }}
+										className="cls-btn-create cls-btn-compact"
 										onClick={() => onAdd()}
 									>
-										<Plus size={14} /> Thêm thủ công
+										<Plus size={15} aria-hidden="true" /> Thêm thủ công
 									</button>
 								</div>
 							)}
@@ -295,92 +293,86 @@ export function ClassroomStudentsTable({
 						<table className="cls-table">
 							<thead>
 								<tr>
-									<th style={{ width: "50px", textAlign: "center" }}>#</th>
-									<th style={{ width: "220px" }}>Họ và tên</th>
-									<th style={{ width: "170px" }}>Tên đăng nhập</th>
-									<th style={{ width: "220px" }}>Liên hệ</th>
-									<th style={{ width: "180px" }}>Trạng thái mật khẩu</th>
-									<th style={{ width: "130px" }}>Ngày vào lớp</th>
-									<th style={{ width: "210px", textAlign: "right" }}>
-										Thao tác
-									</th>
+									<th className="cls-col-index">#</th>
+									<th>Họ và tên</th>
+									<th>Tên đăng nhập</th>
+									<th>Liên hệ</th>
+									<th>Trạng thái mật khẩu</th>
+									<th>Ngày vào lớp</th>
+									<th className="cls-col-actions">Thao tác</th>
 								</tr>
 							</thead>
 							<tbody>
 								{currentActiveStudents.map(({ membership, student }, idx) => (
 									<tr key={student.id}>
-										<td
-											style={{
-												textAlign: "center",
-												fontWeight: 600,
-												color: "#688272",
-											}}
-										>
+										<td data-label="STT" className="cls-col-index cls-index-cell">
 											{idx + 1}
 										</td>
-										<td>
+										<td data-label="Họ và tên">
 											<div className="cls-student-name-cell">
-												<div className="cls-student-avatar">
-													{student.fullName.slice(-1)}
+												<div className="cls-student-avatar" aria-hidden="true">
+													{getDisplayInitial(student.fullName)}
 												</div>
 												<div>
 													<strong>{student.fullName}</strong>
 												</div>
 											</div>
 										</td>
-										<td>
+										<td data-label="Tên đăng nhập">
 											<code className="cls-username-pill">
 												@{student.username}
 											</code>
 										</td>
-										<td>
+										<td data-label="Liên hệ">
 											<span className="cls-contact-text">
 												{student.contact}
 											</span>
 										</td>
-										<td>
+										<td data-label="Trạng thái mật khẩu">
 											{student.passwordChangedAt ? (
 												<span className="cls-status-pill cls-pill-pwd-changed">
-													<KeyRound size={12} /> Đã đổi mật khẩu
+													<KeyRound size={13} aria-hidden="true" /> Đã đổi mật khẩu
 												</span>
 											) : (
 												<span className="cls-status-pill cls-pill-pwd-init">
-													<Lock size={12} /> Mật khẩu ban đầu
+													<Lock size={13} aria-hidden="true" /> Mật khẩu ban đầu
 												</span>
 											)}
 										</td>
-										<td>
+										<td data-label="Ngày vào lớp">
 											<span className="cls-date-text">
 												{formatClassroomDate(membership.joinedAt)}
 											</span>
 										</td>
-										<td style={{ textAlign: "right" }}>
-											<button
-												type="button"
-												className="cls-btn-action-outline"
-												onClick={() => onTransfer(student)}
-												disabled={isArchived}
-												title={
-													isArchived
-														? "Lớp đã lưu trữ"
-														: "Chuyển học sinh sang lớp đang hoạt động khác"
-												}
-											>
-												<UserCheck size={14} /> Chuyển lớp
-											</button>
-											<button
-												type="button"
-												className="cls-btn-remove-student"
-												onClick={() => onRemove(student)}
-												disabled={isArchived}
-												title={
-													isArchived
-														? "Lớp đã lưu trữ"
-														: "Chuyển học sinh ra khỏi lớp"
-												}
-											>
-												<UserMinus size={14} /> Chuyển ra
-											</button>
+										<td data-label="Thao tác" className="cls-col-actions">
+											<div className="cls-row-action-pair">
+												<button
+													type="button"
+													className="cls-btn-action-outline"
+													onClick={() => onTransfer(student)}
+													disabled={isArchived}
+													title={
+														isArchived
+															? "Lớp đã lưu trữ"
+															: "Chuyển học sinh sang lớp đang hoạt động khác"
+													}
+												>
+													<UserCheck size={14} aria-hidden="true" /> Chuyển lớp
+												</button>
+												<button
+													type="button"
+													className="cls-btn-remove-student"
+													onClick={() => onRemove(student)}
+													disabled={isArchived}
+													title={
+														isArchived
+															? "Lớp đã lưu trữ"
+															: "Chuyển học sinh ra khỏi lớp"
+													}
+												>
+													<UserMinus size={14} aria-hidden="true" /> Chuyển ra
+												</button>
+											</div>
 										</td>
 									</tr>
 								))}
@@ -395,7 +387,7 @@ export function ClassroomStudentsTable({
 				<div>
 					{pastStudents.length === 0 ? (
 						<div className="cls-empty-box">
-							<History size={36} className="cls-empty-icon" />
+							<History size={36} className="cls-empty-icon" aria-hidden="true" />
 							<h4>Chưa có học sinh nào từng rời lớp</h4>
 							<p>
 								Lịch sử ghi nhận học sinh đã chuyển lớp hoặc kết thúc khóa học
@@ -406,61 +398,58 @@ export function ClassroomStudentsTable({
 						<table className="cls-table">
 							<thead>
 								<tr>
-									<th style={{ width: "50px", textAlign: "center" }}>#</th>
-									<th style={{ width: "240px" }}>Họ và tên</th>
-									<th style={{ width: "180px" }}>Tên đăng nhập</th>
-									<th style={{ width: "220px" }}>Liên hệ</th>
-									<th style={{ width: "160px" }}>Ngày vào lớp</th>
-									<th style={{ width: "160px" }}>Ngày rời lớp</th>
+									<th className="cls-col-index">#</th>
+									<th>Họ và tên</th>
+									<th>Tên đăng nhập</th>
+									<th>Liên hệ</th>
+									<th>Ngày vào lớp</th>
+									<th>Ngày rời lớp</th>
 									<th>Thời gian tham gia</th>
 								</tr>
 							</thead>
 							<tbody>
 								{pastStudents.map(({ membership, student }, idx) => (
 									<tr key={`${student.id}-${membership.joinedAt}`}>
-										<td
-											style={{
-												textAlign: "center",
-												fontWeight: 600,
-												color: "#688272",
-											}}
-										>
+										<td data-label="STT" className="cls-col-index cls-index-cell">
 											{idx + 1}
 										</td>
-										<td>
+										<td data-label="Họ và tên">
 											<div className="cls-student-name-cell">
-												<div className="cls-student-avatar is-history">
-													{student.fullName.slice(-1)}
+												<div
+													className="cls-student-avatar is-history"
+													aria-hidden="true"
+												>
+													{getDisplayInitial(student.fullName)}
 												</div>
 												<div>
 													<strong>{student.fullName}</strong>
-													<small>Cựu học sinh</small>
+													<small>Đã rời lớp</small>
 												</div>
 											</div>
 										</td>
-										<td>
+										<td data-label="Tên đăng nhập">
 											<code className="cls-username-pill">
 												@{student.username}
 											</code>
 										</td>
-										<td>
+										<td data-label="Liên hệ">
 											<span className="cls-contact-text">
 												{student.contact}
 											</span>
 										</td>
-										<td>
+										<td data-label="Ngày vào lớp">
 											<span className="cls-date-text">
 												{formatClassroomDate(membership.joinedAt)}
 											</span>
 										</td>
-										<td>
+										<td data-label="Ngày rời lớp">
 											<span className="cls-date-text is-left">
 												{formatClassroomDate(membership.leftAt)}
 											</span>
 										</td>
-										<td>
+										<td data-label="Thời gian tham gia">
 											<span className="cls-duration-badge">
-												<Clock size={12} />{" "}
+												<Clock size={13} aria-hidden="true" />{" "}
 												{formatClassroomDate(membership.joinedAt)} →{" "}
 												{formatClassroomDate(membership.leftAt)}
 											</span>

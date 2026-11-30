@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import type { FormEvent } from 'react'
+import { useModalAccessibility } from '../classrooms/useModalAccessibility'
 
 type Props = {
   name: string
@@ -18,11 +19,13 @@ export function SubjectCreateDialog({
   onSubmit,
   onNameChange,
 }: Props) {
+  useModalAccessibility({ isOpen: true, canClose: !isSaving, onClose })
+
   return (
     <div
       className="sbj-modal-backdrop"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget && !isSaving) onClose()
       }}
       role="dialog"
       aria-modal="true"
@@ -30,10 +33,11 @@ export function SubjectCreateDialog({
     >
       <div className="sbj-modal">
         <div className="sbj-modal-head">
-          <h2 id="modal-add-subject-title" className="sbj-modal-title">
-            Thêm môn học
-          </h2>
-          <button type="button" className="sbj-modal-close-btn" onClick={onClose} aria-label="Đóng cửa sổ">
+          <div>
+            <h2 id="modal-add-subject-title" className="sbj-modal-title">Thêm môn học</h2>
+            <p>Thêm vào danh mục dùng chung cho toàn trường.</p>
+          </div>
+          <button type="button" className="sbj-modal-close-btn" onClick={onClose} disabled={isSaving} aria-label="Đóng cửa sổ">
             <X size={18} />
           </button>
         </div>
@@ -42,7 +46,7 @@ export function SubjectCreateDialog({
           <div className="sbj-modal-body">
             <div className="sbj-form-field">
               <label htmlFor="new-subject-name" className="sbj-form-label">
-                Tên môn học <span style={{ color: '#dc2626' }}>*</span>
+                Tên môn học <span className="sbj-required">*</span>
               </label>
               <input
                 id="new-subject-name"
@@ -52,6 +56,8 @@ export function SubjectCreateDialog({
                 onChange={(event) => onNameChange(event.target.value)}
                 placeholder="Ví dụ: Hóa học, Sinh học, Tin học..."
                 autoFocus
+                required
+                maxLength={150}
               />
             </div>
 

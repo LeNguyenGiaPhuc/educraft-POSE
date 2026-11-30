@@ -13,6 +13,7 @@ import { ClassroomCreateDialog } from './ClassroomCreateDialog'
 import { ClassroomPreviewDialog } from './ClassroomPreviewDialog'
 import { ClassroomFilters } from './ClassroomFilters'
 import { ClassroomsTable } from './ClassroomsTable'
+import { useModalAccessibility } from './useModalAccessibility'
 import { ApiError } from '../../../lib/api/client'
 import { validatePassword } from '../../../lib/accountIdentity'
 import { adminApi, type AdminClassroomSummary } from '../../../lib/api/admin'
@@ -67,6 +68,14 @@ export function ClassroomsPage() {
 
   // Selected class in URL search param (direct detail view)
   const selectedClassId = searchParams.get('id')
+
+  // Lock body scroll and return focus to the create trigger after closing create/preview flow.
+  useModalAccessibility({
+    isOpen: isCreateOpen || Boolean(classroomPreview),
+    canClose: false,
+    restoreFocus: true,
+    onClose: closeCreateModal,
+  })
 
   // Metrics
   const activeClassesCount = useMemo(() => classList.filter((c) => c.status === 'ACTIVE').length, [classList])
@@ -304,18 +313,17 @@ export function ClassroomsPage() {
       {/* Success Notification */}
       {successInfo && (
         <div className="cls-success-banner" role="status">
-          <CheckCircle2 size={19} />
-          <div style={{ flex: 1 }}>
+          <CheckCircle2 size={20} aria-hidden="true" />
+          <div className="cls-feedback-copy">
             <strong>Đã tạo lớp “{successInfo.classroomName}” trên hệ thống.</strong>
-            <p style={{ margin: '4px 0 0', fontSize: '12px' }}>
+            <p className="cls-success-subcopy">
               Đã tự động khởi tạo {successInfo.subjectsCreated} môn học từ danh mục chung với giáo viên “Chưa phân công”.
               {successInfo.studentsAdded > 0 && ` Đã thêm ${successInfo.studentsAdded} học sinh vào lớp.`}
             </p>
           </div>
           <button
             type="button"
-            className="cls-btn-detail"
-            style={{ padding: '4px 10px', fontSize: '12px' }}
+            className="cls-btn-detail cls-feedback-dismiss"
             onClick={() => setSuccessInfo(null)}
           >
             Đóng

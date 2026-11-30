@@ -22,6 +22,7 @@ import {
   type ImportIssue,
   type StudentImportRow,
 } from './studentImport'
+import { useModalAccessibility } from './useModalAccessibility'
 
 export type StudentExcelImportClassroom = Pick<
   AdminClassroomDetail,
@@ -74,7 +75,21 @@ export function StudentExcelImportModal({
     return map
   }, [issues])
 
+  useModalAccessibility({
+    isOpen,
+    canClose: !isSubmitting,
+    onClose: handleCloseModal,
+  })
+
   if (!isOpen) return null
+
+  const activeStep = !fileName
+    ? 1
+    : hasErrors || isPreviewing
+      ? 2
+      : !tempPassword.trim() || Boolean(passwordError)
+        ? 3
+        : 4
 
   async function handleDownloadTemplate() {
     try {
@@ -195,37 +210,72 @@ export function StudentExcelImportModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="import-excel-modal-title"
+      onClick={(event) => {
+        if (!isSubmitting && event.target === event.currentTarget) {
+          handleCloseModal()
+        }
+      }}
     >
       <div className="cls-modal cls-import-modal">
         {/* Modal Header */}
-        <div className="cls-modal-head">
+        <div className="cls-modal-head is-lavender">
           <div>
-            <div className="cls-modal-badge">
-              <FileSpreadsheet size={14} /> Nhập danh sách học sinh từ Excel (.xlsx)
-            </div>
-            <h3 id="import-excel-modal-title" style={{ marginTop: 4 }}>
-              Thêm học sinh vào lớp {classroom.name} (Khối {classroom.gradeLevel} · {classroom.academicYear})
+            <h3 id="import-excel-modal-title" className="cls-modal-heading-inline">
+              <FileSpreadsheet size={19} aria-hidden="true" />
+              <span>
+                Nhập danh sách học sinh · Lớp {classroom.name} (Khối {classroom.gradeLevel} ·{' '}
+                {classroom.academicYear})
+              </span>
             </h3>
+            <p className="cls-modal-subtitle">
+              Kiểm tra từng dòng dữ liệu và thiết lập mật khẩu ban đầu trước khi tạo tài khoản.
+            </p>
           </div>
           <button
             type="button"
             className="cls-modal-close"
             onClick={handleCloseModal}
-            aria-label="Đóng cửa sổ"
+            disabled={isSubmitting}
+            aria-label="Đóng cửa sổ nhập Excel"
+            title="Đóng (Escape)"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="cls-modal-body" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
+        <div className="cls-modal-body cls-import-body">
+          <ol className="cls-import-steps" aria-label="Các bước nhập danh sách">
+            <li className={`cls-import-step ${activeStep > 1 ? 'is-done' : 'is-current'}`}>
+              1. Chọn file
+            </li>
+            <li
+              className={`cls-import-step ${
+                activeStep > 2 ? 'is-done' : activeStep === 2 ? 'is-current' : ''
+              }`}
+            >
+              2. Đối chiếu
+            </li>
+            <li
+              className={`cls-import-step ${
+                activeStep > 3 ? 'is-done' : activeStep === 3 ? 'is-current' : ''
+              }`}
+            >
+              3. Mật khẩu
+            </li>
+            <li className={`cls-import-step ${activeStep === 4 ? 'is-current' : ''}`}>
+              4. Xác nhận
+            </li>
+          </ol>
+
           {/* Instructions and Download Template */}
           <div className="cls-import-topbar">
             <div className="cls-import-guide">
               <p>
                 File Excel (<code>.xlsx</code>) có hàng đầu gồm đúng 3 cột theo thứ tự:
-                <strong> Họ và tên</strong>, <strong>Tên đăng nhập</strong>, <strong>Thông tin liên hệ</strong>.
-                Kiểm tra từng dòng trước khi thêm học sinh vào lớp.
+                <strong> Họ và tên</strong>, <strong>Tên đăng nhập</strong>,{' '}
+                <strong>Thông tin liên hệ</strong>. Kiểm tra từng dòng trước khi thêm học sinh vào
+                lớp.
               </p>
             </div>
             <button
@@ -233,7 +283,7 @@ export function StudentExcelImportModal({
               className="cls-btn-template"
               onClick={handleDownloadTemplate}
             >
-              <Download size={14} /> Tải file mẫu .xlsx
+              <Download size={15} aria-hidden="true" /> Tải file mẫu .xlsx
             </button>
           </div>
 
@@ -262,8 +312,8 @@ export function StudentExcelImportModal({
                 onChange={handleFileSelected}
                 style={{ display: 'none' }}
               />
-              <div className="cls-dropzone-icon">
-                <Upload size={28} />
+              <div className="cls-dropzone-icon" aria-hidden="true">
+                <Upload size={26} />
               </div>
               <div className="cls-dropzone-text">
                 <strong>Nhấn để chọn file hoặc kéo thả file Excel (.xlsx) vào đây</strong>
@@ -273,7 +323,7 @@ export function StudentExcelImportModal({
           ) : (
             <div className="cls-file-selected-bar">
               <div className="cls-file-info">
-                <FileText size={20} className="cls-file-icon" />
+                <FileText size={20} className="cls-file-icon" aria-hidden="true" />
                 <div>
                   <strong>{fileName}</strong>
                   {fileSize !== null && fileSize > 0 && (
@@ -286,16 +336,17 @@ export function StudentExcelImportModal({
                 className="cls-btn-reupload"
                 onClick={handleReset}
               >
-                <RotateCcw size={14} /> Đổi file khác
+                <RotateCcw size={14} aria-hidden="true" /> Đổi file khác
               </button>
             </div>
           )}
 
           {/* Password field for the import batch */}
           {importRows.length > 0 && (
-            <div className="cls-field" style={{ marginTop: 14, background: '#f8faf9', padding: '14px', borderRadius: '8px', border: '1px solid #d8e5de' }}>
-              <label htmlFor="temp-import-password" style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, color: '#163323' }}>
-                <KeyRound size={15} /> Mật khẩu tạm chung cho đợt import *
+            <div className="cls-field cls-import-password-box">
+              <label htmlFor="temp-import-password" className="cls-password-label">
+                <KeyRound size={15} aria-hidden="true" />
+                <span>Mật khẩu tạm chung cho đợt import *</span>
               </label>
               <input
                 id="temp-import-password"
@@ -306,38 +357,42 @@ export function StudentExcelImportModal({
                 onChange={(e) => setTempPassword(e.target.value)}
                 minLength={8}
                 required
-                style={{ marginTop: 6 }}
               />
-              <small style={{ color: '#688272', fontSize: '12px', marginTop: 4, display: 'block' }}>
-                Mật khẩu khởi tạo phải có ít nhất 8 ký tự.
+              <small className="cls-field-help">
+                Mật khẩu khởi tạo phải có ít nhất 8 ký tự. Học sinh có thể đổi lại sau khi đăng nhập.
               </small>
-              {passwordError && <small style={{ color: '#b72727', fontSize: '12px', marginTop: 4, display: 'block' }}>{passwordError}</small>}
+              {passwordError && (
+                <small className="cls-inline-alert-text" role="alert">
+                  {passwordError}
+                </small>
+              )}
             </div>
           )}
 
           {/* Parse error */}
           {parseError && (
-            <div className="cls-error-container" style={{ marginTop: 12 }}>
+            <div className="cls-error-container" role="alert">
               <div className="cls-error-title">
-                <AlertCircle size={15} /> Lỗi cấu trúc file Excel
+                <AlertCircle size={15} aria-hidden="true" /> Lỗi cấu trúc file Excel
               </div>
-              <p style={{ margin: 0, fontSize: '12px', color: '#b72727' }}>{parseError}</p>
+              <p className="cls-inline-alert-text">{parseError}</p>
             </div>
           )}
 
           {normalizationNotices.length > 0 && issues.length === 0 && (
-            <div className="adm-inline-note" style={{ marginTop: 12 }} role="status">
-              <CheckCircle2 size={15} />
-              <span>Hệ thống đã chuẩn hóa {normalizationNotices.length} giá trị trước khi nhập.</span>
+            <div className="adm-inline-note cls-inline-note-compact" role="status">
+              <CheckCircle2 size={15} aria-hidden="true" />
+              <span>
+                Hệ thống đã chuẩn hóa {normalizationNotices.length} giá trị trước khi nhập.
+              </span>
             </div>
           )}
 
           {/* Statistics Cards */}
           {importRows.length > 0 && (
-            <div className="cls-stats-grid cls-import-stats" style={{ marginTop: 16 }}>
-              {/* Card 1: Total */}
-              <div className="cls-stat-card cls-import-stat-card">
-                <div className="cls-stat-icon is-students">
+            <div className="cls-import-stats">
+              <div className="cls-import-stat-card is-total">
+                <div className="cls-stat-icon is-students" aria-hidden="true">
                   <Users size={20} />
                 </div>
                 <div className="cls-stat-info">
@@ -346,35 +401,27 @@ export function StudentExcelImportModal({
                 </div>
               </div>
 
-              {/* Card 2: Valid */}
-              <div className="cls-stat-card cls-import-stat-card">
-                <div className="cls-stat-icon is-active">
+              <div className="cls-import-stat-card is-valid">
+                <div className="cls-stat-icon is-active" aria-hidden="true">
                   <UserPlus size={20} />
                 </div>
                 <div className="cls-stat-info">
-                  <span className="cls-stat-value" style={{ color: issues.length === 0 ? '#1e7e34' : '#6c757d' }}>
+                  <span className={`cls-stat-value ${issues.length === 0 ? 'is-ok' : 'is-muted'}`}>
                     {issues.length === 0 ? importRows.length : 0}
                   </span>
                   <span className="cls-stat-label">Tài khoản hợp lệ</span>
                 </div>
               </div>
 
-              {/* Card 3: Issues */}
-              <div className="cls-stat-card cls-import-stat-card">
+              <div className="cls-import-stat-card is-issues">
                 <div
-                  className="cls-stat-icon"
-                  style={{
-                    background: issues.length > 0 ? '#fde8e8' : '#f4f4f2',
-                    color: issues.length > 0 ? '#c81e1e' : '#6c757d',
-                  }}
+                  className={`cls-stat-icon ${issues.length > 0 ? 'is-danger' : 'is-neutral'}`}
+                  aria-hidden="true"
                 >
                   <AlertCircle size={20} />
                 </div>
                 <div className="cls-stat-info">
-                  <span
-                    className="cls-stat-value"
-                    style={{ color: issues.length > 0 ? '#c81e1e' : '#6c757d' }}
-                  >
+                  <span className={`cls-stat-value ${issues.length > 0 ? 'is-danger' : 'is-muted'}`}>
                     {issues.length}
                   </span>
                   <span className="cls-stat-label">Dòng phát hiện lỗi</span>
@@ -385,28 +432,31 @@ export function StudentExcelImportModal({
 
           {/* Atomic Warning Banner if errors exist */}
           {hasErrors && (
-            <div className="cls-atomic-banner" role="alert" style={{ marginTop: 14 }}>
+            <div className="cls-atomic-banner" role="alert">
               <div className="cls-atomic-title">
-                <AlertTriangle size={17} />
-                <span>File có {issues.length} lỗi. Vui lòng sửa lại file và tải lên lại (nguyên tắc: không nhập một phần).</span>
+                <AlertTriangle size={17} aria-hidden="true" />
+                <span>
+                  File có {issues.length} lỗi. Vui lòng sửa lại file và tải lên lại (nguyên tắc:
+                  không nhập một phần).
+                </span>
               </div>
-              <p style={{ margin: '4px 0 0 23px', fontSize: '12px', color: '#842029' }}>
-                Hệ thống đảm bảo tính toàn vẹn (Atomic All-or-Nothing). Không có tài khoản nào được tạo cho đến khi toàn bộ các dòng đều hợp lệ 100%.
+              <p className="cls-atomic-copy">
+                Hệ thống đảm bảo tính toàn vẹn (Atomic All-or-Nothing). Không có tài khoản nào được
+                tạo cho đến khi toàn bộ các dòng đều hợp lệ 100%.
               </p>
             </div>
           )}
 
           {/* All Valid Banner */}
           {isAllValid && (
-            <div
-              className="cls-success-banner"
-              style={{ marginTop: 14, padding: '12px 16px' }}
-              role="status"
-            >
-              <CheckCircle2 size={18} />
+            <div className="cls-success-banner cls-success-compact" role="status">
+              <CheckCircle2 size={18} aria-hidden="true" />
               <div>
-                <strong>Hợp lệ 100%! Toàn bộ {importRows.length} học sinh đủ điều kiện để tạo tài khoản và thêm vào lớp {classroom.name}.</strong>
-                <p style={{ margin: '2px 0 0', fontSize: '12px' }}>
+                <strong>
+                  Hợp lệ 100%! Toàn bộ {importRows.length} học sinh đủ điều kiện để tạo tài khoản và
+                  thêm vào lớp {classroom.name}.
+                </strong>
+                <p className="cls-success-subcopy">
                   Sẵn sàng tạo tài khoản và thêm học sinh vào lớp.
                 </p>
               </div>
@@ -415,20 +465,20 @@ export function StudentExcelImportModal({
 
           {/* Full Preview Table */}
           {importRows.length > 0 && (
-            <div className="cls-preview-table-wrapper" style={{ marginTop: 16 }}>
+            <div className="cls-preview-table-wrapper">
               <div className="cls-preview-table-head">
                 <h4>Xem trước chi tiết từng dòng ({importRows.length} dòng)</h4>
                 <small>Kiểm tra kỹ thông tin trước khi xác nhận nhập</small>
               </div>
               <div className="cls-table-scroll">
-                <table className="cls-table cls-preview-table">
+                <table className="cls-table cls-preview-table is-tabular">
                   <thead>
                     <tr>
-                      <th style={{ width: '60px', textAlign: 'center' }}>Dòng #</th>
-                      <th style={{ width: '180px' }}>Họ và tên</th>
-                      <th style={{ width: '160px' }}>Tên đăng nhập</th>
-                      <th style={{ width: '200px' }}>Thông tin liên hệ</th>
-                      <th style={{ width: '130px', textAlign: 'center' }}>Trạng thái</th>
+                      <th className="cls-col-index">Dòng #</th>
+                      <th>Họ và tên</th>
+                      <th>Tên đăng nhập</th>
+                      <th>Thông tin liên hệ</th>
+                      <th className="cls-col-status">Trạng thái</th>
                       <th>Chi tiết lỗi / Ghi chú</th>
                     </tr>
                   </thead>
@@ -441,29 +491,41 @@ export function StudentExcelImportModal({
                           key={row.line}
                           className={isError ? 'cls-row-error' : 'cls-row-new'}
                         >
-                          <td style={{ textAlign: 'center', fontWeight: 700 }}>
+                          <td className="cls-col-index">
                             <span className="cls-row-num">{row.line}</span>
                           </td>
                           <td>
                             <strong>{row.fullName || '—'}</strong>
-                            {row.original?.fullName && <small style={{ display: 'block', color: '#6b7280' }}>Gốc: {row.original.fullName}</small>}
+                            {row.original?.fullName && (
+                              <small className="cls-diff-original">
+                                Gốc: {row.original.fullName}
+                              </small>
+                            )}
                           </td>
                           <td>
                             <code className="cls-username-pill">{row.username || '—'}</code>
-                            {row.original?.username && <small style={{ display: 'block', color: '#6b7280' }}>Gốc: {row.original.username}</small>}
+                            {row.original?.username && (
+                              <small className="cls-diff-original">
+                                Gốc: {row.original.username}
+                              </small>
+                            )}
                           </td>
                           <td>
                             <span className="cls-contact-text">{row.contact || '—'}</span>
-                            {row.original?.contact && <small style={{ display: 'block', color: '#6b7280' }}>Gốc: {row.original.contact}</small>}
+                            {row.original?.contact && (
+                              <small className="cls-diff-original">
+                                Gốc: {row.original.contact}
+                              </small>
+                            )}
                           </td>
-                          <td style={{ textAlign: 'center' }}>
+                          <td className="cls-col-status">
                             {isError ? (
                               <span className="cls-status-pill cls-pill-err">
-                                <AlertCircle size={12} /> Lỗi
+                                <AlertCircle size={13} aria-hidden="true" /> Lỗi
                               </span>
                             ) : (
                               <span className="cls-status-pill cls-pill-new">
-                                <UserPlus size={12} /> Hợp lệ
+                                <UserPlus size={13} aria-hidden="true" /> Hợp lệ
                               </span>
                             )}
                           </td>
@@ -490,7 +552,12 @@ export function StudentExcelImportModal({
 
         {/* Modal Footer */}
         <div className="cls-modal-foot">
-          <button type="button" className="cls-btn-cancel" onClick={handleCloseModal}>
+          <button
+            type="button"
+            className="cls-btn-cancel"
+            onClick={handleCloseModal}
+            disabled={isSubmitting}
+          >
             Đóng
           </button>
           <button
@@ -502,22 +569,24 @@ export function StudentExcelImportModal({
               importRows.length === 0
                 ? 'Vui lòng tải lên file Excel (.xlsx)'
                 : hasErrors
-                ? 'File có dòng lỗi. Vui lòng sửa lại toàn bộ file trước khi nhập.'
-                : !tempPassword.trim()
-                ? 'Vui lòng nhập mật khẩu tạm cho đợt import'
-                : isPreviewing
-                ? 'Đang kiểm tra file với máy chủ'
-                : isSubmitting
-                ? 'Đang nhập danh sách'
-                : 'Xác nhận tạo tài khoản và thêm học sinh vào lớp'
+                  ? 'File có dòng lỗi. Vui lòng sửa lại toàn bộ file trước khi nhập.'
+                  : !tempPassword.trim()
+                    ? 'Vui lòng nhập mật khẩu tạm cho đợt import'
+                    : isPreviewing
+                      ? 'Đang kiểm tra file với máy chủ'
+                      : isSubmitting
+                        ? 'Đang nhập danh sách'
+                        : 'Xác nhận tạo tài khoản và thêm học sinh vào lớp'
             }
           >
-            <UserPlus size={15} />
-            {isPreviewing
-              ? 'Đang kiểm tra...'
-              : isSubmitting
-              ? 'Đang nhập...'
-              : `Xác nhận nhập danh sách ${importRows.length > 0 ? `(${importRows.length} học sinh)` : ''}`}
+            <UserPlus size={16} aria-hidden="true" />
+            <span>
+              {isPreviewing
+                ? 'Đang kiểm tra...'
+                : isSubmitting
+                  ? 'Đang nhập...'
+                  : `Xác nhận nhập danh sách${importRows.length > 0 ? ` (${importRows.length} học sinh)` : ''}`}
+            </span>
           </button>
         </div>
       </div>

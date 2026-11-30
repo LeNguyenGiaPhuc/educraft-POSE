@@ -11,18 +11,37 @@ type Props = {
   onCreate: () => void
 }
 
-export function ClassroomFilters({ search, gradeFilter, statusFilter, onSearchChange, onGradeChange, onStatusChange, onCreate }: Props) {
+export function ClassroomFilters({
+  search,
+  gradeFilter,
+  statusFilter,
+  onSearchChange,
+  onGradeChange,
+  onStatusChange,
+  onCreate,
+}: Props) {
   return (
     <div className="cls-toolbar">
       <div className="cls-filters-group">
         <label className="cls-search-input">
-          <Search size={16} />
+          <Search size={17} aria-hidden="true" />
           <span className="sr-only">Tìm tên lớp hoặc năm học</span>
-          <input placeholder="Tìm theo tên lớp hoặc năm học..." value={search} onChange={(event) => onSearchChange(event.target.value)} />
+          <input
+            type="search"
+            placeholder="Tìm theo tên lớp hoặc năm học..."
+            value={search}
+            onChange={(event) => onSearchChange(event.target.value)}
+          />
         </label>
         <div className="cls-filter-select">
           <span className="sr-only">Lọc theo khối</span>
-          <select aria-label="Lọc theo khối" value={gradeFilter} onChange={(event) => onGradeChange(event.target.value === 'ALL' ? 'ALL' : Number(event.target.value))}>
+          <select
+            aria-label="Lọc theo khối"
+            value={gradeFilter}
+            onChange={(event) =>
+              onGradeChange(event.target.value === 'ALL' ? 'ALL' : Number(event.target.value))
+            }
+          >
             <option value="ALL">Tất cả các khối</option>
             <option value="10">Khối 10</option>
             <option value="11">Khối 11</option>
@@ -31,14 +50,20 @@ export function ClassroomFilters({ search, gradeFilter, statusFilter, onSearchCh
         </div>
         <div className="cls-filter-select">
           <span className="sr-only">Lọc theo trạng thái</span>
-          <select aria-label="Lọc theo trạng thái" value={statusFilter} onChange={(event) => onStatusChange(event.target.value as Props['statusFilter'])}>
+          <select
+            aria-label="Lọc theo trạng thái"
+            value={statusFilter}
+            onChange={(event) => onStatusChange(event.target.value as Props['statusFilter'])}
+          >
             <option value="ALL">Tất cả trạng thái</option>
             <option value="ACTIVE">Đang học</option>
-            <option value="ARCHIVED">Lưu trữ</option>
+            <option value="ARCHIVED">Đã lưu trữ</option>
           </select>
         </div>
       </div>
-      <button type="button" className="cls-btn-create" onClick={onCreate}>Tạo lớp học</button>
+      <button type="button" className="cls-btn-create" onClick={onCreate}>
+        Tạo lớp học
+      </button>
     </div>
   )
 }

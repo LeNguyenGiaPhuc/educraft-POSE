@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { KeyRound, X } from 'lucide-react'
 import type { AdminAccount } from '../../../lib/api/admin'
 import { ApiError } from '../../../lib/api/client'
+import { useModalAccessibility } from '../classrooms/useModalAccessibility'
 import { validatePasswordReset } from './accountRules'
 
 type Props = {
@@ -23,6 +24,8 @@ export function PasswordResetDialog({ account, isSaving, onClose, onSave }: Prop
     setErrors([])
     onClose()
   }
+
+  useModalAccessibility({ isOpen: true, canClose: !isSaving, onClose: closeDialog })
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -67,7 +70,7 @@ export function PasswordResetDialog({ account, isSaving, onClose, onSave }: Prop
         if (event.target === event.currentTarget) closeDialog()
       }}
     >
-      <div className="adm-modal-window">
+      <div className="adm-modal-window is-password-reset">
         <div className="adm-modal-head">
           <div>
             <h3 id="password-reset-title" className="adm-modal-title">Đặt lại mật khẩu</h3>
@@ -80,7 +83,7 @@ export function PasswordResetDialog({ account, isSaving, onClose, onSave }: Prop
         <form onSubmit={handleSubmit} noValidate>
           <div className="adm-modal-body">
             <p className="adm-inline-note" style={{ marginTop: 0 }}>
-              Tạo mật khẩu mới cho <strong>{account.fullName}</strong> (@{account.username}). Các phiên đăng nhập cũ sẽ kết thúc sau khi lưu.
+              Tạo mật khẩu mới cho <strong>{account.fullName}</strong> ({account.role === 'TEACHER' ? 'Giáo viên' : 'Học sinh'}, @{account.username}). Các phiên đăng nhập cũ sẽ kết thúc sau khi lưu.
             </p>
             <div className="adm-form-grid">
               <label>
