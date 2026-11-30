@@ -48,10 +48,10 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
     setPreviewUrl(nextUrl)
   }, [])
 
-  const loadReview = useCallback(async (preserveDraft = false) => {
+  const loadReview = useCallback(async (preserveDraft = false, silent = false) => {
     const requestId = reviewRequestRef.current.requestId + 1
     reviewRequestRef.current = { requestId, submissionId }
-    setIsLoading(true)
+    if (!silent) setIsLoading(true)
     setError('')
     try {
       const nextReview = await teacherNotebookChecksApi.getReview(submissionId)
@@ -68,7 +68,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
       }
     } finally {
       if (isCurrentReviewRequest(reviewRequestRef.current, requestId, submissionId)) {
-        setIsLoading(false)
+        if (!silent) setIsLoading(false)
       }
     }
   }, [submissionId])
@@ -93,14 +93,21 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
   }, [])
 
   const isFinalized = review?.status === 'FINALIZED' || Boolean(review?.assessment)
-  const aiReady = Boolean(review?.aiDraft)
   const statusText = useMemo(() => {
     if (!review) return ''
     if (review.processingStatus === 'PROCESSING') return 'AI đang phân tích...'
     if (review.processingStatus === 'PROCESSED') return 'Đã có bản nháp AI'
     if (review.processingStatus === 'FAILED') return 'AI phân tích thất bại; có thể chấm thủ công'
-    return 'Chưa phân tích AI'
+    return 'AI đang chờ xử lý...'
   }, [review])
+
+  useEffect(() => {
+    if (!review || isFinalized || !['PENDING', 'PROCESSING'].includes(review.processingStatus)) {
+      return
+    }
+    const timer = window.setTimeout(() => void loadReview(true, true), 2_000)
+    return () => window.clearTimeout(timer)
+  }, [isFinalized, loadReview, review])
 
   async function openFile(fileId: string) {
     try {
@@ -139,9 +146,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
     setError('')
     setNotice('')
     try {
-      const result = review?.processingStatus === 'FAILED'
-        ? await teacherNotebookChecksApi.retryAnalysis(targetSubmissionId)
-        : await teacherNotebookChecksApi.analyze(targetSubmissionId)
+      const result = await teacherNotebookChecksApi.retryAnalysis(targetSubmissionId)
       if (submissionIdRef.current !== targetSubmissionId) return
       if (result.status === 'UNAVAILABLE' || result.status === 'FAILED') {
         setNotice(result.message ?? 'AI chưa thể phân tích; giáo viên có thể chấm thủ công.')
@@ -218,7 +223,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
 
           <div className="tn-ai-review">
             <div><strong><img src={craftSpark} alt="" /> Gợi ý Gemini</strong><p>{statusText}</p></div>
-            {!readOnly && !isFinalized && <button type="button" className="ta-secondary" disabled={isAnalyzing || review.status !== 'LOCKED'} onClick={() => void runAnalysis()}>{isAnalyzing ? 'Đang phân tích...' : review.processingStatus === 'FAILED' ? 'Thử lại Gemini' : aiReady ? 'Phân tích lại' : 'Phân tích bằng Gemini'}</button>}
+            {!readOnly && !isFinalized && review.processingStatus === 'FAILED' && <button type="button" className="ta-secondary" disabled={isAnalyzing || review.status !== 'LOCKED'} onClick={() => void runAnalysis()}>{isAnalyzing ? 'Đang xếp hàng...' : 'Thử lại Gemini'}</button>}
           </div>
           {review.aiDraft?.ocrText && <details className="tn-ocr"><summary>Xem bản chép AI</summary><pre>{review.aiDraft.ocrText}</pre></details>}
           {notice && <p className="ta-success" role="status">{notice}</p>}

@@ -49,6 +49,7 @@ export type TeacherActivityQuestion = {
 export type TeacherActivityDetail = TeacherActivitySummary & {
   lessons: TeacherActivityLesson[]
   questions: TeacherActivityQuestion[]
+  calendarEvent: { id: string; startsAt: string } | null
 }
 
 export type TeacherCreateActivityInput = {
@@ -154,6 +155,16 @@ type RawActivityDetail = RawActivitySummary & {
     }>
     _count?: { submissions?: number }
   }
+  scheduleEvents?: Array<{
+    id: string
+    starts_at: string
+    source_key?: string | null
+  }>
+  schedule_events?: Array<{
+    id: string
+    starts_at: string
+    source_key?: string | null
+  }>
 }
 
 function mapSummary(raw: RawActivitySummary): TeacherActivitySummary {
@@ -166,8 +177,12 @@ function mapSummary(raw: RawActivitySummary): TeacherActivitySummary {
 
 function mapDetail(raw: RawActivityDetail): TeacherActivityDetail {
   const summary = mapSummary(raw)
+  const managedSourceKey = `exercise-deadline:${raw.id}`
+  const scheduleEvents = raw.scheduleEvents ?? raw.schedule_events ?? []
+  const calendarEvent = scheduleEvents.find((event) => event.source_key === managedSourceKey)
   return {
     ...summary,
+    calendarEvent: calendarEvent ? { id: calendarEvent.id, startsAt: calendarEvent.starts_at } : null,
     lessons: raw.exercise?.lessons.map((item) => item.lesson) ?? [],
     questions: raw.exercise?.questions.map((question) => ({
       id: question.id,
@@ -261,7 +276,7 @@ export const teacherActivitiesApi = {
     return mapDetail(response.data)
   },
 
-  async reopen(activityId: string, input: { closesAt: string | null }): Promise<TeacherActivityDetail> {
+  async reopen(activityId: string, input: { closesAt: string }): Promise<TeacherActivityDetail> {
     const response = await apiRequest<RawActivityDetail>(`/teacher/activities/${encodeURIComponent(activityId)}/reopen`, {
       method: 'POST',
       body: input,

@@ -350,3 +350,11 @@
     grid-column: 2;
   }
 }
+.ts-ai-draft-status { display: flex; align-items: center; gap: .65rem; padding: .85rem 1rem; border-radius: 16px; background: var(--ec-lilac-100); color: var(--ec-ink); }
+.ts-ai-draft-status span { flex: 1; }
+.ts-ai-draft-status button { display: inline-flex; align-items: center; gap: .35rem; }
+.ts-written-fields { display: grid; grid-template-columns: minmax(120px, .35fr) minmax(0, 1fr); gap: 1rem; margin-top: 1rem; }
+.ts-written-fields label, .ts-written-comment { display: grid; gap: .45rem; font-weight: 600; }
+.ts-written-fields input, .ts-written-fields textarea, .ts-written-comment textarea { width: 100%; border: 1px solid var(--ec-line); border-radius: 12px; padding: .75rem; font: inherit; background: white; }
+.ts-manual-required { padding: .65rem .8rem; border-radius: 12px; background: var(--ec-yellow-100); }
+@media (max-width: 720px) { .ts-written-fields { grid-template-columns: 1fr; } }

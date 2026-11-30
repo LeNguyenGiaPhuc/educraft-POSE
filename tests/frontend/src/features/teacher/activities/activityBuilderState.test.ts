@@ -20,6 +20,19 @@ describe('activity builder steps', () => {
     expect(getSetupStepError('Ôn tập', ['lesson-1'])).toBe('')
   })
 
+  it('blocks the setup step while its required deadline is missing or not in the future', () => {
+    const now = new Date('2026-11-30T10:00:00')
+    const setupError = (...args: unknown[]) => Reflect.apply(getSetupStepError, null, args)
+
+    expect(setupError('Ôn tập', ['lesson-1'], '', true, now)).toBe(
+      'Hạn nộp là bắt buộc khi công bố hoạt động.'
+    )
+    expect(setupError('Ôn tập', ['lesson-1'], '2026-11-30T09:59', true, now)).toBe(
+      'Hạn nộp phải nằm trong tương lai.'
+    )
+    expect(setupError('Ôn tập', ['lesson-1'], '2026-11-30T10:01', true, now)).toBe('')
+  })
+
   it('requires at least one question before review without validating final content early', () => {
     expect(getQuestionStepError(0)).toBe('Cần có ít nhất một câu hỏi trước khi kiểm tra.')
     expect(getQuestionStepError(1)).toBe('')

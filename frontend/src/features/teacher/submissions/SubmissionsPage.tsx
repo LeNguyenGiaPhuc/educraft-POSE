@@ -14,6 +14,7 @@ import {
 import { teacherNotebookChecksApi, type TeacherNotebookPeriod } from '../../../lib/api/teacher/notebookChecks'
 import './submissions.css'
 import { filterSubmissionRows, findSubmissionRow, getSubmissionDetailId } from './submissionSelection'
+import { WrittenSubmissionReview } from './WrittenSubmissionReview'
 
 type Props = {
   classroomSubjectId: string
@@ -333,7 +334,8 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
             {selectedSummary && isLoadingDetail && <div className="ts-detail-empty" role="status">Đang tải chi tiết bài nộp...</div>}
             {selectedSummary && !selectedSummary.submissionId && !isLoadingDetail && <div className="ts-detail-empty"><FileCheck2 size={28} /><h2>Học sinh chưa nộp</h2><p>Học sinh này đang thuộc lớp hiện tại và chưa có bài nộp cho hoạt động này.</p></div>}
             {selectedSummary && !isLoadingDetail && detailError && <div className="ts-detail-empty ts-error" role="alert"><AlertCircle size={20} /><p>{detailError}</p></div>}
-            {selectedSummary && selectedResult?.kind === 'EXERCISE' && <ExerciseResultDetail result={selectedResult} />}
+            {selectedSummary && selectedResult?.kind === 'EXERCISE' && selectedResult.activity.exerciseType === 'WRITTEN' && selectedSummary.submissionId && <WrittenSubmissionReview submissionId={selectedSummary.submissionId} readOnly={readOnly} onFinalized={() => setReloadKey((value) => value + 1)} />}
+            {selectedSummary && selectedResult?.kind === 'EXERCISE' && selectedResult.activity.exerciseType !== 'WRITTEN' && <ExerciseResultDetail result={selectedResult} />}
             {selectedSummary && selectedResult?.kind === 'NOTEBOOK_CHECK' && <NotebookResultDetail result={selectedResult} />}
           </section>
         </div>

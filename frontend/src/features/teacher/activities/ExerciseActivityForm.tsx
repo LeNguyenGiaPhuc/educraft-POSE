@@ -10,7 +10,11 @@ import type {
   TeacherAiDraftResult,
 } from '../../../lib/api/teacher/activities'
 import { teacherActivitiesApi } from '../../../lib/api/teacher/activities'
-import { difficultyLabels } from './activityRules'
+import { difficultyLabels, getWrittenAiEligibilityWarnings } from './activityRules'
+import {
+  exercisePublishBlockMessage,
+  validateExerciseDeadlineForPublish,
+} from './exerciseDeadlineState'
 import { AiDraftPanel } from './AiDraftPanel'
 import {
   activityBuilderSteps,
@@ -83,7 +87,11 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
   const [aiDraft, setAiDraft] = useState<TeacherAiDraftResult | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [error, setError] = useState('')
+  const [deadlineError, setDeadlineError] = useState('')
   const [step, setStep] = useState<ActivityBuilderStep>(1)
+  const writtenAiWarnings = exerciseType === 'WRITTEN'
+    ? getWrittenAiEligibilityWarnings(questions)
+    : []
 
   function updateQuestion(id: string, patch: Partial<DraftQuestion>) {
     setQuestions((current) => current.map((question) => question.id === id ? { ...question, ...patch } : question))
@@ -142,8 +150,8 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
         if (options.length !== 4 || options.some((option) => !option.trim())) errors.push(`Câu ${index + 1}: Quiz cần đúng 4 lựa chọn không rỗng.`)
         if (new Set(options.map((option) => option.trim())).size !== options.length) errors.push(`Câu ${index + 1}: Quiz không được trùng lựa chọn.`)
         if (!question.answerKey || !options.includes(question.answerKey)) errors.push(`Câu ${index + 1}: đáp án đúng phải nằm trong lựa chọn.`)
-      } else if (!question.answerKey?.trim() || !question.markingCriteria?.trim()) {
-        errors.push(`Câu ${index + 1}: tự luận cần đáp án tham khảo và tiêu chí chấm.`)
+      } else if (!question.answerKey?.trim()) {
+        errors.push(`Câu ${index + 1}: tự luận cần đáp án tham khảo.`)
       }
     })
     return errors
@@ -157,7 +165,16 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
       return
     }
 
+    const requiresDeadline = !activity || activity.status !== 'DRAFT'
+    const nextDeadlineError = requiresDeadline ? validateExerciseDeadlineForPublish(closesAt) : null
+    if (nextDeadlineError) {
+      setDeadlineError(nextDeadlineError)
+      setError(exercisePublishBlockMessage(closesAt) ?? nextDeadlineError)
+      return
+    }
+
     setError('')
+    setDeadlineError('')
     const cleanQuestions = questions.map(({ id: ignoredId, ...question }) => {
       void ignoredId
       return question
@@ -187,12 +204,18 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
   }
 
   function goToNextStep() {
+    const requiresDeadline = !activity || activity.status !== 'DRAFT'
+    const nextDeadlineError = step === 1 && requiresDeadline
+      ? validateExerciseDeadlineForPublish(closesAt)
+      : null
+    if (step === 1) setDeadlineError(nextDeadlineError ?? '')
+
     const stepError = step === 1
-      ? getSetupStepError(title, lessonIds)
+      ? getSetupStepError(title, lessonIds, closesAt, requiresDeadline)
       : getQuestionStepError(questions.length)
 
     if (stepError) {
-      setError(stepError)
+      setError(stepError === nextDeadlineError ? '' : stepError)
       return
     }
 
@@ -226,7 +249,7 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
             {Object.entries(difficultyLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
         </label>
-        <label>Đóng nhận bài<input type="datetime-local" value={closesAt} onChange={(event) => setClosesAt(event.target.value)} /></label>
+        <label>Đóng nhận bài{(!activity || activity.status !== 'DRAFT') && ' *'}<input required={!activity || activity.status !== 'DRAFT'} aria-invalid={Boolean(deadlineError)} type="datetime-local" value={closesAt} onChange={(event) => { setClosesAt(event.target.value); setDeadlineError('') }} />{deadlineError && <span className="ta-field-error" role="alert">{deadlineError}</span>}</label>
       </div>
 
       <label>Mô tả hoạt động<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} /></label>
@@ -269,11 +292,16 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
           <div><dt>Loại</dt><dd>{exerciseType === 'QUIZ' ? 'Quiz' : 'Tự luận'}</dd></div>
           <div><dt>Bài học nguồn</dt><dd>{lessonIds.length} bài học</dd></div>
           <div><dt>Câu hỏi</dt><dd>{questions.length} câu</dd></div>
-          <div><dt>Hạn nhận bài</dt><dd>{closesAt ? new Date(closesAt).toLocaleString('vi-VN') : 'Không đặt hạn'}</dd></div>
+          <div><dt>Hạn nhận bài</dt><dd>{closesAt ? new Date(closesAt).toLocaleString('vi-VN') : 'Chưa nhập — bắt buộc khi công bố'}</dd></div>
         </dl>
         <div className="ta-builder-question-summary">
           {questions.map((question, index) => <article key={question.id}><span>Câu {index + 1}</span><strong>{question.prompt || 'Chưa nhập nội dung'}</strong><small>{question.maxPoints || 0} điểm</small></article>)}
         </div>
+        {writtenAiWarnings.length > 0 && <aside className="ta-ai-eligibility-warning" role="note">
+          <strong>Một số câu sẽ cần giáo viên chấm thủ công</strong>
+          <p>Hoạt động vẫn có thể công bố. AI chỉ tạo gợi ý cho câu có đủ tiêu chí và nguồn học liệu đã xử lý.</p>
+          <ul>{writtenAiWarnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+        </aside>}
       </section>}
 
       {error && <p className="ta-error" role="alert">{error}</p>}

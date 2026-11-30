@@ -48,3 +48,20 @@ export function notebookCheckCalendarPath(input: {
     eventType: 'NOTEBOOK_CHECK',
   })
 }
+import { calendarLocalDay } from './calendarDate'
+
+
+export function activityCalendarViewPath(input: {
+  classroomSubjectId: string
+  eventId: string
+  startsAt: string
+}): string {
+  const day = calendarLocalDay(input.startsAt)
+  const query = new URLSearchParams({
+    classroomSubjectId: input.classroomSubjectId,
+    month: day.slice(0, 7),
+    day,
+    eventId: input.eventId,
+  })
+  return `/teacher/calendar?${query.toString()}`
+}

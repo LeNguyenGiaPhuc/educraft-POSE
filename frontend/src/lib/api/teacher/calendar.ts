@@ -12,6 +12,7 @@ export type TeacherCalendarEvent = {
   title: string
   details: string
   eventType: string
+  sourceKey: string | null
   startsAt: string
   publishedAt: string | null
   createdAt: string

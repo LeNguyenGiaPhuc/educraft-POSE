@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import type { TeacherCalendarEvent, TeacherCalendarEventInput } from '../../../lib/api/teacher/calendar'
-import type { TeacherAssignedSubject } from '../../../lib/api/teacher/types'
+import type { TeacherAssignedSubject, TeacherClassroomStatus } from '../../../lib/api/teacher/types'
 import { isCalendarDateTime, maxCalendarDateTime, minCalendarDateTime } from './calendarDate'
 import { eventTypeForApi, eventTypeLabel } from './calendarEventType'
 import './schedule.css'
@@ -10,7 +10,10 @@ export type CalendarLinkOption = { id: string; title: string }
 
 type Props = {
   event?: TeacherCalendarEvent
-  subjects: TeacherAssignedSubject[]
+  subjects: Array<TeacherAssignedSubject & {
+    classroomName: string
+    classroomStatus: TeacherClassroomStatus
+  }>
   initialClassroomSubjectId: string
   initialTitle?: string
   initialDetails?: string
@@ -114,7 +117,7 @@ export function CalendarEventDialog({
         </div>
         <form className="ti-form" onSubmit={handleSubmit}>
           <div className="tc-modal-body">
-            <label className="ti-field">Lớp · môn<select value={classroomSubjectId} onChange={(formEvent) => handleSubjectChange(formEvent.target.value)} disabled={Boolean(event) || isSaving}>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label>
+            <label className="ti-field">Lớp · môn<select value={classroomSubjectId} onChange={(formEvent) => handleSubjectChange(formEvent.target.value)} disabled={Boolean(event) || isSaving}>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.classroomName} · {subject.name}{subject.classroomStatus === 'ARCHIVED' ? ' · Lưu trữ' : ''}</option>)}</select></label>
             <label className="ti-field">Nội dung liên kết (không bắt buộc)<select value={link} onChange={(formEvent) => setLink(formEvent.target.value)} disabled={isSaving || isLoadingLinks}><option value="">Sự kiện độc lập</option>{lessons.map((item) => <option key={`lesson:${item.id}`} value={`lesson:${item.id}`}>Bài học: {item.title}</option>)}{activities.map((item) => <option key={`activity:${item.id}`} value={`activity:${item.id}`}>Hoạt động: {item.title}</option>)}</select>{isLoadingLinks && <small>Đang tải nội dung đã công bố...</small>}</label>
             <div className="ti-form-grid"><label className="ti-field">Tiêu đề<input required maxLength={250} value={title} onChange={(formEvent) => setTitle(formEvent.target.value)} disabled={isSaving} /></label><label className="ti-field">Loại sự kiện<input maxLength={80} value={eventType} onChange={(formEvent) => setEventType(formEvent.target.value)} disabled={isSaving} /></label></div>
             <label className="ti-field">Ngày và giờ<input required type="datetime-local" min={minCalendarDateTime} max={maxCalendarDateTime} value={startsAt} onChange={(formEvent) => setStartsAt(formEvent.target.value)} disabled={isSaving} /></label>

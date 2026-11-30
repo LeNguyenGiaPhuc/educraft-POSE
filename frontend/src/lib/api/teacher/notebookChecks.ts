@@ -433,13 +433,6 @@ export const teacherNotebookChecksApi = {
     return apiDownload(`/teacher/notebook-submissions/${encodeURIComponent(submissionId)}/files/${encodeURIComponent(fileId)}/download`)
   },
 
-  async analyze(submissionId: string): Promise<TeacherNotebookAiAnalysis> {
-    const response = await apiRequest<unknown>(`/teacher/notebook-submissions/${encodeURIComponent(submissionId)}/analysis`, {
-      method: 'POST',
-    })
-    return mapAnalysis(response.data, submissionId)
-  },
-
   async retryAnalysis(submissionId: string): Promise<TeacherNotebookAiAnalysis> {
     const response = await apiRequest<unknown>(`/teacher/notebook-submissions/${encodeURIComponent(submissionId)}/analysis/retry`, {
       method: 'POST',

@@ -44,6 +44,19 @@ export type TeacherPromptTopicsQuery = {
   periodEnd?: string
 }
 
+export type TeacherStudentAiSummaryStatus = 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED'
+
+export type TeacherStudentAiSummary = {
+  status: TeacherStudentAiSummaryStatus
+  summary: string | null
+  topics: Array<{ label: string; count: number }>
+  learningSignals: string[]
+  promptCount: number
+  requestedVersion: number
+  processedVersion: number
+  generatedAt: string | null
+}
+
 export type TeacherStatisticsResult = {
   classroomSubject: TeacherResultSubjectContext
   studentCount: number
@@ -274,6 +287,21 @@ export const teacherResultsApi = {
     query: TeacherPromptTopicsQuery = {}
   ): Promise<TeacherPromptTopicsResult> {
     const response = await apiRequest<TeacherPromptTopicsResult>(promptTopicsPath(classroomSubjectId, query))
+    return response.data
+  },
+
+  async getStudentAiSummary(classroomSubjectId: string, studentId: string): Promise<TeacherStudentAiSummary> {
+    const response = await apiRequest<TeacherStudentAiSummary>(
+      `/teacher/classroom-subjects/${encodeURIComponent(classroomSubjectId)}/students/${encodeURIComponent(studentId)}/ai-summary`
+    )
+    return response.data
+  },
+
+  async retryStudentAiSummary(classroomSubjectId: string, studentId: string): Promise<{ status: TeacherStudentAiSummaryStatus; requestedVersion: number }> {
+    const response = await apiRequest<{ status: TeacherStudentAiSummaryStatus; requestedVersion: number }>(
+      `/teacher/classroom-subjects/${encodeURIComponent(classroomSubjectId)}/students/${encodeURIComponent(studentId)}/ai-summary/retry`,
+      { method: 'POST' }
+    )
     return response.data
   },
 

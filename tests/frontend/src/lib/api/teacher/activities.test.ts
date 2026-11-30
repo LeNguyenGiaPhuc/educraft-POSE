@@ -48,6 +48,36 @@ describe('teacher activities API', () => {
     )
   })
 
+  it('maps the managed calendar event from activity detail and omits it for legacy records', async () => {
+    const base = {
+      id: 'activity-id',
+      classroom_subject_id: 'subject-id',
+      title: 'Review',
+      description: 'Description',
+      kind: 'EXERCISE' as const,
+      status: 'PUBLISHED' as const,
+      published_at: '2026-11-30T08:00:00.000Z',
+      closes_at: '2026-12-03T15:30:00.000Z',
+      created_at: '2026-11-16T00:00:00.000Z',
+      exercise: {
+        exercise_type: 'QUIZ' as const,
+        difficulty: 'BASIC' as const,
+        question_count: 1,
+        lessons: [],
+        questions: [],
+        _count: { questions: 1, submissions: 0 },
+      },
+    }
+    stubResponse({ ...base, scheduleEvents: [{ id: 'event-id', starts_at: base.closes_at, source_key: 'exercise-deadline:activity-id' }] })
+
+    await expect(teacherActivitiesApi.getDetail('activity-id')).resolves.toEqual(expect.objectContaining({
+      calendarEvent: { id: 'event-id', startsAt: base.closes_at },
+    }))
+
+    stubResponse({ ...base, scheduleEvents: [] })
+    await expect(teacherActivitiesApi.getDetail('activity-id')).resolves.toEqual(expect.objectContaining({ calendarEvent: null }))
+  })
+
   it('updates an activity and requests an AI draft', async () => {
     stubResponse({ id: 'activity-id', title: 'Updated quiz' })
 
@@ -169,7 +199,7 @@ describe('teacher activities API', () => {
     stubResponse({ success: true })
 
     await teacherActivitiesApi.close('activity/id')
-    await teacherActivitiesApi.reopen('activity/id', { closesAt: null })
+    await teacherActivitiesApi.reopen('activity/id', { closesAt: '2026-12-01T00:00:00.000Z' })
     await teacherActivitiesApi.remove('activity/id')
 
     expect(fetch).toHaveBeenNthCalledWith(1, '/api/v1/teacher/activities/activity%2Fid/close', expect.objectContaining({ method: 'POST' }))

@@ -1,3 +1,5 @@
+import { validateExerciseDeadlineForPublish } from './exerciseDeadlineState'
+
 export type ActivityBuilderStep = 1 | 2 | 3
 
 export const activityBuilderSteps: Array<{ id: ActivityBuilderStep; label: string }> = [
@@ -6,9 +8,16 @@ export const activityBuilderSteps: Array<{ id: ActivityBuilderStep; label: strin
   { id: 3, label: 'Kiểm tra và công bố' },
 ]
 
-export function getSetupStepError(title: string, lessonIds: string[]): string {
+export function getSetupStepError(
+  title: string,
+  lessonIds: string[],
+  closesAt = '',
+  requiresDeadline = false,
+  now = new Date()
+): string {
   if (!title.trim()) return 'Tên hoạt động không được để trống.'
   if (lessonIds.length === 0) return 'Cần chọn ít nhất một bài học đã công bố.'
+  if (requiresDeadline) return validateExerciseDeadlineForPublish(closesAt, now) ?? ''
   return ''
 }
 

@@ -300,7 +300,10 @@
   border-radius:var(--ec-radius-panel);
   background:var(--ec-surface);
 }
-.role-teacher .tc-calendar-heading~.tc-toolbar{position:relative;z-index:2;margin:-16px 18px 28px;padding:16px 18px;border:0;border-radius:18px 28px 18px 18px;box-shadow:0 12px 28px rgb(41 38 79 / 8%)}
+.role-teacher .tc-toolbar-shell{position:relative;z-index:2;margin:-16px 18px 28px}
+.role-teacher .tc-calendar-heading+.tc-toolbar-shell{position:relative}
+.role-teacher .tc-toolbar-shell .tc-toolbar{margin:0;padding:16px 18px;border:0;border-radius:18px 28px 18px 18px;box-shadow:0 12px 28px rgb(41 38 79 / 8%)}
+.role-teacher .tc-feedback{display:inline-flex;align-items:center;min-height:32px;margin:0 0 8px 14px;padding:6px 11px;border-radius:999px;background:var(--ec-matcha);color:var(--ec-ink);font-size:12px;font-weight:700}
 .role-teacher .tc-toolbar label{min-width:0;color:var(--ec-ink)}
 .role-teacher .tc-toolbar label>span{color:var(--ec-text-secondary);font-size:12px;font-weight:600}
 .role-teacher .tc-toolbar select{min-height:44px;border-color:var(--ec-border);border-radius:var(--ec-radius-input);background:var(--ec-paper);color:var(--ec-ink)}
@@ -367,7 +370,7 @@
   .role-teacher .tc-calendar-heading{min-height:118px;padding:24px 92px 24px 22px;border-radius:24px 24px 10px 24px}
   .role-teacher .tc-calendar-heading::before{right:18px;width:58px;height:58px}
   .role-teacher .tc-calendar-heading::after{right:88px}
-  .role-teacher .tc-calendar-heading~.tc-toolbar{margin:-10px 10px 22px}
+  .role-teacher .tc-toolbar-shell{margin:-10px 10px 22px}
   .role-teacher .tc-toolbar{grid-template-columns:1fr;padding:12px}
   .role-teacher .tc-create-action{grid-column:auto}
   .role-teacher .tc-calendar-card{padding:14px 10px}

@@ -10,7 +10,7 @@ import { PromptSummaryFilters } from './PromptSummaryFilters'
 import { PromptSummaryList } from './PromptSummaryList'
 import { getPromptEligibleClassrooms } from './promptSummaryEligibility'
 import type { PromptSummaryStudent } from './promptSummaryTypes'
-import { buildTopicStats, flattenTopics } from './promptSummaryModel'
+import { buildTopicStats } from './promptSummaryModel'
 import './ai-summary.css'
 
 function errorMessage(error: unknown): string {
@@ -181,8 +181,8 @@ export function PromptSummaryPage() {
     }
     return (
       <PromptSummaryDetail
+        key={`${selectedStudent.subjectId}:${selectedStudent.studentId}`}
         student={selectedStudent}
-        topics={flattenTopics(topicItems)}
         academicYear={selectedClassroom.academicYear}
         backSearch={currentSearch}
       />
