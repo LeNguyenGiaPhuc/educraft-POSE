@@ -8,6 +8,9 @@ import { CraftTable } from './CraftTable'
 import { Feedback } from './Feedback'
 import { ModalShell } from './ModalShell'
 import logomark from '../assets/educraft/brand/logomark.svg'
+import adminOverview from '../assets/educraft/illustrations/admin-overview.webp'
+import teacherOverview from '../assets/educraft/illustrations/teacher-overview.webp'
+import studentOverview from '../assets/educraft/illustrations/student-overview.webp'
 import './shared-shell.css'
 import './core-components.css'
 import './core-preview.css'
@@ -56,6 +59,18 @@ export function Preview() {
   }
 
   return <div className="ec-preview-components">
+    <section className="preview-section" aria-labelledby="illustration-preview-title">
+      <h2 id="illustration-preview-title">Minh họa ba vai trò</h2>
+      <p>Ảnh chỉ bổ trợ tiêu đề và dữ liệu thật. Kiểm tra khoảng trống, màu và vùng cắt trước khi đưa vào từng trang tổng quan.</p>
+      <div className="ec-preview-scenes">
+        {[{ role: 'Admin', title: 'Điều phối lớp học', image: adminOverview }, { role: 'Teacher', title: 'Chuẩn bị bài dạy', image: teacherOverview }, { role: 'Student', title: 'Học tập chủ động', image: studentOverview }].map((scene) =>
+          <div className="ec-preview-scene" key={scene.role}>
+            <img src={scene.image} alt="" loading="lazy" />
+            <div className="ec-preview-scene-copy"><span>{scene.role}</span><h3>{scene.title}</h3></div>
+          </div>,
+        )}
+      </div>
+    </section>
     <section className="preview-section" aria-labelledby="shell-preview-title">
       <h2 id="shell-preview-title">Connected Sidebar</h2>
       <p>Trạng thái active nối với Paper. Thử thu gọn hoặc mở drawer ở màn hình hẹp.</p>
@@ -63,7 +78,7 @@ export function Preview() {
         {drawerOpen && <button type="button" className="ec-preview-backdrop" aria-label="Đóng menu" onClick={() => setDrawerOpen(false)} />}
         <aside ref={sidebarRef} id="ec-preview-sidebar" className={`sidebar${drawerOpen ? ' sidebar-open' : ''}`} aria-label="Điều hướng mẫu" onKeyDown={handleDrawerKeyDown}>
           <div className="brand-row"><span className="brand"><img className="managed-logomark" src={logomark} alt="" /><span>educraft<small>LEARNING SPACE</small></span></span><button type="button" className="icon-button sidebar-collapse" aria-label={collapsed ? 'Mở rộng' : 'Thu gọn'} onClick={() => setCollapsed(!collapsed)}>{collapsed ? '→' : '←'}</button><button type="button" className="icon-button mobile-close" aria-label="Đóng menu" onClick={() => setDrawerOpen(false)}><X size={20} /></button></div>
-          <nav className="main-nav" aria-label="Mục mẫu"><a className="nav-link active" aria-current="page" href="#shell-preview-title"><LayoutDashboard size={20} /><span>Tổng quan</span></a><a className="nav-link" href="#components-preview-title"><BookOpen size={20} /><span>Môn học của lớp</span></a><a className="nav-link" href="#feedback-preview-title"><CalendarDays size={20} /><span>Lịch và thông báo dài</span></a></nav>
+          <nav className="main-nav" aria-label="Mục mẫu"><a className="nav-link active" aria-current="page" href="#shell-preview-title"><LayoutDashboard size={20} /><span>Tổng quan</span></a><a className="nav-link" href="#components-preview-title"><BookOpen size={20} /><span>Danh mục môn học</span></a><a className="nav-link" href="#feedback-preview-title"><CalendarDays size={20} /><span>Lịch và thông báo dài</span></a></nav>
         </aside><div className="app-main"><div className="topbar"><button ref={drawerButtonRef} type="button" className="ec-preview-drawer-button" aria-controls="ec-preview-sidebar" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Menu size={20} /> Mở menu</button><span className="ec-preview-breadcrumb">Không gian học tập / Tổng quan</span></div><div className="content"><div className="ec-geometry ec-nest"><div className="ec-nest-body"><h3>Học tập kết nối cùng lớp và môn học với tiêu đề tiếng Việt rất dài</h3><p>Nội dung dài vẫn nằm trong khối và không chạm phần khuyết. Đây là mẫu kiểm tra shape tại desktop, mobile và khi nội dung xuống nhiều dòng.</p></div></div></div></div>
       </div>
     </section>

@@ -9,7 +9,7 @@ import { TeacherOverviewPage } from './features/teacher/overview/TeacherOverview
 import { teacherRouteElements } from './features/teacher/routes'
 import { studentRouteElements } from './features/student/routes'
 import { StudentOverviewPage } from './features/student/OverviewPage'
-import { LoginPage } from './pages/LoginPage'
+import { LandingPage } from './pages/LandingPage'
 import { SectionPage } from './pages/SectionPage'
 
 function App() {
@@ -48,12 +48,13 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/login" element={user ? <Navigate to={`/${user.role}`} replace /> : <LoginPage onApiSignIn={signInWithApi} />} />
+        <Route path="/" element={user ? <Navigate to={`/${user.role}`} replace /> : <LandingPage onApiSignIn={signInWithApi} />} />
+        <Route path="/login" element={<Navigate to={user ? `/${user.role}` : '/?login=1'} replace />} />
         {(['admin', 'teacher', 'student'] as Role[]).map((role) => (
           <Route
             key={role}
             path={`/${role}`}
-            element={user?.role === role ? <RoleLayout user={user} onSignOut={signOut} /> : <Navigate to={user ? `/${user.role}` : '/login'} replace />}
+            element={user?.role === role ? <RoleLayout user={user} onSignOut={signOut} /> : <Navigate to={user ? `/${user.role}` : '/'} replace />}
           >
             <Route index element={role === 'student' ? <StudentOverviewPage /> : role === 'admin' ? <AdminOverviewPage /> : <TeacherOverviewPage />} />
             {role === 'teacher' ? teacherRouteElements : role === 'student' ? studentRouteElements : navigation[role].filter((item) => item.path !== '').map((item) => (
@@ -61,7 +62,7 @@ function App() {
             ))}
           </Route>
         ))}
-        <Route path="*" element={<Navigate to={user ? `/${user.role}` : '/login'} replace />} />
+        <Route path="*" element={<Navigate to={user ? `/${user.role}` : '/'} replace />} />
       </Routes>
     </BrowserRouter>
   )

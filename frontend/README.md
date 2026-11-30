@@ -29,7 +29,7 @@ Mật khẩu demo chung: `demo123`. Nút chọn tài khoản trên trang đăng 
 - `src/lib/api/adminDashboard.ts`: API tổng quan Admin.
 - `src/lib/api/teacher/dashboard.ts`: API tổng quan Teacher.
 - `src/components/RoleLayout.tsx`: sidebar và thanh đầu trang dùng chung.
-- `src/pages/LoginPage.tsx`: màn hình đăng nhập.
+- `src/pages/LandingPage.tsx`: trang giới thiệu và hộp thoại đăng nhập; `src/pages/LoginForm.tsx` chứa biểu mẫu xác thực dùng trong hộp thoại.
 - `src/features/admin/`, `src/features/teacher/`, `src/features/student/`: màn hình theo vai trò.
 - `src/lib/api/client.ts`: request, envelope và `ApiError` dùng chung; các file API theo vai trò nằm cùng thư mục.
 - `src/lib/date/format.ts`: định dạng giờ Việt Nam cho dữ liệu hiển thị.

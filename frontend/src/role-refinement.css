@@ -123,27 +123,27 @@
 .role-admin .adm-toolbar{gap:16px;margin-bottom:18px}
 .role-admin .adm-tabs{padding:5px;border-radius:11px}
 .role-admin .adm-tabs button{min-height:40px;padding:9px 18px;font-size:13px}
-.role-admin :is(.adm-primary,.adm-secondary,.adm-text-button,.adm-back,.adm-icon-action){min-height:42px;font-size:13px}
+.role-admin :is(.adm-primary,.adm-secondary,.adm-text-button,.adm-back,.adm-icon-action){min-height:44px;font-size:14px}
 .role-admin :is(.adm-primary,.adm-secondary){padding-inline:16px}
 .role-admin .adm-layout{grid-template-columns:minmax(0,1.4fr) minmax(340px,.8fr);gap:20px}
 .role-admin .adm-subject-layout{grid-template-columns:minmax(0,1.15fr) minmax(350px,.85fr)}
 .role-admin .adm-card{padding:26px}
 .role-admin .adm-card-head{margin-bottom:22px}
 .role-admin .adm-card h2{margin:0;font-size:21px;letter-spacing:-.02em}
-.role-admin .adm-card h2 small,.role-admin .adm-subheading small{font-size:12px}
+.role-admin .adm-card h2 small,.role-admin .adm-subheading small{font-size:13px}
 .role-admin :is(.adm-subcopy,.adm-muted){font-size:14px;line-height:1.65}
 .role-admin .adm-subcopy{margin:7px 0 20px}
 .role-admin .adm-filters{gap:10px;margin-bottom:16px}
 .role-admin :is(.adm-search,.adm-filter){min-height:44px;padding-inline:12px}
 .role-admin .adm-search input{font-size:14px}
-.role-admin .adm-filter select{font-size:13px}
+.role-admin .adm-filter select{font-size:14px;line-height:normal;padding-block:0}
 .role-admin .adm-row{gap:13px;padding:15px 10px}
-.role-admin .adm-row-copy strong{font-size:14px}
-.role-admin .adm-row-copy small{margin-top:4px;font-size:12px}
-.role-admin :is(.adm-avatar,.adm-class-badge){width:42px;height:42px;font-size:12px}
+.role-admin .adm-row-copy strong{font-size:15px}
+.role-admin .adm-row-copy small{margin-top:4px;font-size:13px}
+.role-admin :is(.adm-avatar,.adm-class-badge){width:44px;height:44px;font-size:13px}
 .role-admin .adm-class-badge{width:48px}
-.role-admin .adm-status{padding:6px 9px;font-size:10px}
-.role-admin .adm-facts>div{padding:13px 0;font-size:13px}
+.role-admin .adm-status{padding:6px 10px;font-size:13px}
+.role-admin .adm-facts>div{padding:13px 0;font-size:14px}
 .role-admin .adm-actions{gap:10px;margin-top:22px}
 .role-admin :is(.adm-inline-note,.adm-readonly){padding:12px 14px;font-size:13px;line-height:1.6}
 .role-admin .adm-empty strong{font-size:14px}
@@ -175,27 +175,27 @@
 .role-teacher .ti-heading h1{font-size:clamp(32px,3vw,44px);letter-spacing:-.035em}
 .role-teacher .ti-heading p{max-width:72ch;font-size:15px;line-height:1.65}
 .role-teacher :is(.ti-picker,.tc-toolbar,.tl-toolbar,.ta-top){gap:12px;margin-bottom:22px}
-.role-teacher :is(.ti-picker label,.tc-toolbar label,.tl-toolbar label,.ta-top label){font-size:13px}
-.role-teacher :is(.ti-picker select,.ti-field input,.ti-field select,.ti-field textarea,.ti-select,.tc-toolbar select,.tl-toolbar select,.tl-editor input,.ta-top select,.ta-field input,.ta-field select,.ta-field textarea){min-height:44px;font-size:14px}
+.role-teacher :is(.ti-picker label,.tc-toolbar label,.tl-toolbar label,.ta-top label){font-size:14px}
+.role-teacher :is(.ti-picker select,.ti-field input,.ti-field select,.ti-field textarea,.ti-select,.tc-toolbar select,.tl-toolbar select,.tl-editor input,.ta-top select,.ta-field input,.ta-field select,.ta-field textarea){min-height:44px;font-size:15px;padding-block:0}
 .role-teacher .ti-card{padding:24px}
 .role-teacher .ti-card h2{font-size:20px;letter-spacing:-.02em}
 .role-teacher .ti-card h3{font-size:16px}
-.role-teacher .ti-muted{font-size:13px;line-height:1.65}
+.role-teacher .ti-muted{font-size:14px;line-height:1.65}
 .role-teacher .ti-row{padding:14px 0}
-.role-teacher .ti-row strong{font-size:14px}
-.role-teacher .ti-row small{font-size:12px;line-height:1.55}
-.role-teacher .ti-chip{font-size:12px}
-.role-teacher .ti-button{min-height:42px;font-size:13px}
-.role-teacher .ti-field{gap:8px;font-size:13px}
+.role-teacher .ti-row strong{font-size:15px}
+.role-teacher .ti-row small{font-size:13px;line-height:1.55}
+.role-teacher .ti-chip{font-size:13px}
+.role-teacher .ti-button{min-height:44px;font-size:14px}
+.role-teacher .ti-field{gap:8px;font-size:14px}
 .role-teacher .ti-field textarea{min-height:110px}
-.role-teacher .ti-table th{font-size:11px}
-.role-teacher .ti-table th,.role-teacher .ti-table td{padding:13px 12px;font-size:13px}
+.role-teacher .ti-table th{font-size:13px}
+.role-teacher .ti-table th,.role-teacher .ti-table td{padding:13px 12px;font-size:14px}
 .role-teacher .ti-list-button{min-height:50px;padding:12px 14px}
-.role-teacher .ti-list-button strong{font-size:14px}
-.role-teacher .ti-list-button small{font-size:12px}
+.role-teacher .ti-list-button strong{font-size:15px}
+.role-teacher .ti-list-button small{font-size:13px}
 .role-teacher .ti-stat{padding:20px}
-.role-teacher .ti-stat strong{font-size:28px}
-.role-teacher .ti-stat span{font-size:12px}
+.role-teacher .ti-stat strong{font-size:32px}
+.role-teacher .ti-stat span{font-size:13px}
 .role-teacher .tc-toolbar{align-items:end}
 .role-teacher .tc-layout{grid-template-columns:minmax(250px,.72fr) minmax(0,1.8fr);gap:20px}
 .role-teacher .tc-class-list,.role-teacher .tc-detail{padding:24px}
@@ -213,43 +213,43 @@
 .role-teacher .tc-workspace p{font-size:13px}
 .role-teacher .tc-links a{min-height:45px;padding:12px 13px;font-size:13px}
 .role-teacher .tc-roster li{padding:12px 0;font-size:13px}
-.role-teacher .tw-class-header h1{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.role-teacher .tw-class-header h1{font-size:clamp(28px,3vw,38px);font-weight:700;letter-spacing:-.025em}
 .role-teacher .tw-class-header p{font-size:15px;line-height:1.55}
-.role-teacher .tw-subject-picker h2{font-size:17px;font-weight:600}
+.role-teacher .tw-subject-picker h2{font-size:18px;font-weight:600}
 .role-teacher .tw-subject-picker a{min-height:44px;padding:11px 16px;font-size:14px}
 .role-teacher .tw-tabs{gap:6px;margin-bottom:26px}
-.role-teacher .tw-tabs a{min-height:44px;padding:11px 15px;font-size:13px}
+.role-teacher .tw-tabs a{min-height:44px;padding:11px 15px;font-size:14px}
 .role-teacher .tw-search{gap:10px}
-.role-teacher .tw-search label{font-size:13px}
-.role-teacher .tw-search input{min-height:44px;font-size:14px}
-.role-teacher .tw-students a{min-height:52px;padding:13px 14px;font-size:14px}
-.role-teacher .tw-students span{font-size:12px}
-.role-teacher .tw-topics li{padding:14px 0;font-size:13px}
+.role-teacher .tw-search label{font-size:14px}
+.role-teacher .tw-search input{min-height:44px;font-size:15px}
+.role-teacher .tw-students a{min-height:52px;padding:13px 14px;font-size:15px}
+.role-teacher .tw-students span{font-size:13px}
+.role-teacher .tw-topics li{padding:14px 0;font-size:14px}
 .role-teacher .tl-toolbar{gap:12px}
-.role-teacher .tl-main-button{min-height:44px;font-size:13px}
-.role-teacher .tl-summary{font-size:13px}
+.role-teacher .tl-main-button{min-height:44px;font-size:14px}
+.role-teacher .tl-summary{font-size:14px}
 .role-teacher .tl-list{gap:18px}
 .role-teacher .tl-card{padding:24px}
 .role-teacher .tl-card h2{font-size:19px}
 .role-teacher .tl-title-button{padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer}
-.role-teacher .tl-card-head p,.role-teacher .tl-card>p,.role-teacher .tl-help{font-size:13px;line-height:1.65}
-.role-teacher .tl-tag{font-size:12px}
-.role-teacher .tl-card li:not(.tl-material-list li){padding:14px 0;font-size:13px}
-.role-teacher .tl-material-list li{padding:18px 20px;font-size:13px}
-.role-teacher .tl-card li small,.role-teacher .tl-material-list small{font-size:12px}
-.role-teacher .tl-actions button{min-height:42px;font-size:13px}
+.role-teacher .tl-card-head p,.role-teacher .tl-card>p,.role-teacher .tl-help{font-size:14px;line-height:1.65}
+.role-teacher .tl-tag{font-size:13px}
+.role-teacher .tl-card li:not(.tl-material-list li){padding:14px 0;font-size:14px}
+.role-teacher .tl-material-list li{padding:18px 20px;font-size:14px}
+.role-teacher .tl-card li small,.role-teacher .tl-material-list small{font-size:13px}
+.role-teacher .tl-actions button{min-height:44px;font-size:14px}
 .role-teacher .ta-create-grid{gap:14px}
 .role-teacher .ta-create-grid button{min-height:112px;padding:20px}
-.role-teacher .ta-create-grid strong{font-size:15px}
-.role-teacher .ta-create-grid span{font-size:13px;line-height:1.55}
+.role-teacher .ta-create-grid strong{font-size:16px}
+.role-teacher .ta-create-grid span{font-size:14px;line-height:1.55}
 .role-teacher .ta-existing{padding:24px}
 .role-teacher .ta-existing h2{font-size:20px}
-.role-teacher .ta-existing>p{font-size:13px}
+.role-teacher .ta-existing>p{font-size:14px}
 .role-teacher .ta-activity-row{padding:16px 20px}
-.role-teacher .ta-activity-row strong{font-size:14px}
-.role-teacher .ta-activity-row small{font-size:12px;line-height:1.55}
-.role-teacher .ta-status{font-size:12px}
-.role-teacher .ta-activity-row button,.role-teacher .ta-secondary{min-height:40px;font-size:13px}
+.role-teacher .ta-activity-row strong{font-size:15px}
+.role-teacher .ta-activity-row small{font-size:13px;line-height:1.55}
+.role-teacher .ta-status{font-size:13px}
+.role-teacher .ta-activity-row button,.role-teacher .ta-secondary{min-height:44px;font-size:14px}
 .role-teacher .ta-editor{max-width:1040px;padding:30px}
 .role-teacher .ta-back{font-size:13px}
 .role-teacher .ta-step{display:none}

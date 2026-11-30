@@ -71,32 +71,32 @@ export function ChangePasswordDialog({ isOpen, onClose }: Props) {
 
   return (
     <ModalShell open={isOpen} title="Đổi mật khẩu" onClose={closeDialog} busy={isSaving}>
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="change-password-body">
-            <label>
-              Mật khẩu hiện tại
-              <input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => { setCurrentPassword(event.target.value); clearMessages() }} />
-              {errors.currentPassword && <span className="change-password-field-error">{errors.currentPassword}</span>}
-            </label>
-            <label>
-              Mật khẩu mới
-              <input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => { setNewPassword(event.target.value); clearMessages() }} />
-              <span className="change-password-help">Từ 6 đến 128 ký tự.</span>
-              {errors.newPassword && <span className="change-password-field-error">{errors.newPassword}</span>}
-            </label>
-            <label>
-              Nhập lại mật khẩu mới
-              <input type="password" autoComplete="new-password" value={confirmation} onChange={(event) => { setConfirmation(event.target.value); clearMessages() }} />
-              {errors.confirmation && <span className="change-password-field-error">{errors.confirmation}</span>}
-            </label>
-            {requestError && <p className="change-password-error" role="alert">{requestError}</p>}
-            {successMessage && <p className="change-password-success" role="status">{successMessage}</p>}
-          </div>
-          <div className="change-password-foot">
-            <button type="button" className="change-password-secondary" onClick={closeDialog} disabled={isSaving}>Hủy</button>
-            <button type="submit" className="change-password-primary" disabled={isSaving}><KeyRound size={16} /> {isSaving ? 'Đang lưu...' : 'Lưu mật khẩu mới'}</button>
-          </div>
-        </form>
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="change-password-body">
+          <label>
+            Mật khẩu hiện tại
+            <input type="password" autoComplete="current-password" value={currentPassword} aria-invalid={Boolean(errors.currentPassword)} aria-describedby={errors.currentPassword ? 'current-password-error' : undefined} onChange={(event) => { setCurrentPassword(event.target.value); clearMessages() }} />
+            {errors.currentPassword && <span id="current-password-error" className="change-password-field-error">{errors.currentPassword}</span>}
+          </label>
+          <label>
+            Mật khẩu mới
+            <input type="password" autoComplete="new-password" value={newPassword} aria-invalid={Boolean(errors.newPassword)} aria-describedby={`new-password-help${errors.newPassword ? ' new-password-error' : ''}`} onChange={(event) => { setNewPassword(event.target.value); clearMessages() }} />
+            <span id="new-password-help" className="change-password-help">Từ 6 đến 128 ký tự.</span>
+            {errors.newPassword && <span id="new-password-error" className="change-password-field-error">{errors.newPassword}</span>}
+          </label>
+          <label>
+            Nhập lại mật khẩu mới
+            <input type="password" autoComplete="new-password" value={confirmation} aria-invalid={Boolean(errors.confirmation)} aria-describedby={errors.confirmation ? 'confirmation-password-error' : undefined} onChange={(event) => { setConfirmation(event.target.value); clearMessages() }} />
+            {errors.confirmation && <span id="confirmation-password-error" className="change-password-field-error">{errors.confirmation}</span>}
+          </label>
+          {requestError && <p className="change-password-error" role="alert">{requestError}</p>}
+          {successMessage && <p className="change-password-success" role="status">{successMessage}</p>}
+        </div>
+        <div className="change-password-foot">
+          <button type="button" className="change-password-secondary" onClick={closeDialog} disabled={isSaving}>Hủy</button>
+          <button type="submit" className="change-password-primary" disabled={isSaving}><KeyRound size={16} /> {isSaving ? 'Đang lưu...' : 'Lưu mật khẩu mới'}</button>
+        </div>
+      </form>
     </ModalShell>
   )
 }

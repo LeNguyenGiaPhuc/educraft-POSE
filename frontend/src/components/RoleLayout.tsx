@@ -52,6 +52,9 @@ export function RoleLayout({ user, onSignOut }: Props) {
   const scenario = studentParams?.get('scenario') ?? null
   const isViewingHistory = scenario === 'history-only' || studentParams?.get('class') === 'history'
   const scenarioQuery = scenario === 'unassigned' || scenario === 'history-only' ? `?scenario=${scenario}` : isViewingHistory ? '?class=history' : ''
+  const userContext = user.role === 'student' && scenario === 'unassigned'
+    ? 'Chưa được xếp lớp'
+    : user.role === 'student' && isViewingHistory ? 'Lớp đã học · chỉ đọc' : user.context
 
   const isManagedWorkspace = user.role === 'admin' || user.role === 'teacher' || user.role === 'student'
 
@@ -89,16 +92,15 @@ export function RoleLayout({ user, onSignOut }: Props) {
 
   return (
     <div className={`app-shell role-${user.role}${isManagedWorkspace ? ` managed-shell${sidebarCollapsed ? ' sidebar-collapsed' : ''}` : ''}`}>
-      {menuOpen && <button className="mobile-overlay" aria-label="Đóng menu" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <button type="button" className="mobile-overlay" aria-label="Đóng menu" onClick={() => setMenuOpen(false)} />}
       <aside ref={sidebarRef} onKeyDown={handleDrawerKeyDown} aria-label={isManagedWorkspace ? `Không gian ${roleNames[user.role]}` : undefined} className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
         <div className="brand-row">
           <NavLink to={`/${user.role}${scenarioQuery}`} className="brand" onClick={() => setMenuOpen(false)}>
             {isManagedWorkspace ? <img className="managed-logomark" src={logomark} alt="" /> : <span className="brand-mark">e<span>.</span></span>}<span>educraft<small>LEARNING SPACE</small></span>
           </NavLink>
-          <button className="icon-button mobile-close" aria-label="Đóng menu" onClick={() => setMenuOpen(false)}><X size={20} /></button>
+          <button type="button" className="icon-button mobile-close" aria-label="Đóng menu" onClick={() => setMenuOpen(false)}><X size={20} /></button>
           {isManagedWorkspace && <button type="button" className="icon-button sidebar-collapse" aria-label={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'} aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>{sidebarCollapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}</button>}
         </div>
-        {user.role === 'student' && <div className="workspace-label"><span className="workspace-dot" /> {scenario === 'unassigned' ? 'Chưa được xếp lớp' : isViewingHistory ? 'Lớp đã học · chỉ đọc' : 'Không gian học sinh'} <span className="workspace-arrow">⌄</span></div>}
         <p className="nav-caption">KHÔNG GIAN LÀM VIỆC</p>
         <nav className="main-nav" aria-label={`Điều hướng ${roleNames[user.role]}`}>
           {items.map(({ path, label, icon: Icon }) => (
@@ -117,18 +119,17 @@ export function RoleLayout({ user, onSignOut }: Props) {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          {isManagedWorkspace && <button type="button" className="account-password-link" onClick={() => setIsPasswordDialogOpen(true)}><KeyRound size={16} /> Đổi mật khẩu</button>}
-          <div className="sidebar-user"><span className="avatar">{user.initials}</span><span className="user-copy"><strong>{user.name}</strong><small>{user.context}</small></span><button className="icon-button logout" onClick={onSignOut} title="Đăng xuất" aria-label="Đăng xuất"><LogOut size={18} /></button></div>
+          {isManagedWorkspace && <button type="button" className="account-password-link" aria-label="Đổi mật khẩu" title="Đổi mật khẩu" onClick={() => setIsPasswordDialogOpen(true)}><KeyRound size={18} /> <span>Đổi mật khẩu</span></button>}
+          <div className="sidebar-user"><span className="avatar">{user.initials}</span><span className="user-copy"><strong>{user.name}</strong><small>{userContext}</small></span><button type="button" className="icon-button logout" onClick={onSignOut} title="Đăng xuất" aria-label="Đăng xuất"><LogOut size={18} /></button></div>
         </div>
       </aside>
       <div className="app-main">
         <header className="topbar">
-          <button ref={menuButtonRef} className="icon-button mobile-menu" aria-label="Mở menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={22} /></button>
+          <button ref={menuButtonRef} type="button" className="icon-button mobile-menu" aria-label="Mở menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={22} /></button>
           <div className="breadcrumb"><span>Không gian học tập</span><span className="slash">/</span><strong>{current.label}{visibleTeacherContext && ` / ${visibleTeacherContext.classroomName} · ${visibleTeacherContext.subjectName}`}</strong></div>
           {user.role === 'student' && <StudentNotificationBell />}
-          {!isManagedWorkspace && <span className="topbar-right"><span className="topbar-avatar">{user.initials}</span></span>}
         </header>
-        <main className="content"><Outlet /></main>
+        <main className="content"><div className="ec-route-stage" key={pathname}><Outlet /></div></main>
       </div>
       {isManagedWorkspace && <ChangePasswordDialog isOpen={isPasswordDialogOpen} onClose={() => setIsPasswordDialogOpen(false)} />}
       {user.role === 'student' && <StudentAssistantDrawer />}

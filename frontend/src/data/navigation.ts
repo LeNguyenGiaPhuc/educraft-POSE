@@ -16,7 +16,7 @@ export const navigation: Record<Role, NavItem[]> = {
     { path: '', label: 'Tổng quan', description: 'Theo dõi cấu trúc và tài khoản của trường.', icon: LayoutDashboard },
     { path: 'accounts', label: 'Tài khoản', description: 'Tạo và quản lý tài khoản giáo viên, học sinh.', icon: Users },
     { path: 'classrooms', label: 'Lớp học', description: 'Quản lý lớp, học sinh và năm học.', icon: School },
-    { path: 'subjects', label: 'Môn học của lớp', description: 'Phân môn và giáo viên cho từng lớp.', icon: BookOpen },
+    { path: 'subjects', label: 'Danh mục môn học', description: 'Quản lý danh mục môn học toàn trường.', icon: BookOpen },
   ],
   teacher: [
     { path: '', label: 'Tổng quan', description: 'Công việc của các lớp và môn được phân công.', icon: LayoutDashboard },

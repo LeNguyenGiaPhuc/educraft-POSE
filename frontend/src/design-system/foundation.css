@@ -8,7 +8,7 @@
 @font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:700;font-display:swap;src:url('../assets/educraft/fonts/BeVietnamPro-Bold.ttf') format('truetype')}
 @font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:800;font-display:swap;src:url('../assets/educraft/fonts/BeVietnamPro-ExtraBold.ttf') format('truetype')}
 
-:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview){
+:where(.login-layout,.landing-login-dialog,.role-admin,.role-teacher,.role-student,.ec-foundation-preview){
   --ec-ink:#29264f;
   --ec-iris:#5850be;
   --ec-lavender:#dcd9fa;
@@ -36,6 +36,10 @@
   --ec-danger-text:#923e38;
   --ec-neutral-bg:#e9e5e3;
   --ec-neutral-text:#625d79;
+  /* Bright accents belong to illustrations and short highlights, not body copy. */
+  --ec-accent-coral:#f27e70;
+  --ec-accent-sky:#75b9db;
+  --ec-accent-leaf:#89b665;
   --ec-font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
   --ec-text-xs:12px;
   --ec-text-sm:13px;
@@ -45,6 +49,15 @@
   --ec-text-xl:24px;
   --ec-text-2xl:32px;
   --ec-text-display:44px;
+  /* Shared hierarchy for all roles. Existing --ec-text-* names remain valid. */
+  --ec-type-overview:clamp(40px,3.4vw,48px);
+  --ec-type-page:clamp(32px,2.6vw,36px);
+  --ec-type-section:clamp(20px,1.8vw,24px);
+  --ec-type-card:18px;
+  --ec-type-body:16px;
+  --ec-type-label:14px;
+  --ec-type-meta:13px;
+  --ec-leading-body:1.6;
   --ec-space-1:4px;
   --ec-space-2:8px;
   --ec-space-3:12px;
@@ -147,7 +160,7 @@
   gap:var(--ec-space-2);
   padding:var(--ec-space-1) var(--ec-space-3);
   border-radius:var(--ec-radius-pill);
-  font-size:var(--ec-text-xs);
+  font-size:var(--ec-type-meta);
   font-weight:700;
   line-height:1.5;
 }

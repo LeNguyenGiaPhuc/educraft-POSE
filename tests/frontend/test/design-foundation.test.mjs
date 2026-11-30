@@ -87,6 +87,7 @@ test('design foundation is shared by Admin, Teacher, and Student workspaces', ()
   const css = readFileSync(foundationPath, 'utf8')
 
   assert.match(css, /\.login-layout/)
+  assert.match(css, /\.landing-login-dialog/)
   assert.match(css, /\.role-admin/)
   assert.match(css, /\.role-teacher/)
   assert.match(css, /\.role-student/)
@@ -99,7 +100,8 @@ test('design foundation is shared by Admin, Teacher, and Student workspaces', ()
   assert.ok(selectors.length > 0)
   for (const selector of selectors) {
     assert.equal(
-      selector.startsWith(':where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview)')
+      selector.startsWith(':where(.login-layout,.landing-login-dialog,.role-admin,.role-teacher,.role-student,.ec-foundation-preview)')
+        || selector.startsWith(':where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview)')
         || selector.startsWith(':where(.login-layout,.role-admin,.role-teacher,.role-student)'),
       true,
       `unscoped selector: ${selector}`,
@@ -281,29 +283,22 @@ test('Phase 03 follow-ups reserve mobile topbar and Nest content regions', () =>
   assert.match(components, /@media\(max-width:767px\)[\s\S]*\.ec-nest\{[^}]*padding-inline-end:78px/)
 })
 
-test('Phase 03 Auth uses the approved split composition and shared controls', () => {
+test('Auth form uses shared controls inside the landing dialog', () => {
   assert.equal(existsSync(authStylesPath), true, 'the scoped Auth stylesheet must exist')
   const authCss = readFileSync(authStylesPath, 'utf8')
   const components = readFileSync(coreComponentsPath, 'utf8')
   const entry = readFileSync(join(frontendRoot, 'src', 'main.tsx'), 'utf8')
 
-  assert.match(authCss, /\.auth-story\{[^}]*background:var\(--ec-ink\)/)
-  assert.match(authCss, /@media\(min-width:1024px\)[\s\S]*grid-template-columns:/)
-  assert.match(authCss, /\.auth-panel\{[^}]*background:var\(--ec-paper\)/)
-  assert.match(authCss, /\.auth-story\{[^}]*border-radius:/)
-  assert.match(components, /:where\(\.login-layout,\.role-admin,\.role-teacher,\.role-student,\.ec-foundation-preview\) \.ec-field/)
-  assert.match(components, /:where\(\.login-layout,\.role-admin,\.role-teacher,\.role-student,\.ec-foundation-preview\) \.ec-action/)
+  assert.match(authCss, /\.auth-card\{[^}]*color:var\(--ec-ink\)/)
+  assert.doesNotMatch(authCss, /\.auth-story/)
+  assert.match(components, /:where\(\.auth-card,\.role-admin,\.role-teacher,\.role-student,\.ec-foundation-preview\) \.ec-field/)
+  assert.match(components, /:where\(\.auth-card,\.role-admin,\.role-teacher,\.role-student,\.ec-foundation-preview\) \.ec-action/)
   assert.ok(entry.indexOf("import './design-system/auth.css'") > entry.indexOf("import './design-system/core-components.css'"))
 })
 
-test('Phase 03 final polish uses a complete wordmark-only asset without CSS cropping', () => {
-  const authCss = readFileSync(authStylesPath, 'utf8')
-  const loginStory = readFileSync(join(frontendRoot, 'src', 'components', 'auth', 'LoginStory.tsx'), 'utf8')
+test('Brand wordmark is complete without CSS cropping', () => {
   const wordmark = readFileSync(join(frontendRoot, 'src', 'assets', 'educraft', 'brand', 'wordmark-only.svg'), 'utf8')
 
-  assert.match(loginStory, /wordmark-only\.svg/)
-  assert.doesNotMatch(loginStory, /auth-wordmark-clip/)
-  assert.doesNotMatch(authCss, /auth-wordmark-clip|translateX\(/)
   assert.match(wordmark, />educraft\.<\/text>/)
   assert.doesNotMatch(wordmark, /<rect|<path/)
 })
