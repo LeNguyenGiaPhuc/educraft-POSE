@@ -21,7 +21,7 @@ export function ProfilePage() {
 
   const subjects = memberships.flatMap((membership) => membership.subjects.map((subject) => ({ ...subject, classroomId: membership.classroom.id, classroomName: membership.classroom.name, historical: membership.leftAt !== null || membership.classroom.status === 'ARCHIVED' })))
   return <div className="page-content student-page profile-page">
-    <header className="page-heading"><span className="eyebrow"><span className="eyebrow-line" />HỒ SƠ HỌC TẬP</span><h1>Tiến độ theo môn</h1><p>Điểm bài được giao và tự ôn được theo dõi riêng. Kiểm tra vở không tính vào biểu đồ điểm.</p></header>
+    <header className="page-heading student-studio-hero student-studio-hero--clay"><div><h1>Tiến độ theo môn</h1></div></header>
     <StudentScenarioControl />
     {scenario === 'history-only' && <p className="student-notice">Đang xem dữ liệu lớp đã học ở chế độ chỉ đọc.</p>}
     {subjects.length === 0 ? <section className="panel student-empty"><BookOpen size={28} /><h2>Chưa có lớp để hiển thị tiến độ</h2><p>Tiến độ theo môn sẽ xuất hiện sau khi em được xếp lớp.</p></section> : <div className="profile-subject-grid">{subjects.map((subject) => {

@@ -23,11 +23,14 @@ describe('managed workspace shell', () => {
     expect(html).toContain('class="app-shell role-admin managed-shell')
   })
 
-  it('preserves the Student shell without managed controls', () => {
+  it('gives Student the shared managed shell without legacy demo copy', () => {
     const html = renderRole('student')
-    expect(html).toContain('class="app-shell role-student"')
-    expect(html).not.toContain('Thu gọn thanh điều hướng')
+    expect(html).toContain('class="app-shell role-student managed-shell')
+    expect(html).toContain('aria-label="Thu gọn thanh điều hướng"')
     expect(html).toContain('Không gian học sinh')
+    expect(html).toContain('aria-label="Mở thông báo"')
+    expect(html).toContain('aria-label="Mở trợ lý học tập"')
+    expect(html).not.toContain('Trợ lý AI & lịch sử')
     expect(html).not.toContain('Bản mô phỏng Student')
     expect(html).not.toContain('Giao diện mẫu')
   })
@@ -37,5 +40,6 @@ describe('managed workspace shell', () => {
     expect(html).not.toContain('workspace-label')
     expect(html).not.toContain('topbar-avatar')
     expect(html).toContain('class="sidebar-user"')
+    expect(html).not.toContain('aria-label="Mở thông báo"')
   })
 })

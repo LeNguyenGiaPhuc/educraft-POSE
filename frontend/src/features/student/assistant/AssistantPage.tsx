@@ -13,13 +13,14 @@ export function AssistantPage() {
   const { scenario } = useStudentScenario()
   const [params, setParams] = useSearchParams()
   const [draft, setDraft] = useState('')
-  const [refresh, setRefresh] = useState(0)
+  const [conversationSnapshot, setConversationSnapshot] = useState<StudentConversation[] | null>(null)
   const [notice, setNotice] = useState('')
   const [sending, setSending] = useState(false)
   const { data: workspace, loading: workspaceLoading, error: workspaceError } = useApiData<StudentWorkspace>('/student/workspace')
-  const { data: conversations, loading, error } = useApiData<StudentConversation[]>(`/student/conversations?refresh=${refresh}`)
+  const { data: conversations, loading, error } = useApiData<StudentConversation[]>('/student/conversations')
+  const conversationItems = conversationSnapshot ?? conversations ?? []
   const requestedClassHistory = params.get('class') === 'history' || scenario === 'history-only'
-  const visible = (conversations ?? []).filter((conversation) => requestedClassHistory
+  const visible = conversationItems.filter((conversation) => requestedClassHistory
     ? workspace?.history.some((membership) => membership.classroom.id === conversation.classroom_id)
     : true)
   const selectedId = params.get('conversation')
@@ -53,12 +54,22 @@ export function AssistantPage() {
     setNotice('')
   }
 
+  async function refreshConversationsInBackground() {
+    const latest = await studentApi.conversations()
+    setConversationSnapshot(latest)
+    return latest
+  }
+
   async function createConversation() {
     if (!workspace?.current) return
     setNotice('')
     try {
       const conversation = await studentApi.createConversation(workspace.current.classroom.id)
-      setRefresh((value) => value + 1)
+      try {
+        await refreshConversationsInBackground()
+      } catch {
+        setNotice('Đã tạo cuộc trò chuyện nhưng chưa thể làm mới danh sách. Hãy mở lại trang nếu chưa thấy hội thoại mới.')
+      }
       const updated = new URLSearchParams(params)
       updated.delete('class')
       updated.delete('view')
@@ -78,7 +89,11 @@ export function AssistantPage() {
       const result = await studentApi.sendChatTurn(selected.id, draft.trim(), selectedCurrentSubject.id)
       setNotice(result.message)
       setDraft('')
-      setRefresh((value) => value + 1)
+      try {
+        await refreshConversationsInBackground()
+      } catch {
+        setNotice(`${result.message} Hội thoại đã được lưu nhưng danh sách chưa thể làm mới.`)
+      }
     } catch (reason) {
       setNotice(reason instanceof Error ? reason.message : 'Không gửi được câu hỏi. Nội dung vẫn còn trong ô nhập.')
     } finally {
@@ -91,22 +106,22 @@ export function AssistantPage() {
   if (!workspace) return null
 
   return <div className="page-content student-page sa-assistant">
-    <header className="page-heading assistant-heading"><div><span className="eyebrow"><span className="eyebrow-line" />TRỢ LÝ HỌC TẬP</span><h1>Trợ lý AI & lịch sử hỏi đáp</h1><p>Hội thoại và câu hỏi được lưu theo tài khoản của em.</p></div><StudentScenarioControl /></header>
-    {requestedSubject && <p className="student-notice">Ngữ cảnh đang mở: {requestedSubject.name}. Chỉ học liệu đã công bố và xử lý thành công mới được dùng làm bằng chứng.</p>}
+    <header className="page-heading assistant-heading student-studio-hero"><div><h1>Trợ lý AI & lịch sử hỏi đáp</h1></div></header>
+    <StudentScenarioControl />
+    {requestedSubject && <div className="assistant-context-chip">{requestedSubject.name}</div>}
     <div className="assistant-workspace">
-      <aside className="panel assistant-conversation-list"><div className="assistant-list-title"><History size={18} /><div><strong>Cuộc trò chuyện</strong><small>Chỉ hiển thị hội thoại của em</small></div><button type="button" className="student-action secondary" onClick={createConversation} disabled={!workspace.current}>Cuộc trò chuyện mới</button></div>
+      <aside className="panel assistant-conversation-list"><div className="assistant-list-title"><History aria-hidden="true" size={18} /><strong>Cuộc trò chuyện</strong><button type="button" className="student-action secondary" onClick={createConversation} disabled={!workspace.current}>Tạo mới</button></div>
         {visible.length ? visible.map((conversation) => {
           const firstQuestion = conversation.turns.flatMap((turn) => turn.messages).find((message) => message.role === 'USER')?.content
           return <button type="button" key={conversation.id} aria-pressed={selected?.id === conversation.id} onClick={() => selectConversation(conversation.id)}><strong>{firstQuestion?.slice(0, 52) || 'Cuộc trò chuyện mới'}</strong><span>{conversation.classroom.name}</span><small>{new Date(conversation.updated_at).toLocaleString('vi-VN')}</small></button>
         }) : <p className="student-muted">Chưa có cuộc trò chuyện đã lưu.</p>}
       </aside>
-      {!selected ? <section className="panel sc-empty"><MessageCircle size={28} /><h2>Chưa có cuộc trò chuyện</h2><p>{workspace.current ? 'Tạo cuộc trò chuyện mới để lưu câu hỏi trong lớp hiện tại.' : 'Em chưa có lớp hiện tại để bắt đầu hội thoại mới.'}</p></section> : <section className="panel assistant-chat-panel"><div className="assistant-chat-head"><span className="assistant-avatar"><MessageCircle size={18} /></span><div><strong>{selected.classroom.name}</strong><small>{isCurrentConversation ? 'Lớp hiện tại' : 'Hội thoại lớp cũ · chỉ đọc'}</small></div><span className={`student-badge ${isCurrentConversation ? '' : 'muted'}`}>{isCurrentConversation ? 'Tài khoản của em' : 'Đã lưu'}</span></div>
+      {!selected ? <section className="panel sc-empty"><MessageCircle aria-hidden="true" size={28} /><h2>Chưa có cuộc trò chuyện</h2><p>{workspace.current ? 'Tạo cuộc trò chuyện mới để bắt đầu.' : 'Em chưa có lớp hiện tại.'}</p></section> : <section className="panel assistant-chat-panel"><div className="assistant-chat-head"><span className="assistant-avatar"><MessageCircle aria-hidden="true" size={18} /></span><div><strong>{selected.classroom.name}</strong><small>{isCurrentConversation ? 'Lớp hiện tại' : 'Lớp cũ · chỉ đọc'}</small></div>{!isCurrentConversation && <span className="student-badge muted">Đã lưu</span>}</div>
         {isCurrentConversation && <AssistantSubjectSelector subjects={workspace.current?.subjects ?? []} value={selectedCurrentSubject?.id ?? ''} onChange={selectSubject} disabled={sending} />}
-        <ol className="sc-messages" aria-label="Nội dung cuộc trò chuyện">{selected.turns.flatMap((turn) => turn.messages.map((message) => <li key={message.id} className={`sc-message ${message.role === 'USER' ? 'student' : 'assistant'}`}><strong>{message.role === 'USER' ? 'Em' : 'Trợ lý EduCraft'}</strong><p>{message.content}</p>{message.citations.map((citation) => <a key={citation.segment.id} href={`#chat-source-${citation.segment.id}`}>Nguồn học liệu · {citation.segment.position_label}</a>)}</li>))}</ol>
+        <ol className="sc-messages" aria-label="Nội dung cuộc trò chuyện">{selected.turns.flatMap((turn) => turn.messages.map((message) => <li key={message.id} className={`sc-message ${message.role === 'USER' ? 'student' : 'assistant'}`}><strong>{message.role === 'USER' ? 'Em' : 'Trợ lý EduCraft'}</strong><p>{message.content}</p>{message.citations.map((citation) => <a key={`${message.id}-${citation.segment.id}`} href={`#chat-source-${message.id}-${citation.segment.id}`}>Nguồn · {citation.segment.position_label}</a>)}</li>))}</ol>
         {isCurrentConversation ? <form className="sc-composer" onSubmit={sendQuestion}><label htmlFor="student-chat-draft">Câu hỏi cho trợ lý học tập</label><textarea id="student-chat-draft" value={draft} maxLength={2000} rows={3} onChange={(event) => setDraft(event.target.value)} placeholder={selectedCurrentSubject ? `Hỏi về môn ${selectedCurrentSubject.name}...` : 'Chọn môn học trước khi đặt câu hỏi...'} /><div><button type="submit" disabled={!selectedCurrentSubject || !draft.trim() || sending}><Send size={15} /> {sending ? 'Đang lưu câu hỏi…' : 'Gửi câu hỏi'}</button></div><p>Trợ lý chỉ trả lời trong phạm vi môn đã chọn và học liệu đã công bố. Lời chào ngắn được chấp nhận; câu hỏi ngoài môn sẽ bị từ chối.</p></form> : <p className="student-notice">Hội thoại lớp đã học chỉ để xem lại, không nhận thêm câu hỏi.</p>}
         {notice && <p className="student-notice" role="status">{notice}</p>}
-        {selected.turns.some((turn) => turn.messages.some((message) => message.role === 'ASSISTANT' && message.content.includes('Chưa đủ bằng chứng'))) && <p className="student-notice">Trợ lý không tự tạo câu trả lời khi học liệu không có bằng chứng hỗ trợ.</p>}
-        {selected.turns.flatMap((turn) => turn.messages.flatMap((message) => message.citations.map((citation) => ({ message, citation })))).length > 0 && <section className="sc-sources"><h2><BookOpen size={17} /> Nguồn được dẫn trong hội thoại</h2>{selected.turns.flatMap((turn) => turn.messages.flatMap((message) => message.citations.map((citation) => ({ message, citation })))).map(({ citation }) => <details id={`chat-source-${citation.segment.id}`} key={citation.segment.id}><summary>{citation.segment.position_label}</summary><blockquote>Đoạn học liệu được dùng làm nguồn cho câu trả lời.</blockquote></details>)}</section>}
+        {selected.turns.flatMap((turn) => turn.messages.flatMap((message) => message.citations.map((citation) => ({ message, citation })))).length > 0 && <section className="sc-sources"><h2><BookOpen aria-hidden="true" size={17} /> Nguồn học liệu</h2>{selected.turns.flatMap((turn) => turn.messages.flatMap((message) => message.citations.map((citation) => ({ message, citation })))).map(({ message, citation }) => <div id={`chat-source-${message.id}-${citation.segment.id}`} key={`${message.id}-${citation.segment.id}`}>{citation.segment.position_label}</div>)}</section>}
       </section>}
     </div>
     {!contextMatches && <p className="student-notice">Ngữ cảnh môn học không khớp với lớp của hội thoại đã chọn.</p>}

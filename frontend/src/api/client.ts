@@ -53,6 +53,15 @@ export const studentApi = {
   results: () => apiRequest<StudentResults>('/student/results'),
   profile: () => apiRequest<StudentProfile>('/student/profile'),
   calendar: () => apiRequest<StudentCalendar>('/student/calendar'),
+  notifications: () => apiRequest<StudentNotifications>('/student/notifications'),
+  chat: (limit = 50, before?: string) => {
+    const query = new URLSearchParams({ limit: String(limit) })
+    if (before) query.set('before', before)
+    return apiRequest<StudentChatTimeline>(`/student/chat?${query.toString()}`)
+  },
+  sendGlobalChatTurn: (question: string, classroomSubjectId: string) => apiRequest<StudentChatTurnResult>('/student/chat/turns', {
+    method: 'POST', body: JSON.stringify({ question, classroomSubjectId }),
+  }),
   conversations: (refresh = 0) => apiRequest<StudentConversation[]>(`/student/conversations?refresh=${refresh}`),
   createConversation: (classroomId: string) => apiRequest<{ id: string; classroom_id: string; created_at: string; updated_at: string }>('/student/conversations', {
     method: 'POST', body: JSON.stringify({ classroomId }),
@@ -65,6 +74,10 @@ export const studentApi = {
   }),
   submitPracticeSession: (sessionId: string, answers: Array<{ questionId: string; answer: string }>) => apiRequest<{ id: string; status: string; totalScore: number | string | null; answers: number }>(`/student/practice-sessions/${encodeURIComponent(sessionId)}/submissions`, {
     method: 'POST', body: JSON.stringify({ answers }),
+  }),
+  practiceSession: (sessionId: string) => apiRequest<StudentPracticeSessionView>(`/student/practice-sessions/${encodeURIComponent(sessionId)}`),
+  retryPracticeGrading: (sessionId: string) => apiRequest<{ id: string; status: 'PENDING' }>(`/student/practice-sessions/${encodeURIComponent(sessionId)}/grading/retry`, {
+    method: 'POST',
   }),
   submitExercise: (activityId: string, answers: Array<{ questionId: string; answer: string }>) => apiRequest<{ id: string; submittedAt: string; gradingStatus: string; totalScore: number | null; message: string }>(`/student/activities/${encodeURIComponent(activityId)}/submissions`, {
     method: 'POST', body: JSON.stringify({ answers }),
@@ -183,6 +196,44 @@ export type StudentCalendar = {
     activity: { id: string; title: string; classroomSubject: { classroom: { id: string; name: string }; subject: { id: string; name: string } } } | null
   }>
 }
+export type StudentNotifications = {
+  items: Array<{
+    id: string; title: string; body: string; createdAt: string; readAt: string | null; relatedPath: string | null
+  }>
+  unreadCount: number
+}
+export type StudentChatSubject = {
+  id: string
+  name: string
+  classroomId: string
+  classroomName: string
+}
+export type StudentChatCitation = { segmentId: string; excerpt: string; label: string }
+export type StudentChatMessage = {
+  id: string
+  conversationId: string | null
+  role: 'USER' | 'ASSISTANT'
+  content: string
+  status: string | null
+  classroomSubjectId: string | null
+  createdAt: string
+  citations: StudentChatCitation[]
+}
+export type StudentChatTimeline = {
+  messages: StudentChatMessage[]
+  subjects: StudentChatSubject[]
+  readOnly: boolean
+  hasMore: boolean
+  nextCursor: string | null
+}
+export type StudentChatTurnResult = {
+  id: string
+  status: string
+  createdAt: string
+  completedAt?: string
+  message: string
+  citations: Array<{ segmentId: string; excerpt: string; label?: string }>
+}
 export type StudentConversation = {
   id: string; classroom_id: string; created_at: string; updated_at: string
   classroom: { id: string; name: string }
@@ -197,4 +248,31 @@ export type StudentConversation = {
 export type StudentPracticeSession = {
   id: string; status: string; started_at: string; exercise_type: 'QUIZ' | 'WRITTEN'; difficulty: string; question_count: number
   questions: Array<{ id: string; prompt: string; options: unknown; max_points: number | string; lesson_id: string; lesson: { id: string; title: string }; citations: Array<{ segment: { id: string; position_label: string } }> }>
+}
+
+export type StudentPracticeSessionStatus = 'PENDING' | 'PROCESSING' | 'GRADED' | 'FAILED'
+
+export type StudentPracticeAnswerResult = {
+  id: string
+  prompt: string
+  options: unknown
+  lesson: { id: string; title: string }
+  maxPoints: number
+  answer: string | null
+  earnedPoints: number | null
+  feedback: string | null
+  gradingStatus: StudentPracticeSessionStatus
+  citations: Array<{ segmentId: string; excerpt: string | null; position: string }>
+}
+
+export type StudentPracticeSessionView = {
+  id: string
+  status: StudentPracticeSessionStatus
+  exerciseType: 'QUIZ' | 'WRITTEN'
+  difficulty: string
+  questionCount: number
+  submittedAt: string | null
+  completedAt: string | null
+  totalScore: number | null
+  questions: StudentPracticeAnswerResult[]
 }

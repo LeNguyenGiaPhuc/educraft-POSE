@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, ClipboardList, MessageCircle, Sparkles, type LucideIcon } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarDays, ClipboardList, Sparkles, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { StudentScenarioControl } from './ScenarioControl'
 import { useStudentScenario } from './useStudentScenario'
@@ -8,7 +8,7 @@ import type { StudentActivity, StudentWorkspace } from '../../api/client'
 import './student.css'
 
 function QuickLink({ to, title, detail, icon: Icon }: { to: string; title: string; detail: string; icon: LucideIcon }) {
-  return <Link className="student-quick-link" to={to}><Icon size={18} /><span><strong>{title}</strong><small>{detail}</small></span></Link>
+  return <Link className="student-quick-link" to={to}><Icon size={18} /><span><strong>{title}</strong><small>{detail}</small></span><ArrowRight size={16} /></Link>
 }
 
 export function StudentOverviewPage() {
@@ -34,24 +34,23 @@ export function StudentOverviewPage() {
   if (!workspace) return null
 
   return <div className="page-content student-page student-overview">
-    <header className="page-heading student-overview-heading"><div><span className="eyebrow"><span className="eyebrow-line" />KHÔNG GIAN HỌC SINH</span><h1>Chào {workspace.student.name.split(' ').at(-1)}, hôm nay mình học gì?</h1><p>Bắt đầu từ bài học, hoạt động được giao và tiến độ của riêng em.</p></div><StudentScenarioControl /></header>
+    <header className="student-studio-hero student-overview-heading"><div><h1>Chào {workspace.student.name.split(' ').at(-1)}, hôm nay mình học gì?</h1>{scenario !== 'unassigned' && <span>{scenario === 'current' ? workspace.current?.classroom.name : `${membership?.classroom.name} · chỉ xem`}</span>}</div></header>
+    <StudentScenarioControl />
       {scenario === 'unassigned' && <section className="panel student-empty"><BookOpen size={30} /><h2>Chưa có lớp học được phân công</h2><p>Khi quản trị viên xếp lớp, môn học và hoạt động được công bố sẽ xuất hiện ở đây.</p><p className="student-muted">Nếu thông tin này chưa đúng, hãy liên hệ giáo viên hoặc quản trị viên.</p></section>}
     {scenario !== 'unassigned' && <>
-      <p className="student-context-line">{scenario === 'current' ? `Lớp hiện tại · ${workspace.current?.classroom.name}` : `Đang xem lớp đã học · ${membership?.classroom.name} · chỉ đọc`}</p>
       {scenario === 'history-only' && <div className="student-notice"><BookOpen size={18} /><div><strong>Lớp đã học chỉ để xem lại</strong><p>Em vẫn xem được học liệu và kết quả cũ, nhưng không tạo hoạt động, phiên tự ôn hoặc yêu cầu AI mới.</p></div></div>}
       <section className="student-stat-grid" aria-label="Tổng quan học tập">
-        <div className="student-stat-card"><span className="student-stat-icon sage"><BookOpen size={19} /></span><p>Môn học</p><strong>{String(visibleSubjects.length).padStart(2, '0')}</strong><small>{membership?.classroom.name} {scenario === 'history-only' ? '· chỉ đọc' : ''}</small></div>
-        <div className="student-stat-card"><span className="student-stat-icon peach"><ClipboardList size={19} /></span><p>Việc sắp tới</p><strong>{String(openActivityCount).padStart(2, '0')}</strong><small>{scenario === 'current' ? 'Bài giáo viên giao' : 'Không có việc mới'}</small></div>
-        <div className="student-stat-card"><span className="student-stat-icon blue"><BookOpen size={19} /></span><p>Bài đã công bố</p><strong>{String(publishedLessonCount).padStart(2, '0')}</strong><small>{membership?.classroom.name} {scenario === 'history-only' ? '· chỉ đọc' : ''}</small></div>
+        <div className="student-stat-card is-subject"><p>Môn học</p><strong>{String(visibleSubjects.length).padStart(2, '0')}</strong></div>
+        <div className="student-stat-card is-work"><p>Việc sắp tới</p><strong>{String(openActivityCount).padStart(2, '0')}</strong></div>
+        <div className="student-stat-card is-lessons"><p>Bài đã công bố</p><strong>{String(publishedLessonCount).padStart(2, '0')}</strong></div>
       </section>
       <div className="student-overview-grid">
-        <section className="panel"><div className="student-panel-heading"><div><span className="student-overline">BẮT ĐẦU TỪ ĐÂY</span><h2>{scenario === 'current' ? 'Gợi ý cho em' : 'Xem lại việc đã học'}</h2></div></div><div className="student-quick-list">
+        <section className="panel student-next-panel"><h2>{scenario === 'current' ? 'Tiếp tục học' : 'Xem lại việc đã học'}</h2><div className="student-quick-list">
           <QuickLink to={`/student/subjects${scenario === 'current' ? '' : '?scenario=history-only'}`} title="Mở môn học" detail="Bài học và học liệu đã công bố" icon={BookOpen} />
           {scenario === 'current' ? <><QuickLink to="/student/activities" title="Bài được giao & kết quả" detail="Làm bài, nộp bài và xem phản hồi" icon={ClipboardList} /><QuickLink to="/student/practice" title="Tự ôn tập" detail="Tạo phiên luyện riêng" icon={Sparkles} /></> : <QuickLink to="/student/activities?view=results&class=history&scenario=history-only" title="Xem kết quả cũ" detail="Bài nộp và phản hồi đã lưu" icon={ClipboardList} />}
         </div></section>
-        <section className="panel"><span className="student-overline">ĐI TỚI</span><h2>Không gian học tập</h2><div className="student-quick-grid"><QuickLink to={`/student/assistant${scenario === 'current' ? '' : `?scenario=${scenario}`}`} title="Trợ lý AI & lịch sử" detail="Hỏi bài và mở lại hội thoại" icon={MessageCircle} /><QuickLink to={`/student/calendar${scenario === 'current' ? '' : `?scenario=${scenario}`}`} title="Lịch & thông báo" detail="Hạn nộp và thông báo" icon={ClipboardList} /></div></section>
+        <section className="panel student-side-panel"><h2>Lịch học</h2><div className="student-quick-grid"><QuickLink to={`/student/calendar${scenario === 'current' ? '' : `?scenario=${scenario}`}`} title="Lịch" detail="Hạn nộp và hoạt động sắp tới" icon={CalendarDays} /></div></section>
       </div>
-      {scenario === 'current' && <p className="student-muted">Dữ liệu được tải từ tài khoản của em.</p>}
     </>}
   </div>
 }

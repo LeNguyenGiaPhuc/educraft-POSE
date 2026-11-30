@@ -1,14 +1,14 @@
 /*
  * EduCraft Design Foundation
- * Scope is intentionally limited to shared Auth, Admin, Teacher and the
- * development preview. Student workspace styles must remain untouched.
+ * Shared visual foundation for Auth and every EduCraft workspace.
+ * Role-specific feature styles may refine presentation after this layer.
  */
 @font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:400;font-display:swap;src:url('../assets/educraft/fonts/BeVietnamPro-Regular.ttf') format('truetype')}
 @font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:600;font-display:swap;src:url('../assets/educraft/fonts/BeVietnamPro-SemiBold.ttf') format('truetype')}
 @font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:700;font-display:swap;src:url('../assets/educraft/fonts/BeVietnamPro-Bold.ttf') format('truetype')}
 @font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:800;font-display:swap;src:url('../assets/educraft/fonts/BeVietnamPro-ExtraBold.ttf') format('truetype')}
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview){
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview){
   --ec-ink:#29264f;
   --ec-iris:#5850be;
   --ec-lavender:#dcd9fa;
@@ -108,28 +108,28 @@
   scrollbar-color:var(--ec-lavender) transparent;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview)
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview)
   :is(h1,h2,h3,h4,h5,h6,strong,button,input,select,textarea){
   font-family:var(--ec-font);
 }
 
-:where(.login-layout,.role-admin,.role-teacher)
+:where(.login-layout,.role-admin,.role-teacher,.role-student)
   :is(.story-brand,.login-mobile-brand,.brand-mark,.brand>span:last-child){
   font-family:var(--ec-font);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) ::selection{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) ::selection{
   color:var(--ec-ink);
   background:var(--ec-butter);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview)
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview)
   :is(a,button,input,select,textarea,[tabindex]):focus-visible{
   outline:3px solid var(--ec-focus);
   outline-offset:3px;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview)
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview)
   :is(button,input,select,textarea){
   transition:
     color var(--ec-motion-fast) var(--ec-motion-ease),
@@ -140,7 +140,7 @@
 }
 
 /* Semantic color never relies on brand color alone. */
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-status{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-status{
   display:inline-flex;
   min-height:28px;
   align-items:center;
@@ -152,39 +152,39 @@
   line-height:1.5;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-status-success{color:var(--ec-success-text);background:var(--ec-success-bg)}
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-status-warning{color:var(--ec-warning-text);background:var(--ec-warning-bg)}
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-status-info{color:var(--ec-info-text);background:var(--ec-info-bg)}
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-status-danger{color:var(--ec-danger-text);background:var(--ec-danger-bg)}
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-status-neutral{color:var(--ec-neutral-text);background:var(--ec-neutral-bg)}
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-status-success{color:var(--ec-success-text);background:var(--ec-success-bg)}
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-status-warning{color:var(--ec-warning-text);background:var(--ec-warning-bg)}
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-status-info{color:var(--ec-info-text);background:var(--ec-info-bg)}
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-status-danger{color:var(--ec-danger-text);background:var(--ec-danger-bg)}
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-status-neutral{color:var(--ec-neutral-text);background:var(--ec-neutral-bg)}
 
 /* Geometry hosts keep content and focus rings above decoration. */
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-geometry{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-geometry{
   position:relative;
   isolation:isolate;
   min-width:0;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-geometry::before,
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-geometry::after{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-geometry::before,
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-geometry::after{
   position:absolute;
   z-index:-1;
   content:"";
   pointer-events:none;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-nest{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-nest{
   min-height:180px;
   padding:var(--ec-space-8) clamp(84px,13vw,132px) var(--ec-space-8) var(--ec-space-8);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-nest::before{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-nest::before{
   inset:0;
   border-radius:var(--ec-radius-card) 68px var(--ec-radius-card) var(--ec-radius-card);
   background:var(--ec-lavender);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-nest::after{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-nest::after{
   top:18px;
   right:18px;
   width:46px;
@@ -193,18 +193,18 @@
   background:var(--ec-iris);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-folder{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-folder{
   margin-top:20px;
   padding:var(--ec-space-8) var(--ec-space-6) var(--ec-space-6);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-folder::before{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-folder::before{
   inset:0;
   border-radius:0 var(--ec-radius-panel) var(--ec-radius-panel) var(--ec-radius-panel);
   background:var(--ec-matcha);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-folder::after{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-folder::after{
   bottom:100%;
   left:0;
   width:38%;
@@ -213,12 +213,12 @@
   background:var(--ec-matcha);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-ticket{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-ticket{
   padding:var(--ec-space-5) var(--ec-space-8);
   padding-right:38%;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-ticket::before{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-ticket::before{
   inset:0;
   border-radius:var(--ec-radius-panel);
   background:var(--ec-butter);
@@ -232,55 +232,55 @@
   mask-composite:intersect;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-ticket::after{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-ticket::after{
   top:12px;
   right:32%;
   bottom:12px;
   border-left:1px dashed color-mix(in srgb,var(--ec-warning-text) 55%,transparent);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-plaque{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-plaque{
   min-height:150px;
   padding:56px var(--ec-space-6) var(--ec-space-6);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-plaque::before{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-plaque::before{
   inset:0;
   border-radius:50% 50% var(--ec-radius-panel) var(--ec-radius-panel)/42px 42px var(--ec-radius-panel) var(--ec-radius-panel);
   background:var(--ec-lavender);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-spine{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-spine{
   min-height:150px;
   padding:var(--ec-space-6) var(--ec-space-6) var(--ec-space-6) 68px;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-spine::before{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-spine::before{
   inset:0;
   border-radius:var(--ec-radius-panel);
   background:var(--ec-matcha);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-spine::after{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-spine::after{
   top:12px;
   bottom:12px;
   left:48px;
   border-left:2px solid color-mix(in srgb,var(--ec-success-text) 35%,transparent);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-note{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-note{
   min-height:150px;
   padding:var(--ec-space-6) calc(var(--ec-space-8) + 12px) var(--ec-space-8) var(--ec-space-6);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-note::before{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-note::before{
   inset:0;
   border-radius:var(--ec-radius-panel);
   background:var(--ec-butter);
   clip-path:polygon(0 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-note::after{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-note::after{
   right:0;
   bottom:0;
   width:28px;
@@ -289,7 +289,7 @@
   clip-path:polygon(0 0,100% 0,0 100%);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match{
   --ec-match-connector-size:36px;
   --ec-match-axis:50%;
   position:relative;
@@ -299,7 +299,7 @@
   gap:28px;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match::before{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match::before{
   position:absolute;
   z-index:-1;
   top:calc(50% - 4px);
@@ -312,7 +312,7 @@
   pointer-events:none;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match-piece{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match-piece{
   position:relative;
   min-width:0;
   padding:var(--ec-space-6);
@@ -320,10 +320,10 @@
   background:var(--ec-lavender);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match-piece:last-child{background:var(--ec-matcha)}
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match-piece:last-child{background:var(--ec-matcha)}
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match-piece:first-child::after,
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match-piece:last-child::before{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match-piece:first-child::after,
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match-piece:last-child::before{
   position:absolute;
   z-index:0;
   top:calc(var(--ec-match-axis) - var(--ec-match-connector-size) / 2);
@@ -334,19 +334,19 @@
   pointer-events:none;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match-piece:first-child::after{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match-piece:first-child::after{
   right:calc(var(--ec-match-connector-size) / -2);
   background:var(--ec-lavender);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match-piece:last-child::before{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match-piece:last-child::before{
   left:calc(var(--ec-match-connector-size) / -2);
   background:var(--ec-paper);
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match-piece>*{position:relative;z-index:1}
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match-piece>*{position:relative;z-index:1}
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-connected-action{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-connected-action{
   display:inline-flex;
   min-height:var(--ec-control-height);
   align-items:center;
@@ -361,10 +361,10 @@
   font-weight:700;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-connected-action:hover{background:var(--ec-primary-hover)}
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-connected-action:active{background:var(--ec-primary-pressed);transform:translateY(1px)}
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-connected-action:hover{background:var(--ec-primary-hover)}
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-connected-action:active{background:var(--ec-primary-pressed);transform:translateY(1px)}
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-connected-action-mark{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-connected-action-mark{
   position:relative;
   display:grid;
   width:32px;
@@ -377,8 +377,8 @@
   line-height:1;
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-connected-action-mark::before,
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-connected-action-mark::after{
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-connected-action-mark::before,
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-connected-action-mark::after{
   position:absolute;
   width:13px;
   height:2px;
@@ -387,24 +387,24 @@
   content:"";
 }
 
-:where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-connected-action-mark::after{transform:rotate(90deg)}
+:where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-connected-action-mark::after{transform:rotate(90deg)}
 
 @media(max-width:767px){
-  :where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-nest{
+  :where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-nest{
     padding:var(--ec-space-6) var(--ec-space-6) 88px;
   }
 
-  :where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-nest::after{top:auto;right:18px;bottom:18px}
-  :where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match{grid-template-columns:1fr;gap:28px}
-  :where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match::before{top:calc(50% - 28px);left:calc(50% - 4px);width:8px;height:56px}
-  :where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match-piece:first-child::after{top:auto;right:auto;bottom:calc(var(--ec-match-connector-size) / -2);left:calc(50% - var(--ec-match-connector-size) / 2)}
-  :where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) .ec-match-piece:last-child::before{top:calc(var(--ec-match-connector-size) / -2);left:calc(50% - var(--ec-match-connector-size) / 2)}
+  :where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-nest::after{top:auto;right:18px;bottom:18px}
+  :where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match{grid-template-columns:1fr;gap:28px}
+  :where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match::before{top:calc(50% - 28px);left:calc(50% - 4px);width:8px;height:56px}
+  :where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match-piece:first-child::after{top:auto;right:auto;bottom:calc(var(--ec-match-connector-size) / -2);left:calc(50% - var(--ec-match-connector-size) / 2)}
+  :where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) .ec-match-piece:last-child::before{top:calc(var(--ec-match-connector-size) / -2);left:calc(50% - var(--ec-match-connector-size) / 2)}
 }
 
 @media(prefers-reduced-motion:reduce){
-  :where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) *,
-  :where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) *::before,
-  :where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview) *::after{
+  :where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) *,
+  :where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) *::before,
+  :where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview) *::after{
     scroll-behavior:auto!important;
     transition-duration:.01ms!important;
     animation-duration:.01ms!important;

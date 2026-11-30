@@ -1,6 +1,6 @@
 import {
   BookOpen, CalendarDays, ChartNoAxesCombined, ClipboardList,
-  GraduationCap, LayoutDashboard, MessageCircle, School,
+  GraduationCap, LayoutDashboard, School,
   Sparkles, Users, type LucideIcon,
 } from 'lucide-react'
 import type { Role } from './demo'
@@ -30,7 +30,6 @@ export const navigation: Record<Role, NavItem[]> = {
     { path: 'activities', label: 'Bài được giao & kết quả', description: 'Làm bài, nộp bài và xem phản hồi trong cùng một nơi.', icon: ClipboardList },
     { path: 'practice', label: 'Tự ôn tập', description: 'Luyện tập từ học liệu môn học của lớp.', icon: Sparkles },
     { path: 'profile', label: 'Tiến độ học tập', description: 'Theo dõi tiến độ học theo từng môn.', icon: ChartNoAxesCombined },
-    { path: 'calendar', label: 'Lịch & thông báo', description: 'Xem hoạt động sắp tới và thông báo đã nhận.', icon: CalendarDays },
-    { path: 'assistant', label: 'Trợ lý AI & lịch sử', description: 'Hỏi đáp theo học liệu đã công bố và xem lại chat của em.', icon: MessageCircle },
+    { path: 'calendar', label: 'Lịch', description: 'Xem các hoạt động học tập sắp tới.', icon: CalendarDays },
   ],
 }

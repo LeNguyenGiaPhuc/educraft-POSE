@@ -16,6 +16,7 @@ describe('AssistantSubjectSelector', () => {
     expect(html).toContain('Môn học hiện tại');
     expect(html).toContain('Chọn môn học');
     expect(html).toContain('value="history-11a2" selected=""');
-    expect(html).toContain('Chỉ hỏi trong phạm vi môn đã chọn');
+    expect(html).toContain('<strong>Môn học</strong>');
+    expect(html).not.toContain('Chỉ hỏi trong phạm vi môn đã chọn');
   });
 });

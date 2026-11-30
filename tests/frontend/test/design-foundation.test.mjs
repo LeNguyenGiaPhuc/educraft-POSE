@@ -18,6 +18,8 @@ const teacherDashboardPagePath = join(frontendRoot, 'src', 'features', 'teacher'
 const teacherInsightsStylesPath = join(frontendRoot, 'src', 'features', 'teacher', 'insights', 'insights.css')
 const teacherStudioStylesPath = join(frontendRoot, 'src', 'features', 'teacher', 'teacher-studio.css')
 const teacherRoutesPath = join(frontendRoot, 'src', 'features', 'teacher', 'routes.tsx')
+const studentStudioStylesPath = join(frontendRoot, 'src', 'features', 'student', 'student-studio.css')
+const studentRoutesPath = join(frontendRoot, 'src', 'features', 'student', 'routes.tsx')
 const roleLayoutPath = join(frontendRoot, 'src', 'components', 'RoleLayout.tsx')
 const modalShellPath = join(frontendRoot, 'src', 'design-system', 'ModalShell.tsx')
 const previewPath = join(frontendRoot, 'design-foundation-preview.html')
@@ -80,16 +82,16 @@ function readColorTokens(css) {
   )
 }
 
-test('design foundation stays scoped away from the Student workspace', () => {
+test('design foundation is shared by Admin, Teacher, and Student workspaces', () => {
   assert.equal(existsSync(foundationPath), true, 'foundation.css must exist')
   const css = readFileSync(foundationPath, 'utf8')
 
   assert.match(css, /\.login-layout/)
   assert.match(css, /\.role-admin/)
   assert.match(css, /\.role-teacher/)
+  assert.match(css, /\.role-student/)
   assert.match(css, /\.ec-foundation-preview/)
   assert.doesNotMatch(css, /:root/)
-  assert.doesNotMatch(css, /\.role-student/)
 
   const selectors = [...css.replaceAll(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
     .map((match) => match[1].trim())
@@ -97,12 +99,21 @@ test('design foundation stays scoped away from the Student workspace', () => {
   assert.ok(selectors.length > 0)
   for (const selector of selectors) {
     assert.equal(
-      selector.startsWith(':where(.login-layout,.role-admin,.role-teacher,.ec-foundation-preview)')
-        || selector.startsWith(':where(.login-layout,.role-admin,.role-teacher)'),
+      selector.startsWith(':where(.login-layout,.role-admin,.role-teacher,.role-student,.ec-foundation-preview)')
+        || selector.startsWith(':where(.login-layout,.role-admin,.role-teacher,.role-student)'),
       true,
       `unscoped selector: ${selector}`,
     )
   }
+})
+
+test('Student uses the same managed workspace shell without changing scenario routing', () => {
+  const roleLayout = readFileSync(roleLayoutPath, 'utf8')
+
+  assert.match(roleLayout, /const isManagedWorkspace = user\.role === 'admin' \|\| user\.role === 'teacher' \|\| user\.role === 'student'/)
+  assert.match(roleLayout, /const scenarioQuery =/)
+  assert.match(roleLayout, /scenario === 'unassigned'/)
+  assert.match(roleLayout, /scenario === 'history-only'/)
 })
 
 test('design foundation exposes the approved visual and accessibility tokens', () => {
@@ -280,8 +291,8 @@ test('Phase 03 Auth uses the approved split composition and shared controls', ()
   assert.match(authCss, /@media\(min-width:1024px\)[\s\S]*grid-template-columns:/)
   assert.match(authCss, /\.auth-panel\{[^}]*background:var\(--ec-paper\)/)
   assert.match(authCss, /\.auth-story\{[^}]*border-radius:/)
-  assert.match(components, /:where\(\.login-layout,\.role-admin,\.role-teacher,\.ec-foundation-preview\) \.ec-field/)
-  assert.match(components, /:where\(\.login-layout,\.role-admin,\.role-teacher,\.ec-foundation-preview\) \.ec-action/)
+  assert.match(components, /:where\(\.login-layout,\.role-admin,\.role-teacher,\.role-student,\.ec-foundation-preview\) \.ec-field/)
+  assert.match(components, /:where\(\.login-layout,\.role-admin,\.role-teacher,\.role-student,\.ec-foundation-preview\) \.ec-action/)
   assert.ok(entry.indexOf("import './design-system/auth.css'") > entry.indexOf("import './design-system/core-components.css'"))
 })
 
@@ -478,6 +489,20 @@ test('Admin Studio replaces the legacy palette and removes implementation copy',
   assert.doesNotMatch(overview, /Số liệu được tải trực tiếp từ hệ thống quản trị/)
   assert.doesNotMatch(accounts, /Dữ liệu được tải từ backend|quyền Admin/)
   assert.doesNotMatch(subjects, /QUẢN TRỊ HỆ THỐNG|Quy tắc danh mục chung|lớp ACTIVE/)
+})
+
+test('Student Studio inherits the shared visual system and keeps a deliberate type hierarchy', () => {
+  const studio = readFileSync(studentStudioStylesPath, 'utf8')
+  const routes = readFileSync(studentRoutesPath, 'utf8')
+
+  assert.ok(
+    routes.indexOf("import './student-studio.css'") > routes.indexOf("import './student.css'"),
+    'Student Studio must load after legacy feature styles',
+  )
+  assert.doesNotMatch(studio, /^\s*--ec-(?:ink|iris|lavender|matcha|butter|clay|paper|surface|border|radius)[^:]*:/m)
+  assert.match(studio, /\.role-student\s+\.student-studio-hero h1\{[^}]*font-weight:700/s)
+  assert.match(studio, /\.role-student\s+:is\(\.student-page,\.student-calendar\)\s+:is\(h2,h3\)\{[^}]*font-weight:700/s)
+  assert.match(studio, /\.role-student\s+\.student-page\s+\.student-action\{[^}]*border-radius:999px/s)
 })
 
 test('the application imports the scoped foundation after the existing styles', () => {
