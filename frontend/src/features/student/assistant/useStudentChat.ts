@@ -81,7 +81,8 @@ export function useStudentChat(open: boolean) {
       }))
       if (result.status === 'FAILED') setNotice(result.message)
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : 'Không gửi được câu hỏi. Nội dung vẫn còn trong lịch sử.')
+      setDraft((current) => current || question)
+      setNotice(reason instanceof Error ? reason.message : 'Không gửi được câu hỏi. Câu hỏi đã được giữ lại để em thử gửi lại.')
       setTimeline((current) => ({
         ...current,
         messages: current.messages.map((message) => message.id === optimisticId ? { ...message, status: 'FAILED' } : message),

@@ -25,17 +25,66 @@ export function SubjectsPage() {
   if (loading) return <div className="page-content student-page"><p role="status">Đang tải môn học…</p></div>
   if (error) return <div className="page-content student-page"><section className="panel student-empty" role="alert"><h2>Không tải được môn học</h2><p>{error}</p></section></div>
 
-  return <div className="page-content student-page subject-catalog">
-    <header className="page-heading subject-heading student-studio-hero student-studio-hero--matcha"><div><h1>{scope === 'history' ? 'Lớp đã học' : 'Môn học của em'}</h1></div></header>
-    <StudentScenarioControl />
-    {scenario === 'unassigned' ? <section className="panel student-empty"><GraduationCap size={34} /><h2>Em chưa được xếp lớp</h2><p>Môn học sẽ xuất hiện sau khi quản trị viên thêm em vào một lớp đang hoạt động.</p></section> : <>
-      <div className="subject-scope-row"><div><span>{scope === 'history' ? `LỚP ĐÃ HỌC · ${membership?.classroom.name ?? ''}` : `LỚP HIỆN TẠI · ${membership?.classroom.name ?? ''}`}</span><h2>{subjects.length} môn học</h2></div>{scenario === 'current' && data?.history.length ? <button type="button" aria-pressed={scope === 'history'} onClick={() => changeScope(scope === 'current' ? 'history' : 'current')}>{scope === 'current' ? 'Xem lớp cũ' : 'Về lớp hiện tại'} <ArrowRight aria-hidden="true" size={15} /></button> : null}</div>
-      {subjects.length ? <div className="subject-catalog-grid">{subjects.map((subject) => {
-        const query = scope === 'history' ? '?class=history' : ''
-        return <Link className="subject-catalog-card" to={`/student/subjects/${subject.id}${query}`} key={subject.id}>
-          <span className="subject-icon"><BookOpen aria-hidden="true" size={20} /></span><span className="subject-card-copy"><strong>{subject.name}</strong><small>{subject.lessons.length} bài học · {subject.teacher?.name ?? 'Chưa có giáo viên'}</small></span><ArrowRight aria-hidden="true" className="subject-arrow" size={17} />
-        </Link>
-      })}</div> : <section className="panel student-empty"><BookOpen size={30} /><h2>Chưa có môn học để xem</h2><p>Lớp này chưa có môn học hoặc học liệu được công bố.</p></section>}
-    </>}
-  </div>
+  return (
+    <div className="page-content student-page subject-catalog">
+      <header className="page-heading student-studio-hero student-studio-hero--page student-studio-hero--matcha">
+        <div>
+          <h1>{scope === 'history' ? 'Môn học lớp đã học' : 'Môn học của em'}</h1>
+          <p>{scope === 'history' ? 'Xem lại bài giảng và học liệu của lớp học trước.' : 'Chọn một môn để đọc bài giảng, tóm tắt học liệu hoặc tự ôn.'}</p>
+        </div>
+      </header>
+
+      <StudentScenarioControl />
+
+      {scenario === 'unassigned' ? (
+        <section className="panel student-empty">
+          <GraduationCap size={34} aria-hidden="true" />
+          <h2>Em chưa được xếp lớp</h2>
+          <p>Môn học sẽ xuất hiện sau khi quản trị viên thêm em vào một lớp đang hoạt động.</p>
+        </section>
+      ) : (
+        <>
+          <div className="subject-scope-row">
+            <div>
+              <span>{scope === 'history' ? `Lớp đã học · ${membership?.classroom.name ?? ''}` : `Lớp hiện tại · ${membership?.classroom.name ?? ''}`}</span>
+              <h2>{subjects.length} môn học</h2>
+            </div>
+            {scenario === 'current' && data?.history.length ? (
+              <button
+                type="button"
+                aria-pressed={scope === 'history'}
+                onClick={() => changeScope(scope === 'current' ? 'history' : 'current')}
+              >
+                {scope === 'current' ? 'Xem lớp đã học' : 'Về lớp hiện tại'} <ArrowRight aria-hidden="true" size={16} />
+              </button>
+            ) : null}
+          </div>
+
+          {subjects.length ? (
+            <div className="subject-catalog-grid">
+              {subjects.map((subject) => {
+                const query = scope === 'history' ? '?class=history' : ''
+                return (
+                  <Link className="subject-catalog-card" to={`/student/subjects/${subject.id}${query}`} key={subject.id}>
+                    <span className="subject-icon"><BookOpen aria-hidden="true" size={20} /></span>
+                    <span className="subject-card-copy">
+                      <strong>{subject.name}</strong>
+                      <small>{subject.lessons.length} bài học · {subject.teacher?.name ?? 'Chưa phân công giáo viên'}</small>
+                    </span>
+                    <ArrowRight aria-hidden="true" className="subject-arrow" size={18} />
+                  </Link>
+                )
+              })}
+            </div>
+          ) : (
+            <section className="panel student-empty">
+              <BookOpen size={30} aria-hidden="true" />
+              <h2>Chưa có môn học để xem</h2>
+              <p>Lớp này chưa có môn học hoặc học liệu được công bố.</p>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  )
 }

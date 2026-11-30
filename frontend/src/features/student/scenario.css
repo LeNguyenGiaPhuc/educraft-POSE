@@ -1,22 +1,30 @@
 .student-scenario {
-	display: grid;
-	gap: 6px;
-	width: min(100%, 260px);
-	font-size: 11px;
-	font-weight: 700;
-	color: #506c58;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 12px 6px 14px;
+  border-radius: 16px;
+  background: var(--ec-surface, #fffcf5);
+  border: 1px solid var(--ec-border, #e2ddd0);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ec-ink, #1a1d42);
 }
+
 .student-scenario select {
-	width: 100%;
-	min-height: 42px;
-	padding: 8px 11px;
-	border: 1px solid #d7e3d7;
-	border-radius: 9px;
-	background: #fff;
-	color: #263e31;
-	font-size: 12px;
-}
-.student-scenario select:focus-visible {
-	outline: 3px solid #91c69a;
-	outline-offset: 2px;
+  height: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ec-border, #e2ddd0);
+  background: #fff;
+  color: var(--ec-ink, #1a1d42);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 44px;
 }

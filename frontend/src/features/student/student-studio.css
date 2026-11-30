@@ -1,360 +1,47 @@
-/* EduCraft Student Studio — final presentation layer loaded after feature CSS. */
-.role-student{
-  --student-primary:var(--ec-iris);
-  --student-primary-hover:var(--ec-primary-hover);
-  --student-ink:var(--ec-ink);
-  --student-muted:var(--ec-text-secondary);
-  --student-line:var(--ec-border);
-  --student-surface:var(--ec-surface);
-  --student-soft:var(--ec-surface-muted);
+.role-student{--student-ink:var(--ec-ink);--student-muted:var(--ec-muted);--student-surface:var(--ec-surface);--student-soft:var(--ec-paper);--student-border:var(--ec-border);--student-accent:var(--ec-iris);--student-accent-soft:var(--ec-lavender);color:var(--student-ink)}
+.role-student :is(.student-page,.student-calendar){padding-bottom:84px}
+.role-student .student-studio-hero{position:relative;display:grid;gap:8px;padding:22px 26px;border-radius:22px;background:var(--student-surface);border:1px solid var(--student-border);box-shadow:0 10px 26px rgba(26,29,66,.05);overflow:hidden}
+.role-student .student-studio-hero--page::before{content:'';position:absolute;inset:0 auto 0 0;width:7px;background:var(--ec-iris)}
+.role-student .student-studio-hero--matcha::before{background:#5c9e4e}
+.role-student .student-studio-hero--butter::before{background:#d99b18}
+.role-student .student-studio-hero--clay::before{background:#cf6a4c}
+.role-student .student-studio-hero h1{margin:0;color:var(--student-ink);font-size:clamp(30px,3.2vw,36px);font-weight:700;line-height:1.15;letter-spacing:-.025em}
+.role-student .student-studio-hero p{margin:6px 0 0;max-width:60ch;color:var(--student-muted);font-size:15px}
+.role-student :is(.student-page,.student-calendar) :is(h2,h3){color:var(--student-ink);font-weight:700;letter-spacing:-.015em}
+.role-student .student-page .student-action{min-height:44px;border-radius:999px;background:var(--student-accent);color:#fffcf5;font-size:14px;font-weight:700}
+.role-student .student-page .student-action.secondary{background:var(--student-surface);color:var(--student-ink);border:1px solid var(--student-border)}
+.role-student .student-page :is(button,a,select,input,textarea):focus-visible,.role-student .student-calendar :is(button,a,select,input,textarea):focus-visible{outline:3px solid rgba(90,79,207,.28);outline-offset:2px}
+.role-student .student-overview-hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;max-width:100%}
+.role-student .student-overview .student-scenario{padding:1px 4px 1px 12px;border-radius:14px;background:rgba(255,252,245,.9)}
+.role-student .student-overview .student-scenario select{height:40px;min-height:40px;border:0;border-radius:10px;background:transparent;padding:0 10px 0 4px;line-height:40px}
+@media(max-width:700px){.role-student .student-studio-hero{padding:18px}.role-student .student-studio-hero h1{font-size:28px}.role-student .student-overview .student-scenario{padding:2px 6px 2px 12px;gap:6px;font-size:13px}.role-student .student-overview .student-scenario select{padding:0 4px;font-size:13px}}
+@media(min-width:1024px){
+  .managed-shell .content:has(.student-overview){padding:28px clamp(28px,3.6vw,48px) 40px}
+  .role-student .student-overview{gap:24px;padding-bottom:0}
+  .role-student .student-overview .student-overview-hero{display:block;position:relative;min-height:248px;padding:0;border-radius:22px;background:linear-gradient(125deg,#fffcf5 0%,#f1effc 58%,#f8f2e8 100%)}
+  .role-student .student-overview .student-overview-hero-copy{position:relative;z-index:1;width:calc(100% - clamp(340px,34vw,420px));padding:28px 24px 28px 32px;gap:12px}
+  .role-student .student-overview .student-overview-badge{min-height:30px;padding:4px 12px}
+  .role-student .student-overview .student-overview-hero h1{font-size:clamp(32px,2.8vw,38px);line-height:1.12}
+  .role-student .student-overview .student-overview-hero p{font-size:15px;line-height:1.45}
+  .role-student .student-overview .student-overview-cta{min-height:44px;padding:9px 22px}
+  .role-student .student-overview .student-overview-hero img{position:absolute;inset:0 0 0 auto;display:block;width:clamp(350px,35vw,430px);max-width:none;height:100%;max-height:none;min-height:0;border-radius:0;object-fit:cover;object-position:50% 42%;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 18%);mask-image:linear-gradient(90deg,transparent 0%,#000 18%)}
+  .role-student .student-overview .student-stat-grid{gap:20px}
+  .role-student .student-overview .student-stat-card{min-height:142px;padding:22px 24px;gap:9px}
+  .role-student .student-overview .student-stat-card strong{font-size:34px;line-height:1.1}
+  .role-student .student-overview .student-stat-card small{line-height:1.35}
+  .role-student .student-overview .student-overview-grid{gap:20px}
+  .role-student .student-overview .panel{padding:24px 26px}
+  .role-student .student-overview .student-panel-inline-head,.role-student .student-overview .student-side-panel h2{margin-bottom:18px}
+  .role-student .student-overview .student-calm-empty{padding:22px 24px;gap:12px}
+  .role-student .student-overview .student-quick-grid,.role-student .student-overview .student-quick-list{gap:12px}
+  .role-student .student-overview .student-quick-link,.role-student .student-overview .student-deadline-item{min-height:58px;justify-content:flex-start;padding:12px 18px;gap:14px}
+  .role-student .student-overview .student-quick-link>span{flex:1;min-width:0;text-align:left}
+  .role-student .student-overview .student-quick-link small{line-height:1.35}
 }
-
-.role-student :is(.page-content.student-page,.page-content.student-calendar){
-  width:min(100%,1500px);
-  margin:0 auto;
-  padding:34px clamp(24px,3vw,52px) 56px;
-  color:var(--student-ink);
-}
-
-.role-student :is(.student-page,.student-calendar) p{line-height:1.55}
-.role-student :is(.student-page,.student-calendar) :is(h2,h3){font-weight:700;letter-spacing:-.025em}
-.role-student :is(.student-page,.student-calendar) h2{font-size:var(--ec-text-xl);line-height:1.2}
-.role-student :is(.student-page,.student-calendar) h3{font-size:var(--ec-text-md);line-height:1.3}
-.role-student :is(.student-page,.student-calendar) :is(button,input,select,textarea){font:inherit}
-.role-student :is(.student-page,.student-calendar) :is(input,select,textarea){
-  min-height:44px;
-  border:1px solid var(--ec-input-border);
-  border-radius:var(--ec-radius-input);
-  background:var(--student-surface);
-  color:var(--student-ink);
-}
-.role-student :is(.student-page,.student-calendar) :is(button,a,input,select,textarea):focus-visible{
-  outline:3px solid color-mix(in srgb,var(--student-primary) 38%,transparent);
-  outline-offset:2px;
-}
-.role-student :is(.student-page,.student-calendar) :is(button,input,select,textarea):disabled{cursor:not-allowed;opacity:.56}
-.role-student ::selection{background:var(--ec-butter);color:var(--student-ink)}
-
-.role-student .student-studio-hero{
-  position:relative;
-  display:flex;
-  align-items:center;
-  gap:24px;
-  min-height:190px;
-  margin:0 0 22px;
-  padding:34px 38px;
-  overflow:hidden;
-  border-radius:34px 72px 34px 34px;
-  background:var(--ec-lavender);
-}
-.role-student .student-studio-hero::before{
-  content:"";
-  position:absolute;
-  right:-30px;
-  bottom:-62px;
-  width:190px;
-  height:190px;
-  border-radius:50%;
-  background:var(--ec-matcha);
-}
-.role-student .student-studio-hero::after{
-  content:"";
-  position:absolute;
-  right:52px;
-  bottom:28px;
-  width:72px;
-  height:54px;
-  border:10px solid var(--student-primary);
-  border-bottom:0;
-  border-radius:42px 42px 0 0;
-}
-.role-student .student-studio-hero>div{position:relative;z-index:1;width:100%;max-width:850px;padding-right:190px}
-.role-student .student-studio-hero h1{
-  margin:0;
-  max-width:16ch;
-  color:var(--student-ink);
-  font-size:clamp(40px,4.2vw,60px);
-  font-weight:700;
-  line-height:1.02;
-  letter-spacing:-.04em;
-  text-wrap:balance;
-}
-.role-student .student-studio-hero>div>span{display:block;max-width:64ch;margin-top:12px;color:var(--student-muted);font-size:14px;font-weight:600}
-.role-student .student-page>.student-scenario{width:min(100%,320px);margin:-4px 0 18px}
-.role-student .student-scenario{color:var(--student-ink)}
-.role-student .student-scenario>label,.role-student .student-scenario>span{font-size:var(--ec-text-xs);font-weight:700}
-.role-student .student-scenario select{border-color:color-mix(in srgb,var(--student-primary) 22%,white);background:color-mix(in srgb,white 76%,transparent);color:var(--student-ink)}
-
-.role-student .panel{
-  border:1px solid var(--student-line);
-  border-radius:var(--ec-radius-card);
-  background:var(--student-surface);
-  box-shadow:none;
-}
-.role-student .student-notice{border:0;border-radius:12px;background:var(--ec-info-bg);color:var(--ec-info-text)}
-.role-student .student-empty{border-radius:var(--ec-radius-card);background:var(--student-surface)}
-.role-student .student-empty h2{color:var(--student-ink)}
-.role-student .student-empty p{color:var(--student-muted)}
-
-.role-student .student-page .student-action{
-  min-height:44px;
-  padding:10px 17px;
-  border:1px solid var(--student-primary);
-  border-radius:999px;
-  background:var(--student-primary);
-  color:#fff;
-  box-shadow:none;
-}
-.role-student .student-page .student-action:hover:not(:disabled){border-color:var(--student-primary-hover);background:var(--student-primary-hover)}
-.role-student .student-page .student-action.secondary{border-color:var(--student-line);background:var(--student-surface);color:var(--student-primary)}
-
-.role-student .student-stat-grid{
-  display:grid;
-  grid-template-columns:1.25fr .85fr .85fr;
-  gap:14px;
-  margin:0 0 14px;
-}
-.role-student .student-stat-card{
-  display:flex;
-  min-height:152px;
-  padding:24px 26px;
-  flex-direction:column;
-  justify-content:space-between;
-  border:0;
-  border-radius:24px;
-}
-.role-student .student-stat-card.is-subject{background:var(--ec-butter);border-radius:24px 24px 58px 24px}
-.role-student .student-stat-card.is-work{background:var(--ec-matcha);border-radius:24px 58px 24px 24px}
-.role-student .student-stat-card.is-lessons{background:var(--ec-clay);border-radius:58px 24px 24px 24px}
-.role-student .student-stat-card p{margin:0;color:var(--student-ink);font-size:14px;font-weight:700}
-.role-student .student-stat-card strong{color:var(--student-ink);font-size:54px;line-height:.9;letter-spacing:-.04em}
-
-.role-student .student-overview-grid{grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr);gap:14px}
-.role-student .student-overview-grid>.panel{padding:24px 28px}
-.role-student .student-overview-grid h2{margin:0 0 14px;color:var(--student-ink);font-size:21px}
-.role-student .student-side-panel{background:var(--student-soft)}
-.role-student .student-quick-link{
-  display:grid;
-  grid-template-columns:36px minmax(0,1fr) auto;
-  align-items:center;
-  gap:12px;
-  min-height:70px;
-  padding:12px 4px;
-  border-top:1px solid var(--student-line);
-  color:var(--student-ink);
-}
-.role-student .student-quick-link:first-child{border-top:0}
-.role-student .student-quick-link>svg:first-child{box-sizing:content-box;padding:9px;border-radius:12px;background:var(--ec-lavender);color:var(--student-primary)}
-.role-student .student-quick-link>svg:last-child{color:var(--student-primary)}
-.role-student .student-quick-link strong{font-size:14px}
-.role-student .student-quick-link small{color:var(--student-muted);font-size:12px}
-.role-student .student-quick-link:hover{color:var(--student-primary)}
-
-@media(max-width:900px){
-  .role-student .student-stat-grid{grid-template-columns:1fr 1fr}
-  .role-student .student-stat-card.is-subject{grid-column:1/-1}
-  .role-student .student-overview-grid{grid-template-columns:1fr}
-}
-
-@media(max-width:600px){
-  .role-student :is(.page-content.student-page,.page-content.student-calendar){padding:22px 16px 40px}
-  .role-student .student-studio-hero{min-height:0;padding:24px 20px;border-radius:24px 46px 24px 24px}
-  .role-student .student-studio-hero>div{padding-right:54px}
-  .role-student .student-studio-hero h1{font-size:34px}
-  .role-student .student-studio-hero::before{right:-72px;bottom:-86px}
-  .role-student .student-studio-hero::after{right:18px;bottom:20px;width:46px;height:34px;border-width:7px}
-  .role-student .student-stat-grid{grid-template-columns:1fr 1fr;gap:10px}
-  .role-student .student-stat-card{min-height:116px;padding:18px;border-radius:18px!important}
-  .role-student .student-stat-card.is-subject{grid-column:1/-1}
-  .role-student .student-stat-card strong{font-size:42px}
-  .role-student .student-overview-grid>.panel{padding:20px}
-}
-
-/* Activities, practice and calendar */
-.role-student .student-studio-hero--clay{background:var(--ec-clay);border-radius:32px 32px 68px 32px}
-.role-student .activity-tabs{width:max-content;margin:18px 0;padding:4px;border:1px solid var(--student-line);border-radius:999px;background:var(--student-surface)}
-.role-student .activity-tabs button{min-height:38px;border:0!important;border-radius:999px;padding:0 16px}
-.role-student .activity-tabs button[aria-selected="true"]{background:var(--student-ink);color:#fff}
-.role-student .activity-filters{margin:0 0 18px;padding:16px;border:1px solid var(--student-line);border-radius:18px;background:var(--student-surface)}
-.role-student .activity-list-page{padding:24px;border:1px solid var(--student-line);border-radius:var(--ec-radius-card);background:var(--student-surface)}
-.role-student .activity-list-heading{align-items:center;margin-bottom:12px;padding:0 2px}
-.role-student .activity-list-heading h2{margin:0;color:var(--student-ink);font-size:20px}
-.role-student .activity-list-heading>span{display:grid;place-items:center;min-width:34px;height:34px;border-radius:999px;background:var(--ec-lavender);color:var(--student-ink);font-weight:800}
-.role-student .activity-list-cards{gap:10px}
-.role-student .activity-list-card{grid-template-columns:8px 44px minmax(0,1fr) auto 34px;min-height:88px;padding:14px 12px;border:1px solid var(--student-line);border-radius:var(--ec-radius-panel);background:var(--student-surface);color:var(--student-ink);text-align:left}
-.role-student .activity-list-card::before{content:"";align-self:stretch;border-radius:999px;background:var(--ec-matcha)}
-.role-student .activity-list-card:nth-child(3n + 2)::before{background:var(--ec-butter)}
-.role-student .activity-list-card:nth-child(3n)::before{background:var(--ec-lavender)}
-.role-student .activity-list-card:hover{border-color:var(--student-primary);box-shadow:0 10px 24px rgba(38,32,83,.08);transform:translateY(-1px)}
-.role-student .activity-list-card-icon{background:var(--student-soft);color:var(--student-ink)}
-.role-student .activity-list-card-copy{gap:5px}
-.role-student .activity-list-card-copy strong{font-size:15px}
-.role-student .activity-list-card-copy small{color:var(--student-muted);font-size:12px}
-.role-student .activity-list-card-status{border:0;background:var(--ec-matcha);color:var(--student-ink)}
-.role-student .activity-list-card-arrow{color:var(--student-primary)}
-.role-student .activity-detail-title{border-radius:22px 46px 22px 22px;background:var(--ec-matcha)}
-
-.role-student .practice-page>.student-scenario{margin:-4px 0 18px}
-.role-student .practice-layout{grid-template-columns:minmax(340px,.8fr) minmax(0,1.35fr);gap:18px}
-.role-student .practice-config{padding:24px;background:var(--student-soft)}
-.role-student .practice-preview{padding:24px}
-.role-student .practice-preview>.student-panel-heading{align-items:center}
-.role-student .practice-message{min-height:320px;color:var(--student-muted)}
-.role-student .practice-message h3{color:var(--student-ink)}
-.role-student .practice-lessons{border-color:var(--student-line)}
-.role-student .practice-lesson{border-color:var(--student-line);background:var(--student-surface)}
-.role-student .practice-lesson:has(input:checked){border-color:var(--student-primary);background:var(--ec-lavender)}
-.role-student .student-field-error{margin:0 0 10px;color:var(--ec-danger-text);font-size:12px}
-
-.role-student .student-calendar{gap:18px}
-.role-student .sc-scope{width:min(100%,320px);margin:0}
-.role-student .sc-columns{grid-template-columns:minmax(0,1fr) 330px;gap:18px}
-.role-student .sc-month,.role-student .sc-detail,.role-student .sc-inbox{border-color:var(--student-line);border-radius:var(--ec-radius-card);background:var(--student-surface)}
-.role-student .sc-toolbar{margin-bottom:14px;border-radius:999px;background:var(--ec-lavender)}
-.role-student .sc-toolbar button{border-color:transparent;background:rgba(255,255,255,.72);color:var(--student-primary)}
-.role-student .sc-toolbar h2{color:var(--student-ink)}
-.role-student .sc-day{border-color:var(--student-line)}
-.role-student .sc-day.has-events{background:var(--ec-butter)}
-.role-student .sc-day.is-selected{outline:3px solid color-mix(in srgb,var(--student-primary) 32%,transparent)}
-.role-student .sc-day>button:not(.sc-date-button){min-height:26px;max-width:calc(100% - 6px);margin:4px 3px 0;padding:4px 6px;border-radius:999px;background:rgba(255,255,255,.72);overflow:hidden}
-.role-student .sc-event-dot{background:var(--student-primary)}
-.role-student .sc-event-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.role-student .sc-detail{background:var(--ec-clay)}
-.role-student .sc-detail-empty{display:grid;place-items:center;min-height:240px;color:var(--student-primary)}
-.role-student .sc-badge{border:0;background:var(--ec-matcha);color:var(--student-ink)}
-.role-student .sc-inbox li{border-color:var(--student-line)}
-.role-student .sc-notification-link{color:var(--student-ink)}
-
-@media(max-width:1000px){
-  .role-student .practice-layout,.role-student .sc-columns{grid-template-columns:minmax(0,1fr)}
-}
-@media(max-width:700px){
-  .role-student .activity-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
-  .role-student .activity-tabs button{justify-content:center;min-width:0;padding:0 8px;white-space:nowrap}
-  .role-student .activity-list-page{padding:16px}
-  .role-student .activity-list-card{grid-template-columns:6px 38px minmax(0,1fr) 28px;padding:12px 8px}
-  .role-student .activity-list-card-status{grid-column:3;justify-self:start}
-  .role-student .activity-list-card-arrow{grid-column:4;grid-row:1}
-  .role-student .practice-config,.role-student .practice-preview{padding:20px}
-}
-
-/* Assistant, results and progress */
-.role-student .assistant-context-chip{display:inline-flex;width:max-content;max-width:100%;margin:16px 0 0;padding:7px 12px;border-radius:999px;background:var(--ec-lavender);color:var(--student-ink);font-size:12px;font-weight:800}
-.role-student .assistant-workspace{grid-template-columns:300px minmax(0,1fr);gap:18px}
-.role-student .assistant-conversation-list,.role-student .assistant-chat-panel{border-color:var(--student-line);border-radius:var(--ec-radius-card);background:var(--student-surface)}
-.role-student .assistant-list-title{display:grid;grid-template-columns:24px minmax(0,1fr) auto}
-.role-student .assistant-list-title .student-action{margin-left:0;border-color:var(--student-line);background:var(--student-surface);color:var(--student-primary)}
-.role-student .assistant-conversation-list>button{border-color:var(--student-line);color:var(--student-ink)}
-.role-student .assistant-conversation-list>button[aria-pressed="true"]{background:var(--ec-lavender);color:var(--student-ink)}
-.role-student .assistant-chat-head{border-color:var(--student-line);background:var(--student-soft)}
-.role-student .assistant-chat-panel>.sc-messages{max-height:520px}
-.role-student .assistant-avatar{background:var(--ec-lavender);color:var(--student-primary)}
-.role-student .assistant-subject-context{border-color:var(--student-line);background:var(--student-surface)}
-.role-student .assistant-subject-context strong{color:var(--student-ink)}
-.role-student .sc-message{border-color:var(--student-line);background:var(--student-surface);color:var(--student-ink)}
-.role-student .sc-message.student{border-color:transparent;background:var(--ec-lavender)}
-.role-student .sc-message strong{color:var(--student-ink)}
-.role-student .sc-composer{padding-top:18px;border-top:1px solid var(--student-line)}
-.role-student .sc-composer textarea{border-color:var(--student-line);border-radius:14px;color:var(--student-ink)}
-.role-student .sc-composer button{border-radius:999px;background:var(--student-primary)}
-.role-student .sc-sources{border-color:var(--student-line)}
-.role-student .sc-sources>div{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--student-soft);color:var(--student-muted);font-size:12px}
-
-.role-student .student-hero-note{position:relative;z-index:1;display:inline-flex;width:max-content;margin-top:14px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.62);color:var(--student-ink);font-size:12px;font-weight:700}
-.role-student .result-group{margin-top:22px}
-.role-student .student-section-title{color:var(--student-ink)}
-.role-student .result-card{border-color:var(--student-line);border-radius:20px;background:var(--student-surface)}
-.role-student .result-score{color:var(--student-primary)}
-.role-student .result-source{border-color:transparent;border-radius:14px;background:var(--student-soft)}
-.role-student .result-criteria>div,.role-student .result-answers>li{border-color:var(--student-line)}
-
-.role-student .profile-page>.student-scenario{margin:-4px 0 18px}
-.role-student .profile-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:0}
-.role-student .profile-subject-grid>.profile-subject-card:only-child{grid-column:1/-1}
-.role-student .profile-subject-card{padding:24px;border:0;border-radius:22px 46px 22px 22px;background:var(--ec-lavender);color:var(--student-ink)}
-.role-student .profile-subject-card:nth-child(even){border-radius:22px 22px 46px 22px;background:var(--ec-matcha)}
-.role-student .profile-subject-title strong{font-size:17px}
-.role-student .profile-subject-title small{color:var(--student-muted);font-size:11px}
-.role-student .profile-stream{padding:18px;margin-top:14px;border-radius:var(--ec-radius-panel);background:rgba(255,255,255,.68)}
-.role-student .profile-stream h3{margin:0 0 14px;color:var(--student-ink)}
-.role-student .profile-bars{gap:14px}
-.role-student .profile-point-label{color:var(--student-ink)}
-.role-student .profile-bar-track{background:rgba(38,32,83,.1)}
-.role-student .profile-bar-track span{background:var(--student-primary)}
-.role-student .profile-private .profile-bar-track span{background:var(--ec-clay)}
-.role-student .profile-indicators li{border-color:rgba(38,32,83,.12)}
-.role-student .profile-no-data{padding:10px 0;color:var(--student-muted)}
-
-@media(max-width:900px){
-  .role-student .assistant-workspace{grid-template-columns:minmax(0,1fr)}
-  .role-student .profile-subject-grid{grid-template-columns:1fr}
-}
-@media(max-width:600px){
-  .role-student .assistant-list-title{grid-template-columns:24px minmax(0,1fr)}
-  .role-student .assistant-list-title .student-action{grid-column:1/-1;width:100%}
-  .role-student .profile-subject-card{padding:18px;border-radius:20px!important}
-}
-
-/* Subjects and reading */
-.role-student .student-studio-hero--matcha{background:var(--ec-matcha);border-radius:32px 68px 32px 32px}
-.role-student .student-studio-hero--butter{background:var(--ec-butter);border-radius:32px 32px 68px 32px}
-.role-student .subject-heading .student-scenario-control{position:relative;z-index:1;min-width:230px}
-.role-student .subject-scope-row{margin:26px 0 16px;padding:0 4px}
-.role-student .subject-scope-row span,.role-student .subject-scope-row h2{color:var(--student-ink)}
-.role-student .subject-scope-row button{color:var(--student-primary)}
-.role-student .subject-catalog-grid{gap:16px}
-.role-student .subject-catalog-card{
-  grid-template-columns:44px minmax(0,1fr) 20px;
-  min-height:126px;padding:22px;border:0;border-radius:22px 46px 22px 22px;
-  background:var(--ec-lavender);color:var(--student-ink);
-  transition:transform 160ms ease,box-shadow 160ms ease;
-}
-.role-student .subject-catalog-card:nth-child(3n + 2){background:var(--ec-matcha);border-radius:22px 22px 46px 22px}
-.role-student .subject-catalog-card:nth-child(3n){background:var(--ec-butter);border-radius:46px 22px 22px}
-.role-student .subject-catalog-card:hover{border-color:transparent;background:var(--ec-lavender);box-shadow:0 14px 34px rgba(38,32,83,.1);transform:translateY(-3px)}
-.role-student .subject-catalog-card:nth-child(3n + 2):hover{background:var(--ec-matcha)}
-.role-student .subject-catalog-card:nth-child(3n):hover{background:var(--ec-butter)}
-.role-student .subject-icon{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.58);color:var(--student-ink)}
-.role-student .subject-card-copy{gap:8px}
-.role-student .subject-card-copy strong{font-size:18px}
-.role-student .subject-card-copy small{color:var(--student-muted);font-size:12px}
-.role-student .subject-arrow{color:var(--student-primary)}
-.role-student .subject-detail-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px!important}
-.role-student .subject-detail-meta span,.role-student .student-count-pill{display:inline-flex;align-items:center;min-height:30px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.62);color:var(--student-ink);font-size:12px;font-weight:700}
-.role-student .subject-detail-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:18px;margin-top:18px}
-.role-student .subject-lessons-panel{max-width:none;padding:24px}
-.role-student .subject-lessons-panel .student-panel-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-.role-student .subject-lessons-panel .student-panel-heading h2{margin:0}
-.role-student .student-count-pill{background:var(--ec-lavender)}
-.role-student .subject-lesson-rows>a{padding:16px 4px;color:var(--student-ink)}
-.role-student .subject-lesson-rows>a:hover strong{color:var(--student-primary)}
-.role-student .subject-actions{grid-template-columns:1fr;gap:10px;max-width:none;margin:0;padding:12px;border:1px solid var(--student-line);border-radius:18px;background:var(--student-surface)}
-.role-student .subject-actions>a{display:grid;grid-template-columns:30px minmax(0,1fr) 16px;align-items:center;gap:10px;min-height:58px;padding:12px;border:0;border-radius:13px;background:transparent;color:var(--student-ink)}
-.role-student .subject-actions>a:hover{background:var(--ec-lavender)}
-.role-student .subject-actions strong{font-size:13px}
-.role-student .lesson-reading-layout{grid-template-columns:minmax(0,1fr) 310px;gap:18px;margin-top:18px}
-.role-student .lesson-reading-content{padding:28px}
-.role-student .lesson-content-label{margin:0 0 18px;color:var(--student-ink);font-size:16px;letter-spacing:0;text-transform:none}
-.role-student .lesson-source-box{margin:0 0 20px;padding:18px;border-radius:16px;background:var(--student-soft)}
-.role-student .lesson-source-box button{color:var(--student-ink)}
-.role-student .lesson-source-box button[aria-pressed="true"]{color:var(--student-primary);font-weight:800}
-.role-student .lesson-material-preview{border-color:var(--student-line);border-radius:16px;background:var(--student-surface)}
-.role-student .lesson-ai-summary{border:0;border-radius:22px 46px 22px 22px;background:var(--ec-lavender)}
-.role-student .lesson-ai-summary h2,.role-student .lesson-ai-summary>p,.role-student .lesson-ai-summary-result>p,.role-student .lesson-ai-summary-result h3{color:var(--student-ink)}
-.role-student .lesson-ai-summary-result{border-color:rgba(38,32,83,.14)}
-.role-student .lesson-reading-aside .panel{padding:12px}
-.role-student .lesson-reading-aside h2{margin:4px 8px 10px;color:var(--student-ink);font-size:16px}
-.role-student .lesson-reading-aside a{grid-template-columns:28px minmax(0,1fr) 16px;min-height:54px;padding:12px 8px;border-color:var(--student-line);color:var(--student-ink)}
-.role-student .lesson-reading-aside a:hover{color:var(--student-primary)}
-.role-student .lesson-reading-aside strong{font-size:12px}
-@media(max-width:900px){
-  .role-student .subject-detail-layout,.role-student .lesson-reading-layout{grid-template-columns:minmax(0,1fr)}
-  .role-student .subject-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:600px){
-  .role-student .subject-heading .student-scenario-control{min-width:0;width:100%}
-  .role-student .subject-catalog-card{min-height:108px;padding:18px}
-  .role-student .subject-detail-layout{margin-top:14px}
-  .role-student .subject-actions{grid-template-columns:1fr}
-  .role-student .lesson-reading-content{padding:20px}
-}
+.role-student :is(.student-overview-hero,.student-studio-hero,.student-page .panel,.student-calendar .panel,.student-page .ec-table-shell,.subject-catalog-card,.results-list-card,.activity-list-card,.activity-detail-page>*,.practice-active-summary,.practice-grading-result,.sa-question,.lesson-ai-summary-result,.lesson-ai-summary-error,.lesson-material-preview,.sc-day-summary,.sc-detail,.sc-empty,.student-notice,.student-empty,.student-field-error,.student-page [role="alert"]){animation:ecRiseIn var(--ec-motion-normal) var(--ec-motion-ease) backwards}
+.role-student .student-overview .student-stat-card{animation:ecRiseIn var(--ec-motion-slow) var(--ec-motion-ease) backwards}
+.role-student .student-overview .student-stat-card:nth-child(1){animation-delay:35ms}
+.role-student .student-overview .student-stat-card:nth-child(2){animation-delay:65ms}
+.role-student .student-overview .student-stat-card:nth-child(3){animation-delay:95ms}
+.role-student .student-overview .student-next-panel{animation-delay:80ms}
+.role-student .student-overview .student-side-panel{animation-delay:110ms}

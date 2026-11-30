@@ -33,7 +33,22 @@ export function StudentAssistantDrawerView({
   hasMore, onOpen, onClose, onSelectSubject, onDraftChange, onSend, onLoadOlder,
 }: StudentAssistantDrawerViewProps) {
   const messagesRef = useRef<HTMLOListElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const lastFocusedRef = useRef<HTMLElement | null>(null)
+  const wasOpenRef = useRef(false)
   const olderScrollRef = useRef<{ distanceFromBottom: number; messageCount: number } | null>(null)
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      lastFocusedRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      window.requestAnimationFrame(() => closeButtonRef.current?.focus())
+    } else if (!open && wasOpenRef.current) {
+      const target = lastFocusedRef.current
+      lastFocusedRef.current = null
+      if (target && document.contains(target)) window.requestAnimationFrame(() => target.focus())
+    }
+    wasOpenRef.current = open
+  }, [open])
 
   useEffect(() => {
     if (!open || !messagesRef.current) return
@@ -70,7 +85,7 @@ export function StudentAssistantDrawerView({
       <aside className="student-chat-drawer" role="dialog" aria-modal="true" aria-labelledby="student-chat-title">
         <header className="student-chat-header">
           <div className="student-chat-identity"><span className="student-chat-avatar"><MessageCircle size={19} /></span><div><span className="student-overline">EDUCRAFT AI</span><h2 id="student-chat-title">Trợ lý học tập</h2></div></div>
-          <button type="button" className="student-chat-close" aria-label="Đóng trợ lý học tập" data-chat-close onClick={onClose}><X size={19} /></button>
+          <button ref={closeButtonRef} type="button" className="student-chat-close" aria-label="Đóng trợ lý học tập" data-chat-close onClick={onClose}><X size={19} /></button>
         </header>
         <div className="student-chat-subject-bar"><span>Môn học</span><strong>{selectedSubject ? `${selectedSubject.name} · ${selectedSubject.classroomName}` : 'Chọn môn học'}</strong></div>
         <section className="student-chat-body" aria-label="Nội dung cuộc trò chuyện">

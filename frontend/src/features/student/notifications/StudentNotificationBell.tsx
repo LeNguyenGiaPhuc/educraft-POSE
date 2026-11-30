@@ -8,6 +8,8 @@ import './notifications.css'
 export function StudentNotificationBell() {
   const navigate = useNavigate()
   const rootRef = useRef<HTMLDivElement>(null)
+  const bellRef = useRef<HTMLButtonElement>(null)
+  const closeBtnRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [data, setData] = useState<StudentNotifications>({ items: [], unreadCount: 0 })
   const [loading, setLoading] = useState(true)
@@ -33,17 +35,28 @@ export function StudentNotificationBell() {
 
   useEffect(() => {
     if (!open) return
-    const opened = window.setTimeout(() => void refresh(), 0)
+    const opened = window.setTimeout(() => {
+      void refresh()
+      closeBtnRef.current?.focus()
+    }, 0)
     const close = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
     }
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') {
+        setOpen(false)
+        window.requestAnimationFrame(() => bellRef.current?.focus())
+      }
     }
     document.addEventListener('mousedown', close)
     document.addEventListener('keydown', key)
     return () => { window.clearTimeout(opened); document.removeEventListener('mousedown', close); document.removeEventListener('keydown', key) }
   }, [open, refresh])
+
+  function closeAndReturnFocus() {
+    setOpen(false)
+    window.requestAnimationFrame(() => bellRef.current?.focus())
+  }
 
   async function markRead(id: string) {
     await studentApi.markNotificationRead(id, true)
@@ -60,12 +73,12 @@ export function StudentNotificationBell() {
   }
 
   return <div className="student-notifications" ref={rootRef}>
-    <button type="button" className="student-bell" aria-label="Mở thông báo" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+    <button ref={bellRef} type="button" className="student-bell" aria-label="Mở thông báo" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       <Bell size={19} />
       {data.unreadCount > 0 && <span className="student-bell-badge">{data.unreadCount > 9 ? '9+' : data.unreadCount}</span>}
     </button>
     {open && <section className="student-notification-popover" aria-label="Thông báo gần đây">
-      <header><div><span>TRUNG TÂM CẬP NHẬT</span><h2>Thông báo</h2></div><button type="button" aria-label="Đóng thông báo" onClick={() => setOpen(false)}><X size={18} /></button></header>
+      <header><div><span>TRUNG TÂM CẬP NHẬT</span><h2>Thông báo</h2></div><button ref={closeBtnRef} type="button" className="student-notification-close" aria-label="Đóng thông báo" onClick={closeAndReturnFocus}><X size={18} /></button></header>
       {loading && <p role="status" className="student-notification-state">Đang tải…</p>}
       {error && <p role="alert" className="student-notification-state is-error">{error}</p>}
       {!loading && !error && !data.items.length && <p role="status" className="student-notification-state">Chưa có thông báo mới.</p>}
