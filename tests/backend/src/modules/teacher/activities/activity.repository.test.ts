@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../../../../../../backend/src/lib/prisma.js';
 import { activityRepository } from '../../../../../../backend/src/modules/teacher/activities/activity.repository.js';
 import * as teacherSubjectPolicy from '../../../../../../backend/src/modules/teacher/access/teacher-subject.policy.js';
+import { BadRequestError } from '../../../../../../backend/src/shared/errors/app-error.js';
 
 describe('activityRepository.deleteActivityAtomically', () => {
   beforeEach(() => {
@@ -36,5 +37,23 @@ describe('activityRepository.deleteActivityAtomically', () => {
 
     expect(scheduleEventDeleteMany).toHaveBeenCalledWith({ where: { id: { in: ['event-1'] } } });
     expect(tx.scheduleEvent.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not publish a closed activity through the draft publish endpoint', async () => {
+    const tx = {
+      activity: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'activity-1', classroom_subject_id: 'subject-1', status: 'CLOSED', closes_at: new Date('2027-12-31T00:00:00Z'),
+          exercise: { exercise_type: 'QUIZ', lessons: [], _count: { questions: 1 } },
+        }),
+      },
+      $queryRaw: vi.fn().mockResolvedValue([]),
+    };
+    vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubjectForMutation').mockResolvedValue({} as never);
+    vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => callback(tx));
+
+    await expect(activityRepository.publishActivityAtomically('teacher-1', 'activity-1'))
+      .rejects.toThrow(BadRequestError);
+    expect(tx.$queryRaw).toHaveBeenCalledOnce();
   });
 });

@@ -6,6 +6,7 @@ const baseOptions = {
   apiKey: 'test-key',
   model: 'gemini-test',
   timeoutMs: 1_000,
+  retryBaseDelayMs: 0,
 };
 
 const input = {
@@ -157,6 +158,31 @@ describe('Gemini material processing provider', () => {
     await expect(provider.process(input)).resolves.toEqual(expect.objectContaining({
       status: 'PROCESSED',
     }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('automatically retries malformed Gemini output once', async () => {
+    const malformed = new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'not-json' }] } }] }), { status: 200 });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(malformed)
+      .mockResolvedValueOnce(response({ segments: [{
+        position_type: 'PAGE', position_index: 1, position_label: 'Page 1', ordinal: 1, content: 'Content',
+      }] }));
+    const provider = createGeminiAiProcessingProvider({ ...baseOptions, maxRetries: 1, fetchImpl: fetchMock });
+
+    await expect(provider.process(input)).resolves.toEqual(expect.objectContaining({ status: 'PROCESSED' }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('automatically retries a structurally invalid segment response once', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ segments: [] }))
+      .mockResolvedValueOnce(response({ segments: [{
+        position_type: 'PAGE', position_index: 1, position_label: 'Page 1', ordinal: 1, content: 'Content',
+      }] }));
+    const provider = createGeminiAiProcessingProvider({ ...baseOptions, maxRetries: 1, fetchImpl: fetchMock });
+
+    await expect(provider.process(input)).resolves.toEqual(expect.objectContaining({ status: 'PROCESSED' }));
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

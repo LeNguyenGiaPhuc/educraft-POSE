@@ -3,6 +3,7 @@ import request from 'supertest';
 import { createApp } from '../../../../backend/src/app.js';
 import { sessionService } from '../../../../backend/src/modules/auth/session.service.js';
 import { studentService } from '../../../../backend/src/modules/student/student.service.js';
+import { studentChatService } from '../../../../backend/src/modules/student/student-chat.service.js';
 
 describe('Student API (E2E)', () => {
   const app = createApp();
@@ -73,6 +74,91 @@ describe('Student API (E2E)', () => {
       expect(response.status).toBe(200);
       expect(response.body.data).toEqual(workspace);
       expect(service).toHaveBeenCalledWith(student.id);
+    });
+
+    it('returns compact notifications and unread count for the authenticated Student', async () => {
+      const result = {
+        items: [{
+          id: notificationId, title: 'Sắp hết hạn', body: 'Còn 24 giờ.',
+          createdAt: '2026-11-29T12:00:00.000Z', readAt: null,
+          relatedPath: `/student/activities?subject=${subjectId}`,
+        }],
+        unreadCount: 1,
+      };
+      const service = vi.spyOn(studentService, 'listNotifications').mockResolvedValue(result);
+
+      const response = await request(app)
+        .get('/api/v1/student/notifications')
+        .set('Cookie', ['educraft_session=mock_cookie']);
+
+      expect(response.status).toBe(200);
+      expect(response.body.data).toEqual(result);
+      expect(service).toHaveBeenCalledWith(student.id);
+    });
+
+    it('returns the merged chat timeline with validated pagination', async () => {
+      const service = vi.spyOn(studentChatService, 'getTimeline').mockResolvedValue({
+        messages: [], subjects: [], readOnly: true, hasMore: false, nextCursor: null,
+      });
+      const response = await request(app)
+        .get('/api/v1/student/chat?limit=25')
+        .set('Cookie', ['educraft_session=mock_cookie']);
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.readOnly).toBe(true);
+      expect(service).toHaveBeenCalledWith(student.id, { limit: 25, before: undefined });
+    });
+
+    it.each([
+      '/api/v1/student/chat?limit=0',
+      '/api/v1/student/chat?limit=101',
+      '/api/v1/student/chat?before=not-a-cursor',
+    ])('rejects malformed chat pagination: %s', async (path) => {
+      const service = vi.spyOn(studentChatService, 'getTimeline');
+      const response = await request(app)
+        .get(path)
+        .set('Cookie', ['educraft_session=mock_cookie']);
+
+      expect(response.status).toBe(400);
+      expect(service).not.toHaveBeenCalled();
+    });
+
+    it('sends a global chat turn for the selected current subject', async () => {
+      const result = {
+        id: 'turn-id',
+        status: 'ANSWERED' as const,
+        createdAt: '2026-11-29T10:00:00.000Z',
+        completedAt: '2026-11-29T10:00:01.000Z',
+        message: 'Câu trả lời có nguồn.',
+        citations: [],
+      };
+      const service = vi.spyOn(studentChatService, 'sendTurn').mockResolvedValue(result);
+
+      const response = await request(app)
+        .post('/api/v1/student/chat/turns')
+        .set('Cookie', ['educraft_session=mock_cookie'])
+        .send({ question: 'Nhà Lý được thành lập khi nào?', classroomSubjectId: subjectId });
+
+      expect(response.status).toBe(200);
+      expect(response.body.data).toEqual(result);
+      expect(service).toHaveBeenCalledWith(student.id, {
+        question: 'Nhà Lý được thành lập khi nào?',
+        classroomSubjectId: subjectId,
+      });
+    });
+
+    it.each([
+      { question: '', classroomSubjectId: subjectId },
+      { question: 'Câu hỏi', classroomSubjectId: 'not-a-uuid' },
+    ])('rejects malformed global chat turns: %j', async (payload) => {
+      const service = vi.spyOn(studentChatService, 'sendTurn');
+      const response = await request(app)
+        .post('/api/v1/student/chat/turns')
+        .set('Cookie', ['educraft_session=mock_cookie'])
+        .send(payload);
+
+      expect(response.status).toBe(400);
+      expect(service).not.toHaveBeenCalled();
     });
 
     it('serves each Student read page through its backend API', async () => {

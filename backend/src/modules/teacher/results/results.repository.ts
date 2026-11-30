@@ -6,6 +6,31 @@ import type { PromptTopicsQuery, StatisticsQuery, SubmissionQuery } from './resu
 const exerciseStatuses = new Set(['PENDING', 'PROCESSING', 'GRADED', 'FAILED']);
 const notebookStatuses = new Set(['CURRENT', 'LOCKED', 'FINALIZED']);
 
+function utcMonthPeriod(value: Date) {
+  const year = value.getUTCFullYear();
+  const month = value.getUTCMonth();
+  return {
+    key: `${year}-${String(month + 1).padStart(2, '0')}`,
+    start: new Date(Date.UTC(year, month, 1)),
+    end: new Date(Date.UTC(year, month + 1, 0)),
+  };
+}
+
+function normalizePromptLabel(value: string) {
+  return value.trim().replace(/\s+/g, ' ');
+}
+
+function isGreetingOnly(value: string) {
+  const normalized = value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return new Set(['hi', 'hello', 'chao', 'chao ban', 'xin chao', 'xin chao ban']).has(normalized);
+}
+
 export interface SubmissionSummary {
   id: string;
   submissionId: string | null;
@@ -1053,7 +1078,7 @@ export const resultsRepository = {
       where.period_end = { lte: new Date(`${query.periodEnd}T00:00:00.000Z`) };
     }
 
-    return prisma.subjectPromptTopic.findMany({
+    const generatedTopics = await prisma.subjectPromptTopic.findMany({
       where,
       orderBy: [{ period_start: 'asc' }, { generated_at: 'asc' }, { id: 'asc' }],
       select: {
@@ -1072,6 +1097,89 @@ export const resultsRepository = {
           },
         },
       },
+    });
+
+    const messageDateFilter = query.periodStart && query.periodEnd
+      ? {
+          gte: new Date(`${query.periodStart}T00:00:00.000Z`),
+          lte: new Date(`${query.periodEnd}T23:59:59.999Z`),
+        }
+      : undefined;
+    const chatQuestions = await prisma.aIMessage.findMany({
+      where: {
+        role: 'USER',
+        attributed_classroom_subject_id: classroomSubjectId,
+        ...(messageDateFilter ? { created_at: messageDateFilter } : {}),
+        ...(query.studentId
+          ? { turn: { conversation: { student_id: query.studentId } } }
+          : {}),
+      },
+      orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        content: true,
+        created_at: true,
+        turn: {
+          select: {
+            conversation: {
+              select: {
+                student: {
+                  select: { id: true, username: true, full_name: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const generatedPeriods = new Set(generatedTopics.map((item) => {
+      const period = utcMonthPeriod(item.period_start);
+      return `${item.student_id}:${period.key}`;
+    }));
+    const livePeriods = new Map<string, {
+      id: string;
+      student_id: string;
+      period_start: Date;
+      period_end: Date;
+      topics: Array<{ label: string; count: number }>;
+      prompt_count: number;
+      generated_at: Date;
+      student: { id: string; username: string; full_name: string };
+    }>();
+
+    for (const question of chatQuestions) {
+      const label = normalizePromptLabel(question.content);
+      if (!label || isGreetingOnly(label)) continue;
+      const student = question.turn.conversation.student;
+      const period = utcMonthPeriod(question.created_at);
+      const key = `${student.id}:${period.key}`;
+      if (generatedPeriods.has(key)) continue;
+
+      const current = livePeriods.get(key) ?? {
+        id: `live:${classroomSubjectId}:${key}`,
+        student_id: student.id,
+        period_start: period.start,
+        period_end: period.end,
+        topics: [],
+        prompt_count: 0,
+        generated_at: question.created_at,
+        student,
+      };
+      const existingTopic = current.topics.find((topic) => topic.label === label);
+      if (existingTopic) existingTopic.count += 1;
+      else current.topics.push({ label, count: 1 });
+      current.prompt_count += 1;
+      if (question.created_at > current.generated_at) current.generated_at = question.created_at;
+      livePeriods.set(key, current);
+    }
+
+    return [...generatedTopics, ...livePeriods.values()].sort((left, right) => {
+      const periodOrder = left.period_start.getTime() - right.period_start.getTime();
+      if (periodOrder) return periodOrder;
+      const generatedOrder = left.generated_at.getTime() - right.generated_at.getTime();
+      if (generatedOrder) return generatedOrder;
+      return left.id.localeCompare(right.id);
     });
   },
 };

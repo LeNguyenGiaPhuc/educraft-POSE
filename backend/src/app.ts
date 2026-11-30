@@ -19,6 +19,7 @@ import { teacherCalendarRouter } from './modules/teacher/calendar/calendar.route
 import { teacherActivityRouter } from './modules/teacher/activities/activity.routes.js';
 import { teacherNotebookCheckRouter } from './modules/teacher/notebook-checks/notebook-check.routes.js';
 import { teacherResultsRouter } from './modules/teacher/results/results.routes.js';
+import { teacherWrittenGradingRouter } from './modules/teacher/written-grading/written-grading.routes.js';
 import {
   DefaultNotebookAiAnalysisProvider,
   setNotebookAiProvider,
@@ -38,6 +39,42 @@ import { DefaultActivityAiDraftProvider, setAiDraftProvider } from './modules/te
 import { createGeminiActivityAiProvider } from './modules/teacher/activities/gemini-activity-ai.provider.js';
 import { studentRouter } from './modules/student/student.routes.js';
 import { configureStudentTutorAiProvider } from './modules/student/student-tutor-ai.provider.js';
+import {
+  setWrittenGradingProvider,
+  UnavailableWrittenGradingProvider,
+} from './modules/teacher/written-grading/written-grading.provider.js';
+import { createGeminiWrittenGradingProvider } from './modules/teacher/written-grading/gemini-written-grading.provider.js';
+import {
+  resetStudentSummaryProvider,
+  setStudentSummaryProvider,
+} from './modules/teacher/ai-summary/student-summary.provider.js';
+import { createGeminiStudentSummaryProvider } from './modules/teacher/ai-summary/gemini-student-summary.provider.js';
+
+function configureStudentSummaryProvider(): void {
+  if (env.AI_PROVIDER !== 'gemini') {
+    resetStudentSummaryProvider();
+    return;
+  }
+  setStudentSummaryProvider(createGeminiStudentSummaryProvider({
+    apiKey: env.GEMINI_API_KEY,
+    model: env.GEMINI_MODEL,
+    timeoutMs: env.AI_TIMEOUT_MS,
+    maxRetries: env.AI_MAX_RETRIES,
+  }));
+}
+
+function configureWrittenGradingProvider(): void {
+  if (env.AI_PROVIDER !== 'gemini') {
+    setWrittenGradingProvider(new UnavailableWrittenGradingProvider());
+    return;
+  }
+  setWrittenGradingProvider(createGeminiWrittenGradingProvider({
+    apiKey: env.GEMINI_API_KEY,
+    model: env.GEMINI_MODEL,
+    timeoutMs: env.AI_TIMEOUT_MS,
+    maxRetries: env.AI_MAX_RETRIES,
+  }));
+}
 
 function configureNotebookAiProvider(): void {
   if (env.AI_PROVIDER !== 'gemini') {
@@ -106,6 +143,8 @@ export function createApp(): Express {
   configureMaterialAiProvider();
   configureActivityAiProvider();
   configureStudentTutorAiProvider();
+  configureWrittenGradingProvider();
+  configureStudentSummaryProvider();
   const app = express();
 
   // 1. Security & request identification
@@ -160,6 +199,7 @@ export function createApp(): Express {
   app.use('/api/v1/teacher', teacherActivityRouter);
   app.use('/api/v1/teacher', teacherNotebookCheckRouter);
   app.use('/api/v1/teacher', teacherResultsRouter);
+  app.use('/api/v1/teacher', teacherWrittenGradingRouter);
   app.use('/api/v1/student', studentRouter);
 
   // 6. 404 & Centralized error handler

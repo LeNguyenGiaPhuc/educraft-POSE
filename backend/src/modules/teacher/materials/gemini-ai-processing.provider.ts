@@ -1,4 +1,9 @@
 import { AppError } from '../../../shared/errors/app-error.js';
+import {
+  isRetryableAiProviderError,
+  normalizeAiMaxRetries,
+  waitForAiRetry,
+} from '../../../shared/ai-provider-retry.js';
 import type {
   AiProcessingProvider,
   ProcessedMaterialResult,
@@ -12,6 +17,7 @@ type GeminiMaterialProviderOptions = {
   model: string;
   timeoutMs: number;
   maxRetries?: number;
+  retryBaseDelayMs?: number;
   fetchImpl?: typeof fetch;
 };
 
@@ -178,9 +184,14 @@ export function createGeminiAiProcessingProvider(
   options: GeminiMaterialProviderOptions
 ): AiProcessingProvider {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  const maxRetries = Math.min(3, Math.max(0, options.maxRetries ?? 0));
+  const maxRetries = normalizeAiMaxRetries(options.maxRetries);
 
-  async function generate(fileName: string, mimeType: string, buffer: Buffer): Promise<Record<string, unknown>> {
+  async function generate<T>(
+    fileName: string,
+    mimeType: string,
+    buffer: Buffer,
+    mapResponse: (response: Record<string, unknown>) => T
+  ): Promise<T> {
     if (!options.apiKey || typeof fetchImpl !== 'function') {
       throw new AppError('Gemini chưa được cấu hình.', 503, 'AI_PROVIDER_UNAVAILABLE');
     }
@@ -230,10 +241,13 @@ export function createGeminiAiProcessingProvider(
         if (!text) {
           throw new AppError('Gemini trả về phản hồi rỗng.', 502, 'AI_PROVIDER_INVALID_RESPONSE');
         }
-        return parseJson(text);
+        return mapResponse(parseJson(text));
       } catch (error) {
         if (error instanceof AppError) {
-          if (error.code === 'AI_PROVIDER_RETRYABLE' && attempt < maxRetries) continue;
+          if (isRetryableAiProviderError(error) && attempt < maxRetries) {
+            await waitForAiRetry(attempt, options.retryBaseDelayMs);
+            continue;
+          }
           if (error.code === 'AI_PROVIDER_RETRYABLE') {
             throw new AppError('Gemini không thể xử lý yêu cầu hiện tại.', 502, 'AI_PROVIDER_FAILED');
           }
@@ -241,11 +255,17 @@ export function createGeminiAiProcessingProvider(
         }
 
         if (error instanceof Error && error.name === 'AbortError') {
-          if (attempt < maxRetries) continue;
+          if (attempt < maxRetries) {
+            await waitForAiRetry(attempt, options.retryBaseDelayMs);
+            continue;
+          }
           throw new AppError('Gemini xử lý quá thời gian cho phép.', 502, 'AI_PROVIDER_TIMEOUT');
         }
 
-        if (attempt < maxRetries) continue;
+        if (attempt < maxRetries) {
+          await waitForAiRetry(attempt, options.retryBaseDelayMs);
+          continue;
+        }
         throw new AppError('Không thể kết nối tới Gemini.', 502, 'AI_PROVIDER_FAILED');
       } finally {
         clearTimeout(timeout);
@@ -265,10 +285,15 @@ export function createGeminiAiProcessingProvider(
       }
 
       try {
-        const response = await generate(params.fileName, params.mimeType, params.buffer);
+        const segments = await generate(
+          params.fileName,
+          params.mimeType,
+          params.buffer,
+          (response) => mapSegments(response.segments)
+        );
         return {
           status: 'PROCESSED',
-          segments: mapSegments(response.segments),
+          segments,
         };
       } catch (error) {
         return failedResult(error);

@@ -2,11 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { notebookCheckService } from '../../../../../../backend/src/modules/teacher/notebook-checks/notebook-check.service.js';
 import { notebookCheckRepository } from '../../../../../../backend/src/modules/teacher/notebook-checks/notebook-check.repository.js';
 import * as teacherSubjectPolicy from '../../../../../../backend/src/modules/teacher/access/teacher-subject.policy.js';
-import {
-  setNotebookAiProvider,
-  type NotebookAiAnalysisProvider,
-  DefaultNotebookAiAnalysisProvider,
-} from '../../../../../../backend/src/modules/teacher/notebook-checks/notebook-ai-analysis.provider.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../../../../backend/src/shared/errors/app-error.js';
 import type { StorageProvider } from '../../../../../../backend/src/modules/storage/storage-provider.js';
 import { setNotebookCriteriaSuggestionProvider, type NotebookCriteriaSuggestionProvider } from '../../../../../../backend/src/modules/teacher/notebook-checks/notebook-criteria-suggestion.provider.js';
@@ -22,7 +17,6 @@ describe('NotebookCheckService', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    setNotebookAiProvider(new DefaultNotebookAiAnalysisProvider());
     setNotebookCriteriaSuggestionProvider({
       suggestCriteria: vi.fn().mockResolvedValue({ status: 'UNAVAILABLE', criteria: [] }),
     });
@@ -432,187 +426,76 @@ describe('NotebookCheckService', () => {
   });
 
   describe('Provisional AI Analysis', () => {
-    it('analyzeSubmission returns UNAVAILABLE from default provider safely', async () => {
+    it('requeues only the latest failed analysis version', async () => {
       vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
         id: 'sub-1',
         status: 'LOCKED',
+        processing_status: 'FAILED',
+        analysis_version: 3,
         period: {
           activity: {
             activity: { classroom_subject_id: 'cs-1' },
-            criteria: [{ id: 'crit-1', content: 'Ghi đủ bài', order_index: 1 }],
+            referenceFiles: [],
+            criteria: [],
           },
         },
-        files: [{ storage_key: 'file1.jpg' }],
       } as any);
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
-      vi.spyOn(notebookCheckRepository, 'startSubmissionAnalysis').mockResolvedValue();
-      vi.spyOn(notebookCheckRepository, 'markSubmissionAnalysisFailed').mockResolvedValue();
+      const retry = vi
+        .spyOn(notebookCheckRepository, 'retryFailedSubmissionAnalysis')
+        .mockResolvedValue({ processing_status: 'PENDING', analysis_version: 3 } as any);
 
-      const res = await notebookCheckService.analyzeSubmission('tea-1', 'sub-1', mockStorage);
-      expect(res.status).toBe('UNAVAILABLE');
+      await expect(
+        notebookCheckService.retrySubmissionAnalysis('tea-1', 'sub-1')
+      ).resolves.toEqual({ processingStatus: 'PENDING', analysisVersion: 3 });
+      expect(retry).toHaveBeenCalledWith('sub-1', 3);
     });
 
-    it('analyzeSubmission stores draft when provider returns READY', async () => {
+    it.each(['PENDING', 'PROCESSING'] as const)(
+      'returns current %s state without creating a duplicate retry job',
+      async (processingStatus) => {
+        vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
+          id: 'sub-1',
+          status: 'LOCKED',
+          processing_status: processingStatus,
+          analysis_version: 3,
+          period: { activity: { activity: { classroom_subject_id: 'cs-1' } } },
+        } as any);
+        vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
+        const retry = vi.spyOn(notebookCheckRepository, 'retryFailedSubmissionAnalysis');
+
+        await expect(
+          notebookCheckService.retrySubmissionAnalysis('tea-1', 'sub-1')
+        ).resolves.toEqual({ processingStatus, analysisVersion: 3 });
+        expect(retry).not.toHaveBeenCalled();
+      }
+    );
+
+    it('lazily ensures a missing job when an authorized Teacher opens a pending legacy review', async () => {
       vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
         id: 'sub-1',
         status: 'LOCKED',
+        processing_status: 'PENDING',
+        analysis_version: 0,
+        files: [],
+        aiDraft: null,
+        assessment: null,
         period: {
           activity: {
             activity: { classroom_subject_id: 'cs-1' },
-            criteria: [{ id: 'crit-1', content: 'Ghi đủ bài', order_index: 1 }],
+            referenceFiles: [],
+            criteria: [],
           },
         },
-        files: [{ storage_key: 'file1.jpg' }],
       } as any);
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
-      vi.spyOn(notebookCheckRepository, 'startSubmissionAnalysis').mockResolvedValue();
-      vi.spyOn(notebookCheckRepository, 'saveAiDraftAtomically').mockResolvedValue({
-        submission_id: 'sub-1',
-        ocr_text: 'Bài 1: Khởi nghĩa Lam Sơn',
-      } as any);
-
-      const mockProvider: NotebookAiAnalysisProvider = {
-        async analyzeSubmission() {
-          return {
-            status: 'READY',
-            ocrText: 'Bài 1: Khởi nghĩa Lam Sơn',
-            suggestions: [
-              {
-                criterionId: 'crit-1',
-                status: 'RECORDED',
-                note: 'Đầy đủ nội dung',
-              },
-            ],
-          };
-        },
-      };
-      setNotebookAiProvider(mockProvider);
-
-      const res = await notebookCheckService.analyzeSubmission('tea-1', 'sub-1', mockStorage);
-      expect(res.status).toBe('READY');
-      expect(res.ocrText).toBe('Bài 1: Khởi nghĩa Lam Sơn');
-    });
-
-    it('analyzeSubmission passes reference and submission images to the provider', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
-        id: 'sub-1',
-        status: 'LOCKED',
-        period: {
-          activity: {
-            activity: { classroom_subject_id: 'cs-1' },
-            referenceFiles: [{ storage_key: 'reference.jpg', mime_type: 'image/jpeg' }],
-            criteria: [{ id: 'crit-1', content: 'Ghi đủ bài', order_index: 1 }],
-          },
-        },
-        files: [{ storage_key: 'submission.jpg', mime_type: 'image/jpeg' }],
-      } as any);
-      vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
-      vi.spyOn(notebookCheckRepository, 'startSubmissionAnalysis').mockResolvedValue();
-      vi.spyOn(notebookCheckRepository, 'saveAiDraftAtomically').mockResolvedValue({ submission_id: 'sub-1' } as any);
-
-      let received: any;
-      setNotebookAiProvider({
-        async analyzeSubmission(input) {
-          received = input;
-          return { status: 'READY', ocrText: 'Đọc được', suggestions: [] };
-        },
-      });
-
-      await notebookCheckService.analyzeSubmission('tea-1', 'sub-1', mockStorage);
-
-      expect(received.referenceFiles).toHaveLength(1);
-      expect(received.submissionFiles).toHaveLength(1);
-      expect(received.criteria).toHaveLength(1);
-      expect(mockStorage.open).toHaveBeenCalledWith('reference.jpg');
-      expect(mockStorage.open).toHaveBeenCalledWith('submission.jpg');
-    });
-
-    it('analyzeSubmission marks FAILED when the provider throws', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
-        id: 'sub-1',
-        status: 'LOCKED',
-        period: {
-          activity: {
-            activity: { classroom_subject_id: 'cs-1' },
-            criteria: [{ id: 'crit-1', content: 'Ghi đủ bài', order_index: 1 }],
-          },
-        },
-        files: [{ storage_key: 'file1.jpg', mime_type: 'image/jpeg' }],
-      } as any);
-      vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
-      vi.spyOn(notebookCheckRepository, 'startSubmissionAnalysis').mockResolvedValue();
-      const markFailed = vi
-        .spyOn(notebookCheckRepository, 'markSubmissionAnalysisFailed')
+      const ensure = vi
+        .spyOn(notebookCheckRepository, 'ensurePendingAnalysisJob')
         .mockResolvedValue();
-      setNotebookAiProvider({
-        async analyzeSubmission() {
-          throw new Error('provider unavailable');
-        },
-      });
 
-      const result = await notebookCheckService.analyzeSubmission('tea-1', 'sub-1', mockStorage);
+      await notebookCheckService.getSubmissionReview('tea-1', 'sub-1');
 
-      expect(result.status).toBe('FAILED');
-      expect(markFailed).toHaveBeenCalled();
-    });
-
-    it('analyzeSubmission does not let an older retry overwrite a newer result', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
-        id: 'sub-1',
-        status: 'LOCKED',
-        period: {
-          activity: {
-            activity: { classroom_subject_id: 'cs-1' },
-            criteria: [{ id: 'crit-1', content: 'Ghi đủ bài', order_index: 1 }],
-          },
-        },
-        files: [{ storage_key: 'file1.jpg', mime_type: 'image/jpeg' }],
-      } as any);
-      vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
-
-      const attemptIds: string[] = [];
-      vi.spyOn(notebookCheckRepository, 'startSubmissionAnalysis').mockImplementation(
-        async (_actorId, _submissionId, attemptId) => {
-          attemptIds.push(attemptId);
-        }
-      );
-      vi.spyOn(notebookCheckRepository, 'markSubmissionAnalysisFailed').mockResolvedValue();
-      vi.spyOn(notebookCheckRepository, 'saveAiDraftAtomically').mockImplementation(
-        async (_actorId, _submissionId, attemptId) => {
-          if (attemptId === attemptIds[1]) {
-            return { submission_id: 'sub-1' } as any;
-          }
-          return null;
-        }
-      );
-
-      let resolveFirst!: (value: any) => void;
-      let resolveSecond!: (value: any) => void;
-      const firstResult = new Promise((resolve) => {
-        resolveFirst = resolve;
-      });
-      const secondResult = new Promise((resolve) => {
-        resolveSecond = resolve;
-      });
-      let providerCall = 0;
-      setNotebookAiProvider({
-        async analyzeSubmission() {
-          providerCall += 1;
-          return (providerCall === 1 ? firstResult : secondResult) as Promise<any>;
-        },
-      });
-
-      const firstRequest = notebookCheckService.analyzeSubmission('tea-1', 'sub-1', mockStorage);
-      const secondRequest = notebookCheckService.analyzeSubmission('tea-1', 'sub-1', mockStorage);
-
-      resolveSecond({ status: 'READY', ocrText: 'Kết quả mới', suggestions: [] });
-      const secondResponse = await secondRequest;
-      resolveFirst({ status: 'READY', ocrText: 'Kết quả cũ', suggestions: [] });
-      const firstResponse = await firstRequest;
-
-      expect(secondResponse.status).toBe('READY');
-      expect(firstResponse.status).toBe('FAILED');
-      expect(attemptIds).toHaveLength(2);
+      expect(ensure).toHaveBeenCalledWith('sub-1', 0);
     });
 
     it('getSubmissionReview removes private storage keys from file metadata', async () => {

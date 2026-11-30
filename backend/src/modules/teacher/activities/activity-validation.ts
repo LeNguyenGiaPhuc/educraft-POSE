@@ -58,9 +58,6 @@ export function validateExerciseQuestionShape(
     if (!question.answerKey?.trim()) {
       throw new BadRequestError(`${label}: Tự luận cần đáp án tham khảo.`);
     }
-    if (!question.markingCriteria?.trim()) {
-      throw new BadRequestError(`${label}: Bài tự luận (WRITTEN) phải có tiêu chí hoặc hướng dẫn chấm bài (markingCriteria)`);
-    }
   });
 }
 
@@ -98,7 +95,11 @@ export function validateQuestionSources(
   });
 }
 
-export function requireQuestionCitations(questions: QuestionInput[]): void {
+export function requireQuestionCitations(
+  exerciseType: ExerciseType,
+  questions: QuestionInput[]
+): void {
+  if (exerciseType === 'WRITTEN') return;
   questions.forEach((question, index) => {
     if (question.citations.length === 0) {
       throw new BadRequestError(`Câu hỏi ${index + 1} phải có ít nhất một citation.`);

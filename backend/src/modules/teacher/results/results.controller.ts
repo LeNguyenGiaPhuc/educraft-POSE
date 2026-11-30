@@ -105,4 +105,22 @@ export const resultsController = {
       next(err);
     }
   },
+  async getStudentAiSummary(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError();
+      const { classroomSubjectId, studentId } = studentProgressParamSchema.parse(req.params);
+      sendSuccess(res, await resultsService.getStudentAiSummary(
+        req.user.id, classroomSubjectId, studentId
+      ));
+    } catch (err) { next(err); }
+  },
+  async retryStudentAiSummary(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError();
+      const { classroomSubjectId, studentId } = studentProgressParamSchema.parse(req.params);
+      sendSuccess(res, await resultsService.retryStudentAiSummary(
+        req.user.id, classroomSubjectId, studentId
+      ));
+    } catch (err) { next(err); }
+  },
 };

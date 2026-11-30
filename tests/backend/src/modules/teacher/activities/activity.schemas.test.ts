@@ -21,7 +21,7 @@ function baseActivity(exerciseType: 'QUIZ' | 'WRITTEN') {
     exerciseType,
     difficulty: 'BASIC' as const,
     lessonIds: [lessonId],
-    closesAt: null,
+    closesAt: '2027-01-01T00:00:00.000Z',
   };
 }
 
@@ -47,7 +47,7 @@ describe('publishExerciseActivitySchema', () => {
     expect(result.success).toBe(true);
   });
 
-  it('requires both reference answer and marking criteria for Written', () => {
+  it('requires a reference answer for Written', () => {
     const result = publishExerciseActivitySchema.safeParse({
       ...baseActivity('WRITTEN'),
       questions: [{ ...baseQuestion(), maxPoints: 5 }],
@@ -55,10 +55,18 @@ describe('publishExerciseActivitySchema', () => {
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues.map((issue) => issue.message)).toEqual(expect.arrayContaining([
+      expect(result.error.issues.map((issue) => issue.message)).toEqual([
         'Tự luận cần đáp án tham khảo.',
-        'Tự luận cần tiêu chí chấm.',
-      ]));
+      ]);
     }
+  });
+
+  it('allows Written without marking criteria so the Teacher can grade manually', () => {
+    const result = publishExerciseActivitySchema.safeParse({
+      ...baseActivity('WRITTEN'),
+      questions: [{ ...baseQuestion(), maxPoints: 5, answerKey: 'Bài tham khảo' }],
+    });
+
+    expect(result.success).toBe(true);
   });
 });

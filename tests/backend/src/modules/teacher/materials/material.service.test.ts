@@ -4,10 +4,7 @@ import { materialRepository } from '../../../../../../backend/src/modules/teache
 import { defaultStorageProvider } from '../../../../../../backend/src/modules/storage/storage-factory.js';
 import { defaultAiProcessingProvider } from '../../../../../../backend/src/modules/teacher/materials/ai-processing.provider.js';
 import * as teacherSubjectPolicy from '../../../../../../backend/src/modules/teacher/access/teacher-subject.policy.js';
-import {
-  ConflictError,
-  ForbiddenError,
-} from '../../../../../../backend/src/shared/errors/app-error.js';
+import { ForbiddenError } from '../../../../../../backend/src/shared/errors/app-error.js';
 
 describe('MaterialService', () => {
   beforeEach(() => {
@@ -105,7 +102,7 @@ describe('MaterialService', () => {
       expect(res.latestVersion.processingStatus).toBe('PENDING');
     });
 
-    it('processes the uploaded version and persists extracted segments', async () => {
+    it('returns pending immediately without calling the AI provider inline', async () => {
       vi.spyOn(materialRepository, 'findLessonWithClassroomSubject').mockResolvedValue({
         id: 'lesson-1',
         classroom_subject_id: 'cs-1',
@@ -129,22 +126,7 @@ describe('MaterialService', () => {
           },
         ],
       } as any);
-      const segments = [
-        {
-          positionType: 'PAGE' as const,
-          positionIndex: 1,
-          positionLabel: 'Trang 1',
-          ordinal: 1,
-          content: 'Nội dung bài học',
-        },
-      ];
-      vi.spyOn(defaultAiProcessingProvider, 'process').mockResolvedValue({
-        status: 'PROCESSED',
-        segments,
-      });
-      const updateProcessing = vi
-        .spyOn(materialRepository, 'updateVersionProcessing')
-        .mockResolvedValue({ processing_status: 'PROCESSED' } as any);
+      const processSpy = vi.spyOn(defaultAiProcessingProvider, 'process');
 
       const result = await materialService.uploadMaterial({
         lessonId: 'lesson-1',
@@ -157,19 +139,13 @@ describe('MaterialService', () => {
         },
       });
 
-      expect(defaultAiProcessingProvider.process).toHaveBeenCalledWith({
-        materialVersionId: 'ver-1',
-        fileName: 'bai_hoc.pdf',
-        mimeType: 'application/pdf',
-        buffer: Buffer.from('%PDF-1.4 test'),
-      });
-      expect(updateProcessing).toHaveBeenCalledWith('ver-1', 'PROCESSED', segments);
-      expect(result.latestVersion.processingStatus).toBe('PROCESSED');
+      expect(processSpy).not.toHaveBeenCalled();
+      expect(result.latestVersion.processingStatus).toBe('PENDING');
     });
   });
 
   describe('uploadNewVersion', () => {
-    it('marks the version as failed when the processing provider throws', async () => {
+    it('returns a new version as pending without calling the provider inline', async () => {
       vi.spyOn(materialRepository, 'findMaterialWithLessonContext').mockResolvedValue({
         id: 'mat-1',
         status: 'DRAFT',
@@ -187,12 +163,7 @@ describe('MaterialService', () => {
         processing_status: 'PENDING',
         uploaded_at: new Date('2026-11-02'),
       } as any);
-      vi.spyOn(defaultAiProcessingProvider, 'process').mockRejectedValue(
-        new Error('Processing service unavailable')
-      );
-      const updateProcessing = vi
-        .spyOn(materialRepository, 'updateVersionProcessing')
-        .mockResolvedValue({ processing_status: 'FAILED' } as any);
+      const processSpy = vi.spyOn(defaultAiProcessingProvider, 'process');
 
       const result = await materialService.uploadNewVersion({
         materialId: 'mat-1',
@@ -205,8 +176,8 @@ describe('MaterialService', () => {
         },
       });
 
-      expect(updateProcessing).toHaveBeenCalledWith('ver-2', 'FAILED');
-      expect(result.processingStatus).toBe('FAILED');
+      expect(processSpy).not.toHaveBeenCalled();
+      expect(result.processingStatus).toBe('PENDING');
     });
   });
 
@@ -316,7 +287,7 @@ describe('MaterialService', () => {
       );
     });
 
-    it('rejects a retry when another worker already owns the processing claim', async () => {
+    it('requeues the latest failed version without running AI inside the HTTP request', async () => {
       vi.spyOn(materialRepository, 'findMaterialWithLessonContext').mockResolvedValue({
         id: 'mat-1',
         file_name: 'lesson.pdf',
@@ -331,158 +302,35 @@ describe('MaterialService', () => {
         }],
       } as any);
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(mockPolicyCtx);
-      vi.spyOn(materialRepository, 'claimProcessingAttempt').mockResolvedValue(null);
+      const requeue = vi
+        .spyOn(materialRepository, 'retryFailedVersionProcessing')
+        .mockResolvedValue({ requeued: true });
       const openSpy = vi.spyOn(defaultStorageProvider, 'open').mockResolvedValue(Buffer.from('file'));
-
-      await expect(materialService.retryProcessing('mat-1', 'teacher-1')).rejects.toThrow(
-        'đang được xử lý'
-      );
-      expect(openSpy).not.toHaveBeenCalled();
-    });
-
-    it('releases the claim when the source file cannot be opened', async () => {
-      vi.spyOn(materialRepository, 'findMaterialWithLessonContext').mockResolvedValue({
-        id: 'mat-1',
-        file_name: 'lesson.pdf',
-        status: 'DRAFT',
-        lesson: { classroom_subject_id: 'cs-1' },
-        versions: [{
-          id: 'ver-1',
-          version_no: 1,
-          storage_key: 'lesson.pdf',
-          mime_type: 'application/pdf',
-          processing_status: 'FAILED',
-        }],
-      } as any);
-      vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(mockPolicyCtx);
-      vi.spyOn(materialRepository, 'claimProcessingAttempt').mockResolvedValue('attempt-1');
-      vi.spyOn(defaultStorageProvider, 'open').mockRejectedValue(new Error('missing file'));
-      const updateProcessing = vi
-        .spyOn(materialRepository, 'updateClaimedVersionProcessing')
-        .mockResolvedValue({ applied: true });
-
-      await expect(materialService.retryProcessing('mat-1', 'teacher-1')).rejects.toThrow();
-      expect(updateProcessing).toHaveBeenCalledWith('ver-1', 'attempt-1', 'FAILED');
-    });
-
-    it('runs only the request that wins the processing claim', async () => {
-      vi.spyOn(materialRepository, 'findMaterialWithLessonContext').mockResolvedValue({
-        id: 'mat-1',
-        file_name: 'lesson.pdf',
-        status: 'DRAFT',
-        lesson: { classroom_subject_id: 'cs-1' },
-        versions: [{
-          id: 'ver-1',
-          version_no: 1,
-          storage_key: 'lesson.pdf',
-          mime_type: 'application/pdf',
-          processing_status: 'FAILED',
-        }],
-      } as any);
-      vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(mockPolicyCtx);
-      vi.spyOn(materialRepository, 'claimProcessingAttempt')
-        .mockResolvedValueOnce('attempt-1')
-        .mockResolvedValueOnce(null);
-      vi.spyOn(defaultStorageProvider, 'open').mockResolvedValue(Buffer.from('file'));
-      const processSpy = vi.spyOn(defaultAiProcessingProvider, 'process').mockResolvedValue({
-        status: 'PROCESSED',
-        segments: [],
-      });
-      const updateProcessing = vi
-        .spyOn(materialRepository, 'updateClaimedVersionProcessing')
-        .mockResolvedValue({ applied: true });
-
-      const results = await Promise.allSettled([
-        materialService.retryProcessing('mat-1', 'teacher-1'),
-        materialService.retryProcessing('mat-1', 'teacher-1'),
-      ]);
-
-      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-      expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
-      expect(processSpy).toHaveBeenCalledTimes(1);
-      expect(updateProcessing).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not report success when its claim was replaced before completion', async () => {
-      vi.spyOn(materialRepository, 'findMaterialWithLessonContext').mockResolvedValue({
-        id: 'mat-1',
-        file_name: 'lesson.pdf',
-        status: 'DRAFT',
-        lesson: { classroom_subject_id: 'cs-1' },
-        versions: [{
-          id: 'ver-1',
-          version_no: 1,
-          storage_key: 'lesson.pdf',
-          mime_type: 'application/pdf',
-          processing_status: 'FAILED',
-        }],
-      } as any);
-      vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(mockPolicyCtx);
-      vi.spyOn(materialRepository, 'claimProcessingAttempt').mockResolvedValue('attempt-1');
-      vi.spyOn(defaultStorageProvider, 'open').mockResolvedValue(Buffer.from('file'));
-      vi.spyOn(defaultAiProcessingProvider, 'process').mockResolvedValue({
-        status: 'PROCESSED',
-        segments: [],
-      });
-      vi.spyOn(materialRepository, 'updateClaimedVersionProcessing').mockRejectedValue(
-        new ConflictError('Quyền xử lý học liệu đã hết hiệu lực')
-      );
-
-      await expect(materialService.retryProcessing('mat-1', 'teacher-1')).rejects.toThrow(
-        ConflictError
-      );
-    });
-
-    it('reprocesses the latest failed version from private storage', async () => {
-      vi.spyOn(materialRepository, 'findMaterialWithLessonContext').mockResolvedValue({
-        id: 'mat-1',
-        file_name: 'lesson.pdf',
-        status: 'DRAFT',
-        lesson: { classroom_subject_id: 'cs-1' },
-        versions: [{
-          id: 'ver-1',
-          version_no: 1,
-          storage_key: 'lesson.pdf',
-          mime_type: 'application/pdf',
-          processing_status: 'FAILED',
-        }],
-      } as any);
-      vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(mockPolicyCtx);
-      vi.spyOn(materialRepository, 'claimProcessingAttempt').mockResolvedValue('attempt-1');
-      const fileBuffer = Buffer.from('%PDF-1.4 stored');
-      vi.spyOn(defaultStorageProvider, 'open').mockResolvedValue(fileBuffer);
-      vi.spyOn(defaultAiProcessingProvider, 'process').mockResolvedValue({
-        status: 'PROCESSED',
-        segments: [{
-          positionType: 'PAGE',
-          positionIndex: 1,
-          positionLabel: 'Page 1',
-          ordinal: 1,
-          content: 'Content',
-        }],
-      });
-      const updateProcessing = vi
-        .spyOn(materialRepository, 'updateClaimedVersionProcessing')
-        .mockResolvedValue({ applied: true });
+      const processSpy = vi.spyOn(defaultAiProcessingProvider, 'process');
 
       await expect(materialService.retryProcessing('mat-1', 'teacher-1')).resolves.toEqual({
         materialId: 'mat-1',
         versionId: 'ver-1',
         versionNo: 1,
-        processingStatus: 'PROCESSED',
+        processingStatus: 'PENDING',
       });
 
-      expect(defaultAiProcessingProvider.process).toHaveBeenCalledWith({
-        materialVersionId: 'ver-1',
-        fileName: 'lesson.pdf',
-        mimeType: 'application/pdf',
-        buffer: fileBuffer,
-      });
-      expect(updateProcessing).toHaveBeenCalledWith(
-        'ver-1',
-        'attempt-1',
-        'PROCESSED',
-        expect.any(Array)
+      expect(requeue).toHaveBeenCalledWith('ver-1');
+      expect(openSpy).not.toHaveBeenCalled();
+      expect(processSpy).not.toHaveBeenCalled();
+    });
+
+    it('rejects retry while the version is merely pending', async () => {
+      vi.spyOn(materialRepository, 'findMaterialWithLessonContext').mockResolvedValue({
+        id: 'mat-1',
+        status: 'DRAFT',
+        lesson: { classroom_subject_id: 'cs-1' },
+        versions: [{ id: 'ver-1', version_no: 1, processing_status: 'PENDING' }],
+      } as any);
+      vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(mockPolicyCtx);
+
+      await expect(materialService.retryProcessing('mat-1', 'teacher-1')).rejects.toThrow(
+        'Chỉ có thể xử lý lại học liệu bị lỗi'
       );
     });
 

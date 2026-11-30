@@ -53,6 +53,12 @@ describe('activity validation', () => {
         baseQuestion({ options: undefined, answerKey: undefined, markingCriteria: 'Use the rubric.' }),
       ])).toThrow(BadRequestError);
     });
+
+    it('allows a written question without marking criteria for manual Teacher grading', () => {
+      expect(() => validateExerciseQuestionShape('WRITTEN', [
+        baseQuestion({ options: undefined, answerKey: 'Bài tham khảo', markingCriteria: undefined }),
+      ])).not.toThrow();
+    });
   });
 
   describe('validateQuestionSources', () => {
@@ -81,7 +87,10 @@ describe('activity validation', () => {
     });
   });
 
-  it('requires citations when an activity is being published', () => {
-    expect(() => requireQuestionCitations([baseQuestion({ citations: [] })])).toThrow(BadRequestError);
+  it('requires citations for published quizzes but allows manual-only written questions', () => {
+    expect(() => requireQuestionCitations('QUIZ', [baseQuestion({ citations: [] })])).toThrow(BadRequestError);
+    expect(() => requireQuestionCitations('WRITTEN', [
+      baseQuestion({ options: undefined, answerKey: 'Bài tham khảo', citations: [] }),
+    ])).not.toThrow();
   });
 });

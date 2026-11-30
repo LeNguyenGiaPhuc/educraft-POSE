@@ -177,6 +177,10 @@ export const calendarRepository = {
       // 2. Authoritative check
       await requireAssignedSubjectForMutation(tx, actorId, existing.classroom_subject_id);
 
+      if (existing.source_key) {
+        throw new ConflictError('Sự kiện hạn nộp do hệ thống quản lý và không thể chỉnh sửa thủ công');
+      }
+
       // 3. Determine target lessonId & activityId
       const targetLessonId = input.lessonId !== undefined ? input.lessonId : existing.lesson_id;
       const targetActivityId = input.activityId !== undefined ? input.activityId : existing.activity_id;
@@ -261,6 +265,10 @@ export const calendarRepository = {
         existing.classroom_subject_id
       );
 
+      if (existing.source_key) {
+        throw new ConflictError('Sự kiện hạn nộp do hệ thống quản lý và không thể công bố thủ công');
+      }
+
       // 3. Mark published
       const now = new Date();
       const updated = await tx.scheduleEvent.update({
@@ -341,6 +349,10 @@ export const calendarRepository = {
 
       // 2. Authoritative check
       await requireAssignedSubjectForMutation(tx, actorId, existing.classroom_subject_id);
+
+      if (existing.source_key) {
+        throw new ConflictError('Sự kiện hạn nộp do hệ thống quản lý và không thể xóa thủ công');
+      }
 
       // 3. Delete notifications owned by this event (does NOT touch lesson or activity)
       await tx.notification.deleteMany({

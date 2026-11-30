@@ -4,7 +4,10 @@ import { AppError, BadRequestError, ConflictError, ForbiddenError, NotFoundError
 import { defaultStorageProvider } from '../storage/storage-factory.js';
 import { generateStorageKey, validateMaterialFile } from '../storage/file-validation.js';
 import { aiDraftProvider } from '../teacher/activities/activity-ai-draft.provider.js';
+import { enqueueJob } from '../automation/automation-job.repository.js';
+import { recordLessonScoreAndRefreshProgress } from '../progress/lesson-progress.repository.js';
 import { studentTutorAiProvider } from './student-tutor-ai.provider.js';
+import { selfPracticeWrittenGradingRepository } from './self-practice-written-grading.repository.js';
 
 const publishedMaterialsInclude = {
   where: { status: 'PUBLISHED' as const },
@@ -347,8 +350,26 @@ export const studentService = {
       const total = isQuiz ? answers.reduce((sum, answer) => sum + (answer.earned ?? 0), 0) : null;
       const updated = await tx.selfPracticeSession.update({
         where: { id: sessionId },
-        data: { submitted_at: now, completed_at: isQuiz ? now : null, status: isQuiz ? 'GRADED' : 'PENDING', total_score: total },
+        data: {
+          submitted_at: now,
+          completed_at: isQuiz ? now : null,
+          status: isQuiz ? 'GRADED' : 'PENDING',
+          total_score: total,
+          grading_requested_at: isQuiz ? null : now,
+          grading_started_at: null,
+          grading_completed_at: isQuiz ? now : null,
+          last_grading_error_code: null,
+        },
       });
+      if (!isQuiz) {
+        await enqueueJob(tx, {
+          type: 'SELF_PRACTICE_WRITTEN_GRADING',
+          dedupeKey: `self-practice-written-grading:${sessionId}`,
+          payload: { schemaVersion: 1, sessionId },
+          priority: 25,
+          maxAttempts: 3,
+        });
+      }
       if (isQuiz) {
         const perLesson = new Map<string, { earned: number; maximum: number }>();
         for (const { question, earned } of answers) {
@@ -358,24 +379,16 @@ export const studentService = {
           perLesson.set(question.lesson_id, score);
         }
         for (const [lessonId, score] of perLesson) {
-          await tx.lessonScoreResult.create({ data: {
-            student_id: studentId, classroom_subject_id: session.classroom_subject_id, lesson_id: lessonId,
-            stream: 'SELF_PRACTICE', self_practice_session_id: sessionId, earned_points: score.earned,
-            max_points: score.maximum, occurred_at: now, graded_at: now,
-          } });
-          const history = await tx.lessonScoreResult.findMany({ where: { student_id: studentId, lesson_id: lessonId, stream: 'SELF_PRACTICE' }, orderBy: [{ occurred_at: 'asc' }, { id: 'asc' }] });
-          let hasDifficulty = false;
-          for (const result of history) {
-            const percent = Number(result.earned_points) / Number(result.max_points) * 100;
-            if (percent < 50) hasDifficulty = true;
-            else if (percent >= 70) hasDifficulty = false;
-          }
-          const lastResult = history.at(-1);
-          if (!lastResult) throw new AppError('Không thể cập nhật tiến độ tự ôn', 500, 'PROGRESS_UPDATE_FAILED');
-          await tx.studentLessonProgress.upsert({
-            where: { student_id_lesson_id_stream: { student_id: studentId, lesson_id: lessonId, stream: 'SELF_PRACTICE' } },
-            create: { student_id: studentId, lesson_id: lessonId, stream: 'SELF_PRACTICE', has_difficulty: hasDifficulty, last_result_id: lastResult.id },
-            update: { has_difficulty: hasDifficulty, last_result_id: lastResult.id },
+          await recordLessonScoreAndRefreshProgress(tx, {
+            studentId,
+            classroomSubjectId: session.classroom_subject_id,
+            lessonId,
+            stream: 'SELF_PRACTICE',
+            earnedPoints: score.earned,
+            maxPoints: score.maximum,
+            occurredAt: now,
+            gradedAt: now,
+            source: { selfPracticeSessionId: sessionId },
           });
         }
       }
@@ -387,6 +400,60 @@ export const studentService = {
       }
       throw error;
     }
+  },
+
+  async getPracticeSession(studentId: string, sessionId: string) {
+    const session = await prisma.selfPracticeSession.findFirst({
+      where: { id: sessionId, student_id: studentId },
+      include: {
+        questions: {
+          orderBy: { sort_order: 'asc' },
+          select: {
+            id: true, prompt: true, options: true, max_points: true, lesson_id: true,
+            lesson: { select: { id: true, title: true } },
+          },
+        },
+        answers: {
+          orderBy: { answered_at: 'asc' },
+          select: {
+            id: true, question_id: true, answer: true, earned_points: true,
+            explanation: true, grading_status: true,
+            citations: { select: { segment_id: true, excerpt: true, segment: { select: { position_label: true } } } },
+          },
+        },
+      },
+    });
+    if (!session) throw new NotFoundError('Không tìm thấy phiên tự ôn');
+    const answersByQuestion = new Map(session.answers.map((answer) => [answer.question_id, answer]));
+    return {
+      id: session.id,
+      status: session.status,
+      exerciseType: session.exercise_type,
+      difficulty: session.difficulty,
+      questionCount: session.question_count,
+      submittedAt: session.submitted_at,
+      completedAt: session.completed_at,
+      totalScore: session.total_score === null ? null : Number(session.total_score),
+      questions: session.questions.map((question) => {
+        const answer = answersByQuestion.get(question.id);
+        return {
+          id: question.id,
+          prompt: question.prompt,
+          options: question.options,
+          lesson: question.lesson,
+          maxPoints: Number(question.max_points),
+          answer: answer?.answer ?? null,
+          earnedPoints: answer?.earned_points === null || answer?.earned_points === undefined ? null : Number(answer.earned_points),
+          feedback: answer?.explanation ?? null,
+          gradingStatus: answer?.grading_status ?? 'PENDING',
+          citations: answer?.citations.map((citation) => ({ segmentId: citation.segment_id, excerpt: citation.excerpt, position: citation.segment.position_label })) ?? [],
+        };
+      }),
+    };
+  },
+
+  async retryPracticeSessionGrading(studentId: string, sessionId: string) {
+    return selfPracticeWrittenGradingRepository.retryFailed(studentId, sessionId, new Date());
   },
 
   async listActivities(studentId: string) {
@@ -511,8 +578,12 @@ export const studentService = {
             student_id: studentId,
             activity_id: activityId,
             grading_status: isQuiz ? 'GRADED' : 'PENDING',
+            grading_version: isQuiz ? 0 : 1,
             total_score: isQuiz ? gradedAnswers.reduce((total, answer) => total + (answer.earned ?? 0), 0) : null,
             graded_at: isQuiz ? now : null,
+            ...(!isQuiz ? {
+              aiDraft: { create: { grading_version: 1, requested_at: now } },
+            } : {}),
             answers: {
               create: gradedAnswers.map(({ question, answer, earned }) => ({
                 question_id: question.id,
@@ -529,6 +600,20 @@ export const studentService = {
           include: { answers: true },
         });
 
+        if (!isQuiz) {
+          await enqueueJob(tx, {
+            type: 'WRITTEN_GRADING',
+            dedupeKey: `written-grading:${submission.id}:1`,
+            payload: {
+              schemaVersion: 1,
+              submissionId: submission.id,
+              gradingVersion: 1,
+            },
+            priority: 25,
+            maxAttempts: 3,
+          });
+        }
+
         if (isQuiz) {
           const perLesson = new Map<string, { earned: number; maximum: number }>();
           for (const { question, earned } of gradedAnswers) {
@@ -538,35 +623,16 @@ export const studentService = {
             perLesson.set(question.lesson_id, scores);
           }
           for (const [lessonId, score] of perLesson) {
-            await tx.lessonScoreResult.create({
-              data: {
-                student_id: studentId,
-                classroom_subject_id: activity.classroom_subject_id,
-                lesson_id: lessonId,
-                stream: 'ASSIGNED',
-                exercise_submission_id: submission.id,
-                earned_points: score.earned,
-                max_points: score.maximum,
-                occurred_at: submission.submitted_at,
-                graded_at: now,
-              },
-            });
-            const history = await tx.lessonScoreResult.findMany({
-              where: { student_id: studentId, lesson_id: lessonId, stream: 'ASSIGNED' },
-              orderBy: [{ occurred_at: 'asc' }, { id: 'asc' }],
-            });
-            let hasDifficulty = false;
-            for (const result of history) {
-              const percent = Number(result.earned_points) / Number(result.max_points) * 100;
-              if (percent < 50) hasDifficulty = true;
-              else if (percent >= 70) hasDifficulty = false;
-            }
-            const lastResult = history.at(-1);
-            if (!lastResult) throw new AppError('Không thể cập nhật tiến độ bài được giao', 500, 'PROGRESS_UPDATE_FAILED');
-            await tx.studentLessonProgress.upsert({
-              where: { student_id_lesson_id_stream: { student_id: studentId, lesson_id: lessonId, stream: 'ASSIGNED' } },
-              create: { student_id: studentId, lesson_id: lessonId, stream: 'ASSIGNED', has_difficulty: hasDifficulty, last_result_id: lastResult.id },
-              update: { has_difficulty: hasDifficulty, last_result_id: lastResult.id },
+            await recordLessonScoreAndRefreshProgress(tx, {
+              studentId,
+              classroomSubjectId: activity.classroom_subject_id,
+              lessonId,
+              stream: 'ASSIGNED',
+              earnedPoints: score.earned,
+              maxPoints: score.maximum,
+              occurredAt: submission.submitted_at,
+              gradedAt: now,
+              source: { exerciseSubmissionId: submission.id },
             });
           }
         }
@@ -664,7 +730,11 @@ export const studentService = {
             data: {
               updated_at: new Date(),
               processing_status: 'PENDING',
+              analysis_version: { increment: 1 },
               analysis_attempt_id: null,
+              analysis_requested_at: new Date(),
+              analysis_started_at: null,
+              analysis_completed_at: null,
               files: { create: files.map((file, index) => ({ storage_key: keys[index], mime_type: file.mimetype, byte_size: file.size, sort_order: offset + index + 1 })) },
             },
             include: { files: { orderBy: { sort_order: 'asc' } } },
@@ -676,11 +746,24 @@ export const studentService = {
             data: {
               student_id: studentId,
               period_id: period.id,
+              analysis_version: 1,
+              analysis_requested_at: new Date(),
               files: { create: files.map((file, index) => ({ storage_key: keys[index], mime_type: file.mimetype, byte_size: file.size, sort_order: index + 1 })) },
             },
             include: { files: { orderBy: { sort_order: 'asc' } } },
           });
         }
+        await enqueueJob(tx, {
+          type: 'NOTEBOOK_ANALYSIS',
+          dedupeKey: `notebook-analysis:${submission.id}:${submission.analysis_version}`,
+          payload: {
+            schemaVersion: 1,
+            submissionId: submission.id,
+            analysisVersion: submission.analysis_version,
+          },
+          priority: 25,
+          maxAttempts: 3,
+        });
         return { id: submission.id, status: submission.status, submittedAt: submission.submitted_at, updatedAt: submission.updated_at, files: submission.files.map((file) => ({ id: file.id, mimeType: file.mime_type, order: file.sort_order })) };
       });
     } catch (error) {
@@ -855,6 +938,44 @@ export const studentService = {
       },
     });
     return { events, notifications };
+  },
+
+  async listNotifications(studentId: string) {
+    const [items, unreadCount] = await Promise.all([
+      prisma.notification.findMany({
+        where: { recipient_id: studentId },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 20,
+        select: {
+          id: true, title: true, body: true, created_at: true, read_at: true,
+          scheduleEvent: { select: { id: true, lesson_id: true, activity_id: true, classroom_subject_id: true } },
+          activity: { select: { id: true, classroom_subject_id: true } },
+        },
+      }),
+      prisma.notification.count({ where: { recipient_id: studentId, read_at: null } }),
+    ]);
+    return {
+      items: items.map((item) => {
+        const event = item.scheduleEvent;
+        const activity = item.activity;
+        const relatedPath = event?.lesson_id
+          ? `/student/lessons/${event.lesson_id}`
+          : event?.activity_id
+            ? `/student/activities?subject=${event.classroom_subject_id}`
+            : activity
+              ? `/student/activities?subject=${activity.classroom_subject_id}`
+              : event
+                ? `/student/calendar?event=${event.id}`
+                : null;
+        return {
+          id: item.id, title: item.title, body: item.body,
+          createdAt: item.created_at.toISOString(),
+          readAt: item.read_at?.toISOString() ?? null,
+          relatedPath,
+        };
+      }),
+      unreadCount,
+    };
   },
 
   async listConversations(studentId: string) {

@@ -101,6 +101,13 @@ enum CriterionStatus {
   @@map("criterion_status")
 }
 
+enum AIAnswerSuggestionStatus {
+  READY
+  MANUAL_REQUIRED
+
+  @@map("ai_answer_suggestion_status")
+}
+
 enum SourcePositionType {
   PAGE
   SLIDE
@@ -133,6 +140,39 @@ enum ChatTurnStatus {
   @@map("chat_turn_status")
 }
 
+enum StudentAISummaryStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+
+  @@map("student_ai_summary_status")
+}
+
+enum AutomationJobType {
+  MATERIAL_PROCESSING
+  NOTEBOOK_ANALYSIS
+  WRITTEN_GRADING
+  ACTIVITY_AUTO_CLOSE
+  NOTEBOOK_PERIOD_AUTO_CLOSE
+  DEADLINE_REMINDER
+  STUDENT_AI_SUMMARY
+  SELF_PRACTICE_WRITTEN_GRADING
+  DEPLOYMENT_RECONCILIATION
+
+  @@map("automation_job_type")
+}
+
+enum AutomationJobStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+
+  @@map("automation_job_status")
+}
+
 model User {
   id                   String                  @id @default(uuid()) @db.Uuid
   username             String                  @unique @db.VarChar(100)
@@ -159,6 +199,7 @@ model User {
   notifications        Notification[]
   conversations        AIConversation[]
   promptTopics         SubjectPromptTopic[]
+  aiSubjectSummaries   StudentSubjectAISummary[]
   scoreResults         LessonScoreResult[]
   lessonProgress       StudentLessonProgress[]
   sessions             AuthSession[]
@@ -230,6 +271,7 @@ model ClassroomSubject {
   scheduleEvents   ScheduleEvent[]
   promptTopics     SubjectPromptTopic[]
   aiMessages       AIMessage[]
+  aiStudentSummaries StudentSubjectAISummary[]
   scoreResults     LessonScoreResult[]
 
   @@unique([classroom_id, subject_id])
@@ -261,38 +303,38 @@ model Lesson {
 }
 
 model LearningMaterial {
-  id               String            @id @default(uuid()) @db.Uuid
-  lesson_id        String            @db.Uuid
-  file_name        String
-  status           PublicationStatus @default(DRAFT)
-  created_by_id    String            @db.Uuid
-  active_version_id String?          @unique @db.Uuid
-  created_at       DateTime          @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime          @updatedAt @db.Timestamptz(6)
-  lesson           Lesson            @relation(fields: [lesson_id], references: [id], onDelete: Restrict)
-  createdBy        User              @relation(fields: [created_by_id], references: [id], onDelete: Restrict)
-  versions         MaterialVersion[] @relation("MaterialVersions")
-  activeVersion    MaterialVersion?  @relation("ActiveMaterialVersion", fields: [active_version_id], references: [id], onDelete: Restrict)
+  id                String            @id @default(uuid()) @db.Uuid
+  lesson_id         String            @db.Uuid
+  file_name         String
+  status            PublicationStatus @default(DRAFT)
+  created_by_id     String            @db.Uuid
+  active_version_id String?           @unique @db.Uuid
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime          @updatedAt @db.Timestamptz(6)
+  lesson            Lesson            @relation(fields: [lesson_id], references: [id], onDelete: Restrict)
+  createdBy         User              @relation(fields: [created_by_id], references: [id], onDelete: Restrict)
+  versions          MaterialVersion[] @relation("MaterialVersions")
+  activeVersion     MaterialVersion?  @relation("ActiveMaterialVersion", fields: [active_version_id], references: [id], onDelete: Restrict)
 
   @@index([lesson_id, status])
   @@map("learning_materials")
 }
 
 model MaterialVersion {
-  id                String            @id @default(uuid()) @db.Uuid
-  material_id       String            @db.Uuid
-  version_no        Int
-  storage_key       String            @unique
-  mime_type         String            @db.VarChar(100)
-  byte_size         BigInt
-  processing_status ProcessingStatus  @default(PENDING)
-  processing_attempt_id String?        @db.Uuid
-  processing_started_at DateTime?      @db.Timestamptz(6)
-  uploaded_at       DateTime          @default(now()) @db.Timestamptz(6)
-  published_at      DateTime?         @db.Timestamptz(6)
-  material          LearningMaterial  @relation("MaterialVersions", fields: [material_id], references: [id], onDelete: Restrict)
-  activeMaterial    LearningMaterial? @relation("ActiveMaterialVersion")
-  segments          MaterialSegment[]
+  id                    String            @id @default(uuid()) @db.Uuid
+  material_id           String            @db.Uuid
+  version_no            Int
+  storage_key           String            @unique
+  mime_type             String            @db.VarChar(100)
+  byte_size             BigInt
+  processing_status     ProcessingStatus  @default(PENDING)
+  processing_attempt_id String?           @db.Uuid
+  processing_started_at DateTime?         @db.Timestamptz(6)
+  uploaded_at           DateTime          @default(now()) @db.Timestamptz(6)
+  published_at          DateTime?         @db.Timestamptz(6)
+  material              LearningMaterial  @relation("MaterialVersions", fields: [material_id], references: [id], onDelete: Restrict)
+  activeMaterial        LearningMaterial? @relation("ActiveMaterialVersion")
+  segments              MaterialSegment[]
 
   @@unique([material_id, version_no])
   @@index([processing_status, processing_started_at])
@@ -300,18 +342,19 @@ model MaterialVersion {
 }
 
 model MaterialSegment {
-  id                  String              @id @default(uuid()) @db.Uuid
-  material_version_id String              @db.Uuid
+  id                  String                     @id @default(uuid()) @db.Uuid
+  material_version_id String                     @db.Uuid
   position_type       SourcePositionType
   position_index      Int
   position_label      String
   ordinal             Int
   content             String
-  processing_status   ProcessingStatus    @default(PROCESSED)
-  materialVersion     MaterialVersion     @relation(fields: [material_version_id], references: [id], onDelete: Restrict)
+  processing_status   ProcessingStatus           @default(PROCESSED)
+  materialVersion     MaterialVersion            @relation(fields: [material_version_id], references: [id], onDelete: Restrict)
   questionCitations   QuestionCitation[]
   answerCitations     AnswerCitation[]
   messageCitations    AIMessageCitation[]
+  exerciseAICitations ExerciseAIAnswerCitation[]
 
   @@unique([material_version_id, ordinal])
   @@map("material_segments")
@@ -327,6 +370,7 @@ model Activity {
   status               ActivityStatus         @default(DRAFT)
   published_at         DateTime?              @db.Timestamptz(6)
   closes_at            DateTime?              @db.Timestamptz(6)
+  deadline_version     Int                    @default(0)
   created_at           DateTime               @default(now()) @db.Timestamptz(6)
   updated_at           DateTime               @updatedAt @db.Timestamptz(6)
   classroomSubject     ClassroomSubject       @relation(fields: [classroom_subject_id], references: [id], onDelete: Restrict)
@@ -434,17 +478,20 @@ model QuestionCitation {
 }
 
 model ExerciseSubmission {
-  id             String              @id @default(uuid()) @db.Uuid
-  student_id     String              @db.Uuid
-  activity_id    String              @db.Uuid
-  submitted_at   DateTime            @default(now()) @db.Timestamptz(6)
-  grading_status GradingStatus       @default(PENDING)
-  total_score    Decimal?            @db.Decimal(8, 2)
-  graded_at      DateTime?           @db.Timestamptz(6)
-  student        User                @relation(fields: [student_id], references: [id], onDelete: Restrict)
-  activity       ExerciseActivity    @relation(fields: [activity_id], references: [activity_id], onDelete: Restrict)
-  answers        StudentAnswer[]
-  scoreResults   LessonScoreResult[]
+  id              String              @id @default(uuid()) @db.Uuid
+  student_id      String              @db.Uuid
+  activity_id     String              @db.Uuid
+  submitted_at    DateTime            @default(now()) @db.Timestamptz(6)
+  grading_status  GradingStatus       @default(PENDING)
+  total_score     Decimal?            @db.Decimal(8, 2)
+  graded_at       DateTime?           @db.Timestamptz(6)
+  teacher_comment String?
+  grading_version Int                 @default(0)
+  student         User                @relation(fields: [student_id], references: [id], onDelete: Restrict)
+  activity        ExerciseActivity    @relation(fields: [activity_id], references: [activity_id], onDelete: Restrict)
+  answers         StudentAnswer[]
+  scoreResults    LessonScoreResult[]
+  aiDraft         ExerciseAIDraft?
 
   @@unique([student_id, activity_id])
   @@map("exercise_submissions")
@@ -461,6 +508,11 @@ model SelfPracticeSession {
   started_at           DateTime             @default(now()) @db.Timestamptz(6)
   submitted_at         DateTime?            @db.Timestamptz(6)
   completed_at         DateTime?            @db.Timestamptz(6)
+  grading_attempt_id   String?              @db.Uuid
+  grading_requested_at DateTime?            @db.Timestamptz(6)
+  grading_started_at   DateTime?            @db.Timestamptz(6)
+  grading_completed_at DateTime?            @db.Timestamptz(6)
+  last_grading_error_code String?           @db.VarChar(120)
   total_score          Decimal?             @db.Decimal(8, 2)
   student              User                 @relation(fields: [student_id], references: [id], onDelete: Restrict)
   classroomSubject     ClassroomSubject     @relation(fields: [classroom_subject_id], references: [id], onDelete: Restrict)
@@ -484,19 +536,20 @@ model SelfPracticeLesson {
 }
 
 model StudentAnswer {
-  id                       String               @id @default(uuid()) @db.Uuid
-  question_id              String               @db.Uuid
-  exercise_submission_id   String?              @db.Uuid
-  self_practice_session_id String?              @db.Uuid
+  id                       String                       @id @default(uuid()) @db.Uuid
+  question_id              String                       @db.Uuid
+  exercise_submission_id   String?                      @db.Uuid
+  self_practice_session_id String?                      @db.Uuid
   answer                   String
-  earned_points            Decimal?             @db.Decimal(8, 2)
+  earned_points            Decimal?                     @db.Decimal(8, 2)
   explanation              String?
-  grading_status           GradingStatus        @default(PENDING)
-  answered_at              DateTime             @default(now()) @db.Timestamptz(6)
-  question                 Question             @relation(fields: [question_id], references: [id], onDelete: Restrict)
-  exerciseSubmission       ExerciseSubmission?  @relation(fields: [exercise_submission_id], references: [id], onDelete: Restrict)
-  practiceSession          SelfPracticeSession? @relation(fields: [self_practice_session_id], references: [id], onDelete: Restrict)
+  grading_status           GradingStatus                @default(PENDING)
+  answered_at              DateTime                     @default(now()) @db.Timestamptz(6)
+  question                 Question                     @relation(fields: [question_id], references: [id], onDelete: Restrict)
+  exerciseSubmission       ExerciseSubmission?          @relation(fields: [exercise_submission_id], references: [id], onDelete: Restrict)
+  practiceSession          SelfPracticeSession?         @relation(fields: [self_practice_session_id], references: [id], onDelete: Restrict)
   citations                AnswerCitation[]
+  aiSuggestions            ExerciseAIAnswerSuggestion[]
 
   @@unique([exercise_submission_id, question_id])
   @@unique([self_practice_session_id, question_id])
@@ -515,34 +568,39 @@ model AnswerCitation {
 }
 
 model NotebookCheckPeriod {
-  id          String                @id @default(uuid()) @db.Uuid
-  activity_id String                @db.Uuid
-  period_no   Int
-  opened_at   DateTime              @default(now()) @db.Timestamptz(6)
-  due_at      DateTime              @db.Timestamptz(6)
-  closed_at   DateTime?             @db.Timestamptz(6)
-  activity    NotebookCheckActivity @relation(fields: [activity_id], references: [activity_id], onDelete: Restrict)
-  submissions NotebookSubmission[]
+  id               String                @id @default(uuid()) @db.Uuid
+  activity_id      String                @db.Uuid
+  period_no        Int
+  opened_at        DateTime              @default(now()) @db.Timestamptz(6)
+  due_at           DateTime              @db.Timestamptz(6)
+  deadline_version Int                   @default(1)
+  closed_at        DateTime?             @db.Timestamptz(6)
+  activity         NotebookCheckActivity @relation(fields: [activity_id], references: [activity_id], onDelete: Restrict)
+  submissions      NotebookSubmission[]
 
   @@unique([activity_id, period_no])
   @@map("notebook_check_periods")
 }
 
 model NotebookSubmission {
-  id                String                   @id @default(uuid()) @db.Uuid
-  student_id        String                   @db.Uuid
-  period_id         String                   @db.Uuid
-  submitted_at      DateTime                 @default(now()) @db.Timestamptz(6)
-  updated_at        DateTime                 @updatedAt @db.Timestamptz(6)
-  status            SubmissionStatus         @default(CURRENT)
-  processing_status ProcessingStatus         @default(PENDING)
-  analysis_attempt_id String?                @db.Uuid
-  locked_at         DateTime?                @db.Timestamptz(6)
-  student           User                     @relation(fields: [student_id], references: [id], onDelete: Restrict)
-  period            NotebookCheckPeriod      @relation(fields: [period_id], references: [id], onDelete: Restrict)
-  files             NotebookSubmissionFile[]
-  aiDraft           NotebookAIDraft?
-  assessment        NotebookAssessment?
+  id                    String                   @id @default(uuid()) @db.Uuid
+  student_id            String                   @db.Uuid
+  period_id             String                   @db.Uuid
+  submitted_at          DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime                 @updatedAt @db.Timestamptz(6)
+  status                SubmissionStatus         @default(CURRENT)
+  processing_status     ProcessingStatus         @default(PENDING)
+  analysis_version      Int                      @default(0)
+  analysis_attempt_id   String?                  @db.Uuid
+  analysis_requested_at DateTime?                @db.Timestamptz(6)
+  analysis_started_at   DateTime?                @db.Timestamptz(6)
+  analysis_completed_at DateTime?                @db.Timestamptz(6)
+  locked_at             DateTime?                @db.Timestamptz(6)
+  student               User                     @relation(fields: [student_id], references: [id], onDelete: Restrict)
+  period                NotebookCheckPeriod      @relation(fields: [period_id], references: [id], onDelete: Restrict)
+  files                 NotebookSubmissionFile[]
+  aiDraft               NotebookAIDraft?
+  assessment            NotebookAssessment?
 
   @@unique([student_id, period_id])
   @@map("notebook_submissions")
@@ -563,13 +621,59 @@ model NotebookSubmissionFile {
 
 // Internal, teacher-only OCR and criterion suggestions; never the final result.
 model NotebookAIDraft {
-  submission_id String             @id @db.Uuid
-  ocr_text      String?
-  suggestions   Json
-  generated_at  DateTime           @default(now()) @db.Timestamptz(6)
-  submission    NotebookSubmission @relation(fields: [submission_id], references: [id], onDelete: Cascade)
+  submission_id    String             @id @db.Uuid
+  analysis_version Int
+  ocr_text         String?
+  suggestions      Json
+  generated_at     DateTime           @default(now()) @db.Timestamptz(6)
+  submission       NotebookSubmission @relation(fields: [submission_id], references: [id], onDelete: Cascade)
 
   @@map("notebook_ai_drafts")
+}
+
+// Internal, teacher-only written grading draft; never an official score.
+model ExerciseAIDraft {
+  submission_id   String                       @id @db.Uuid
+  grading_version Int
+  status          ProcessingStatus             @default(PENDING)
+  attempt_id      String?                      @db.Uuid
+  requested_at    DateTime                     @default(now()) @db.Timestamptz(6)
+  started_at      DateTime?                    @db.Timestamptz(6)
+  completed_at    DateTime?                    @db.Timestamptz(6)
+  generated_at    DateTime?                    @db.Timestamptz(6)
+  last_error_code String?                      @db.VarChar(120)
+  submission      ExerciseSubmission           @relation(fields: [submission_id], references: [id], onDelete: Cascade)
+  suggestions     ExerciseAIAnswerSuggestion[]
+
+  @@index([status, requested_at])
+  @@map("exercise_ai_drafts")
+}
+
+model ExerciseAIAnswerSuggestion {
+  id                  String                     @id @default(uuid()) @db.Uuid
+  draft_submission_id String                     @db.Uuid
+  answer_id           String                     @db.Uuid
+  status              AIAnswerSuggestionStatus
+  suggested_points    Decimal?                   @db.Decimal(8, 2)
+  feedback            String?
+  evidence            String?
+  draft               ExerciseAIDraft            @relation(fields: [draft_submission_id], references: [submission_id], onDelete: Cascade)
+  answer              StudentAnswer              @relation(fields: [answer_id], references: [id], onDelete: Restrict)
+  citations           ExerciseAIAnswerCitation[]
+
+  @@unique([draft_submission_id, answer_id])
+  @@map("exercise_ai_answer_suggestions")
+}
+
+model ExerciseAIAnswerCitation {
+  suggestion_id String                     @db.Uuid
+  segment_id    String                     @db.Uuid
+  excerpt       String?
+  suggestion    ExerciseAIAnswerSuggestion @relation(fields: [suggestion_id], references: [id], onDelete: Cascade)
+  segment       MaterialSegment            @relation(fields: [segment_id], references: [id], onDelete: Restrict)
+
+  @@id([suggestion_id, segment_id])
+  @@map("exercise_ai_answer_citations")
 }
 
 model NotebookAssessment {
@@ -604,6 +708,7 @@ model ScheduleEvent {
   created_by_id        String           @db.Uuid
   lesson_id            String?          @db.Uuid
   activity_id          String?          @db.Uuid
+  source_key           String?          @unique @db.VarChar(120)
   title                String           @db.VarChar(250)
   details              String
   event_type           String           @db.VarChar(80)
@@ -710,6 +815,30 @@ model SubjectPromptTopic {
   @@map("subject_prompt_topics")
 }
 
+model StudentSubjectAISummary {
+  id                        String                 @id @default(uuid()) @db.Uuid
+  student_id                String                 @db.Uuid
+  classroom_subject_id      String                 @db.Uuid
+  status                    StudentAISummaryStatus @default(PENDING)
+  summary                   String?
+  topics                    Json                   @default("[]")
+  learning_signals          Json                   @default("[]")
+  prompt_count              Int                    @default(0)
+  requested_version         Int                    @default(0)
+  processed_version         Int                    @default(0)
+  last_processed_message_at DateTime?              @db.Timestamptz(6)
+  last_processed_message_id String?                @db.Uuid
+  requested_at              DateTime               @default(now()) @db.Timestamptz(6)
+  generated_at              DateTime?              @db.Timestamptz(6)
+  last_error_code           String?                @db.VarChar(120)
+  student                   User                   @relation(fields: [student_id], references: [id], onDelete: Restrict)
+  classroomSubject          ClassroomSubject       @relation(fields: [classroom_subject_id], references: [id], onDelete: Restrict)
+
+  @@unique([student_id, classroom_subject_id])
+  @@index([status, requested_at])
+  @@map("student_subject_ai_summaries")
+}
+
 model LessonScoreResult {
   id                       String                  @id @default(uuid()) @db.Uuid
   student_id               String                  @db.Uuid
@@ -763,4 +892,27 @@ model AuthSession {
   @@index([user_id])
   @@index([expires_at])
   @@map("auth_sessions")
+}
+
+model AutomationJob {
+  id               String              @id @default(uuid()) @db.Uuid
+  job_type         AutomationJobType
+  dedupe_key       String              @unique @db.VarChar(250)
+  payload          Json
+  status           AutomationJobStatus @default(PENDING)
+  priority         Int                 @default(0) @db.SmallInt
+  attempt_count    Int                 @default(0) @db.SmallInt
+  max_attempts     Int                 @default(3) @db.SmallInt
+  available_at     DateTime            @default(now()) @db.Timestamptz(6)
+  locked_at        DateTime?           @db.Timestamptz(6)
+  lease_expires_at DateTime?           @db.Timestamptz(6)
+  worker_token     String?             @db.Uuid
+  last_error_code  String?             @db.VarChar(120)
+  created_at       DateTime            @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime            @updatedAt @db.Timestamptz(6)
+  completed_at     DateTime?           @db.Timestamptz(6)
+
+  @@index([status, available_at, priority])
+  @@index([lease_expires_at])
+  @@map("automation_jobs")
 }

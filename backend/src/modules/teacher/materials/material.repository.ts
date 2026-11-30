@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../../../lib/prisma.js';
 import {
+  enqueueJob,
+  retryFailedJob,
+} from '../../automation/automation-job.repository.js';
+import {
   BadRequestError,
   ConflictError,
   NotFoundError,
@@ -79,6 +83,13 @@ export const materialRepository = {
         },
       });
 
+      await enqueueJob(tx, {
+        type: 'MATERIAL_PROCESSING',
+        dedupeKey: `material-processing:${version.id}`,
+        payload: { schemaVersion: 1, materialId: material.id, versionId: version.id },
+        priority: 20,
+      });
+
       return {
         ...material,
         versions: [version],
@@ -121,7 +132,7 @@ export const materialRepository = {
 
       const nextVersionNo = (latest?.version_no ?? 0) + 1;
 
-      return tx.materialVersion.create({
+      const version = await tx.materialVersion.create({
         data: {
           material_id: params.materialId,
           version_no: nextVersionNo,
@@ -131,6 +142,62 @@ export const materialRepository = {
           processing_status: 'PENDING',
         },
       });
+
+      await enqueueJob(tx, {
+        type: 'MATERIAL_PROCESSING',
+        dedupeKey: `material-processing:${version.id}`,
+        payload: { schemaVersion: 1, materialId: params.materialId, versionId: version.id },
+        priority: 20,
+      });
+
+      return version;
+    });
+  },
+
+  async findVersionForAutomation(versionId: string) {
+    return prisma.materialVersion.findUnique({
+      where: { id: versionId },
+      include: {
+        material: {
+          include: {
+            versions: {
+              orderBy: { version_no: 'desc' },
+              take: 1,
+              select: { id: true },
+            },
+          },
+        },
+      },
+    });
+  },
+
+  async retryFailedVersionProcessing(versionId: string) {
+    return prisma.$transaction(async (tx) => {
+      const resetVersion = await tx.materialVersion.updateMany({
+        where: {
+          id: versionId,
+          processing_status: 'FAILED',
+        },
+        data: {
+          processing_status: 'PENDING',
+          processing_attempt_id: null,
+          processing_started_at: null,
+        },
+      });
+      if (resetVersion.count !== 1) {
+        throw new ConflictError('Học liệu không còn ở trạng thái lỗi');
+      }
+
+      const requeued = await retryFailedJob(
+        tx,
+        `material-processing:${versionId}`,
+        new Date()
+      );
+      if (!requeued) {
+        throw new ConflictError('Tác vụ xử lý không còn ở trạng thái lỗi');
+      }
+
+      return { requeued: true };
     });
   },
 
@@ -272,10 +339,17 @@ export const materialRepository = {
       }
 
       if (status === 'PROCESSED') {
-        await tx.learningMaterial.update({
-          where: { id: version.material_id },
-          data: { active_version_id: versionId },
+        const latestVersion = await tx.materialVersion.findFirst({
+          where: { material_id: version.material_id },
+          orderBy: { version_no: 'desc' },
+          select: { id: true },
         });
+        if (latestVersion?.id === versionId) {
+          await tx.learningMaterial.updateMany({
+            where: { id: version.material_id, status: { not: 'ARCHIVED' } },
+            data: { active_version_id: versionId },
+          });
+        }
       }
 
       return { applied: true };

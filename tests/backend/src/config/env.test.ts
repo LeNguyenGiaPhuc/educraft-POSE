@@ -102,6 +102,16 @@ describe('parseEnv', () => {
     expect(parsed.AI_MAX_TOTAL_BYTES).toBe(4096);
   });
 
+  it('uses two bounded automatic AI retries by default', () => {
+    const parsed = parseEnv({
+      ...validProductionEnv,
+      AI_PROVIDER: 'gemini',
+      GEMINI_API_KEY: 'test-key',
+    });
+
+    expect(parsed.AI_MAX_RETRIES).toBe(2);
+  });
+
   it('uses and validates the activity context byte limit', () => {
     expect(parseEnv(validProductionEnv).AI_MAX_TEXT_CONTEXT_BYTES).toBe(200000);
     expect(parseEnv({ ...validProductionEnv, AI_MAX_TEXT_CONTEXT_BYTES: '250000' }).AI_MAX_TEXT_CONTEXT_BYTES).toBe(250000);
@@ -112,6 +122,34 @@ describe('parseEnv', () => {
   it('uses local storage by default outside production', () => {
     expect(parseEnv({ NODE_ENV: 'development' }).STORAGE_PROVIDER).toBe('local');
     expect(parseEnv({ NODE_ENV: 'test' }).STORAGE_PROVIDER).toBe('local');
+  });
+
+  it('uses bounded automation worker defaults and disables the runner in tests', () => {
+    const development = parseEnv({ NODE_ENV: 'development' });
+    const test = parseEnv({ NODE_ENV: 'test' });
+
+    expect(development.AUTOMATION_ENABLED).toBe(true);
+    expect(development.AUTOMATION_INTERVAL_MS).toBe(2_000);
+    expect(development.AUTOMATION_BATCH_SIZE).toBe(10);
+    expect(development.AUTOMATION_LEASE_MS).toBe(30_000);
+    expect(test.AUTOMATION_ENABLED).toBe(false);
+  });
+
+  it('validates explicit automation worker limits', () => {
+    const parsed = parseEnv({
+      ...validProductionEnv,
+      AUTOMATION_ENABLED: 'false',
+      AUTOMATION_INTERVAL_MS: '5000',
+      AUTOMATION_BATCH_SIZE: '25',
+      AUTOMATION_LEASE_MS: '60000',
+    });
+
+    expect(parsed.AUTOMATION_ENABLED).toBe(false);
+    expect(parsed.AUTOMATION_INTERVAL_MS).toBe(5_000);
+    expect(parsed.AUTOMATION_BATCH_SIZE).toBe(25);
+    expect(parsed.AUTOMATION_LEASE_MS).toBe(60_000);
+    expect(() => parseEnv({ ...validProductionEnv, AUTOMATION_BATCH_SIZE: '101' }))
+      .toThrow('Invalid environment configuration');
   });
 
   it('treats empty optional integration values as unset', () => {

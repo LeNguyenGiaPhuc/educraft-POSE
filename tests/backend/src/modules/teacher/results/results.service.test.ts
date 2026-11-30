@@ -3,6 +3,7 @@ import { BadRequestError, NotFoundError } from '../../../../../../backend/src/sh
 import * as teacherSubjectPolicy from '../../../../../../backend/src/modules/teacher/access/teacher-subject.policy.js';
 import { resultsRepository } from '../../../../../../backend/src/modules/teacher/results/results.repository.js';
 import { resultsService } from '../../../../../../backend/src/modules/teacher/results/results.service.js';
+import { studentSummaryRepository } from '../../../../../../backend/src/modules/teacher/ai-summary/student-summary.repository.js';
 
 describe('ResultsService', () => {
   const context = {
@@ -176,6 +177,36 @@ describe('ResultsService', () => {
       resultsService.getStudentProgress('teacher-1', 'cs-1', 'student-outside')
     ).rejects.toThrow(NotFoundError);
     expect(resultsRepository.findProgress).not.toHaveBeenCalled();
+  });
+
+  it('returns only the rolling summary for a student in the assigned classroom', async () => {
+    vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
+    vi.spyOn(resultsRepository, 'findStudentInClassroom').mockResolvedValue({
+      student: { id: 'student-1', username: 'student', full_name: 'Nguyễn Văn A', status: 'ACTIVE' },
+    } as any);
+    vi.spyOn(studentSummaryRepository, 'find').mockResolvedValue({
+      status: 'READY', summary: 'Học sinh quan tâm các mốc nhà Lý.',
+      topics: [{ label: 'Nhà Lý', count: 2 }],
+      learning_signals: ['Cần củng cố trình tự thời gian.'], prompt_count: 2,
+      requested_version: 2, processed_version: 2,
+      generated_at: new Date('2026-11-29T12:00:00.000Z'),
+    } as never);
+
+    await expect(resultsService.getStudentAiSummary('teacher-1', 'cs-1', 'student-1'))
+      .resolves.toMatchObject({ status: 'READY', promptCount: 2, topics: [{ label: 'Nhà Lý', count: 2 }] });
+    expect(studentSummaryRepository.find).toHaveBeenCalledWith('student-1', 'cs-1');
+  });
+
+  it('retries only a failed summary after assigned-subject authorization', async () => {
+    vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
+    vi.spyOn(resultsRepository, 'findStudentInClassroom').mockResolvedValue({ student: { id: 'student-1' } } as any);
+    const retry = vi.spyOn(studentSummaryRepository, 'retryFailed').mockResolvedValue({
+      status: 'PENDING', requestedVersion: 3,
+    });
+
+    await expect(resultsService.retryStudentAiSummary('teacher-1', 'cs-1', 'student-1'))
+      .resolves.toEqual({ status: 'PENDING', requestedVersion: 3 });
+    expect(retry).toHaveBeenCalledWith('student-1', 'cs-1', expect.any(Date));
   });
 
   it('uses the current-class roster when an activity is selected', async () => {

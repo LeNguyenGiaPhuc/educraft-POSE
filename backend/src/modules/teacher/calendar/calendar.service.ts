@@ -16,6 +16,7 @@ function formatEventDto(e: any) {
     title: e.title,
     details: e.details,
     eventType: e.event_type,
+    sourceKey: e.source_key ?? null,
     startsAt: e.starts_at instanceof Date ? e.starts_at.toISOString() : e.starts_at,
     publishedAt: e.published_at instanceof Date ? e.published_at.toISOString() : e.published_at ? String(e.published_at) : null,
     createdAt: e.created_at instanceof Date ? e.created_at.toISOString() : e.created_at,

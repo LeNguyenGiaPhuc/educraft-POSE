@@ -69,14 +69,10 @@ router.get(
   notebookCheckController.downloadSubmissionFile
 );
 
-// Provisional AI analysis
-router.post(
-  '/notebook-submissions/:submissionId/analysis',
-  notebookCheckController.analyze
-);
+// Automatic Teacher-only AI analysis state and failed-only retry.
 router.post(
   '/notebook-submissions/:submissionId/analysis/retry',
-  notebookCheckController.analyze
+  notebookCheckController.retryAnalysis
 );
 router.get(
   '/notebook-submissions/:submissionId/analysis',

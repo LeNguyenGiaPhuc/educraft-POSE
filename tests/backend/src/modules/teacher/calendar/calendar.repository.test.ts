@@ -38,4 +38,25 @@ describe('calendarRepository.updateEventAtomically', () => {
 
     expect(mockTx.scheduleEvent.update).not.toHaveBeenCalled()
   })
+
+  it('rejects edits and deletion of system-managed exercise deadline events', async () => {
+    const managedEvent = {
+      id: 'event-1', classroom_subject_id: 'cs-1', source_key: 'exercise-deadline:activity-1',
+      lesson_id: null, activity_id: 'activity-1', title: 'Bài tập', details: '', event_type: 'QUIZ',
+      starts_at: new Date('2027-01-01T08:00:00.000Z'), updated_at: new Date('2026-11-18T10:00:00.000Z'),
+    }
+    const tx = {
+      scheduleEvent: { findUnique: vi.fn().mockResolvedValue(managedEvent), update: vi.fn(), delete: vi.fn() },
+      notification: { deleteMany: vi.fn() },
+    }
+    vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => callback(tx))
+    vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubjectForMutation').mockResolvedValue({} as any)
+
+    await expect(calendarRepository.updateEventAtomically('teacher-1', 'event-1', { title: 'Đổi tên' }))
+      .rejects.toThrow(ConflictError)
+    await expect(calendarRepository.deleteEventAtomically('teacher-1', 'event-1'))
+      .rejects.toThrow(ConflictError)
+    expect(tx.scheduleEvent.update).not.toHaveBeenCalled()
+    expect(tx.scheduleEvent.delete).not.toHaveBeenCalled()
+  })
 })

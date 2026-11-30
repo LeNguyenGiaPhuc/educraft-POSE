@@ -1,13 +1,7 @@
-import { randomUUID } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
 import { AppError, BadRequestError, ConflictError, NotFoundError } from '../../../shared/errors/app-error.js';
 import { checkFileSignature, generateStorageKey } from '../../storage/file-validation.js';
 import type { StorageProvider } from '../../storage/storage-provider.js';
 import { requireAssignedSubject } from '../access/teacher-subject.policy.js';
-import {
-  notebookAiProvider,
-  type AiAnalysisResult,
-} from './notebook-ai-analysis.provider.js';
 import { notebookCriteriaSuggestionProvider } from './notebook-criteria-suggestion.provider.js';
 import { notebookCheckRepository } from './notebook-check.repository.js';
 import type {
@@ -470,7 +464,48 @@ export const notebookCheckService = {
       submission.period.activity.activity.classroom_subject_id
     );
 
+    if (submission.processing_status === 'PENDING' && submission.status !== 'FINALIZED') {
+      await notebookCheckRepository.ensurePendingAnalysisJob(
+        submission.id,
+        submission.analysis_version
+      );
+    }
+
     return toPublicSubmission(submission);
+  },
+
+  async retrySubmissionAnalysis(actorId: string, submissionId: string) {
+    const submission = await notebookCheckRepository.findSubmissionForReview(submissionId);
+    if (!submission) {
+      throw new NotFoundError('Không tìm thấy bài nộp');
+    }
+    await requireAssignedSubject(
+      actorId,
+      submission.period.activity.activity.classroom_subject_id,
+      { allowArchived: false }
+    );
+
+    if (submission.status === 'FINALIZED' || submission.processing_status === 'PROCESSED') {
+      throw new ConflictError('Bài nộp đã có kết quả và không thể phân tích lại');
+    }
+    if (
+      submission.processing_status === 'PENDING' ||
+      submission.processing_status === 'PROCESSING'
+    ) {
+      return {
+        processingStatus: submission.processing_status,
+        analysisVersion: submission.analysis_version,
+      };
+    }
+
+    const retried = await notebookCheckRepository.retryFailedSubmissionAnalysis(
+      submissionId,
+      submission.analysis_version
+    );
+    return {
+      processingStatus: retried.processing_status,
+      analysisVersion: retried.analysis_version,
+    };
   },
 
   async downloadSubmissionFile(
@@ -496,97 +531,6 @@ export const notebookCheckService = {
       buffer: await storage.open(file.storage_key),
       mimeType: file.mime_type,
     };
-  },
-
-  async analyzeSubmission(
-    actorId: string,
-    submissionId: string,
-    storage: StorageProvider
-  ): Promise<AiAnalysisResult> {
-    const submission = await notebookCheckRepository.findSubmissionForReview(submissionId);
-    if (!submission) {
-      throw new NotFoundError('Không tìm thấy bài nộp');
-    }
-
-    await requireAssignedSubject(
-      actorId,
-      submission.period.activity.activity.classroom_subject_id,
-      { allowArchived: false }
-    );
-
-    if (submission.status !== 'LOCKED') {
-      throw new ConflictError(
-        'Chỉ có thể phân tích bài nộp của kỳ đã đóng hoặc bài nộp đã bị khóa (LOCKED)'
-      );
-    }
-
-    const criteria = submission.period.activity.criteria.map((c) => ({
-      id: c.id,
-      content: c.content,
-      orderIndex: c.order_index,
-    }));
-    const referenceFiles = submission.period.activity.referenceFiles ?? [];
-
-    const attemptId = randomUUID();
-    await notebookCheckRepository.startSubmissionAnalysis(actorId, submissionId, attemptId);
-
-    try {
-      const referenceImages = [];
-      for (const file of referenceFiles) {
-        referenceImages.push({
-          buffer: await storage.open(file.storage_key),
-          mimeType: file.mime_type,
-        });
-      }
-
-      const submissionImages = [];
-      for (const file of submission.files) {
-        submissionImages.push({
-          buffer: await storage.open(file.storage_key),
-          mimeType: file.mime_type,
-        });
-      }
-
-      const result = await notebookAiProvider.analyzeSubmission({
-        submissionId,
-        referenceFiles: referenceImages,
-        submissionFiles: submissionImages,
-        criteria,
-      });
-
-      if (result.status === 'READY') {
-        const savedDraft = await notebookCheckRepository.saveAiDraftAtomically(
-          actorId,
-          submissionId,
-          attemptId,
-          {
-            ocrText: result.ocrText,
-            suggestions: (result.suggestions ?? []) as unknown as Prisma.InputJsonValue,
-          }
-        );
-
-        if (!savedDraft) {
-          return {
-            status: 'FAILED',
-            message: 'Kết quả phân tích đã được thay thế bởi một lần thử mới',
-          };
-        }
-      } else {
-        await notebookCheckRepository.markSubmissionAnalysisFailed(
-          actorId,
-          submissionId,
-          attemptId
-        );
-      }
-
-      return result;
-    } catch {
-      await notebookCheckRepository.markSubmissionAnalysisFailed(actorId, submissionId, attemptId);
-      return {
-        status: 'FAILED',
-        message: 'Không thể hoàn tất phân tích bài nộp; giáo viên có thể chấm thủ công',
-      };
-    }
   },
 
   async finalizeSubmission(

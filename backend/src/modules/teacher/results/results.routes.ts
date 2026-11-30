@@ -26,5 +26,13 @@ router.get(
   '/classroom-subjects/:classroomSubjectId/prompt-topics',
   resultsController.getPromptTopics
 );
+router.get(
+  '/classroom-subjects/:classroomSubjectId/students/:studentId/ai-summary',
+  resultsController.getStudentAiSummary
+);
+router.post(
+  '/classroom-subjects/:classroomSubjectId/students/:studentId/ai-summary/retry',
+  resultsController.retryStudentAiSummary
+);
 
 export { router as teacherResultsRouter };

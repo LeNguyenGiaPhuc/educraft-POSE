@@ -1,5 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../../lib/prisma.js';
+import { enqueueDeadlineCloseJob } from '../../automation/deadline-jobs.js';
+import {
+  enqueueJob,
+  retryFailedJob,
+} from '../../automation/automation-job.repository.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../shared/errors/app-error.js';
 import { requireAssignedSubjectForMutation } from '../access/teacher-subject.policy.js';
 import type {
@@ -36,6 +41,41 @@ async function lockSubmissionRow(tx: Prisma.TransactionClient, submissionId: str
 }
 
 export const notebookCheckRepository = {
+  async findPeriodReminderContext(periodId: string) {
+    const period = await prisma.notebookCheckPeriod.findUnique({
+      where: { id: periodId },
+      select: {
+        due_at: true,
+        deadline_version: true,
+        closed_at: true,
+        submissions: { select: { student_id: true } },
+        activity: {
+          select: {
+            activity: {
+              select: {
+                title: true,
+                status: true,
+                classroomSubject: {
+                  select: { classroom: { select: { id: true, status: true } } },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!period) return null;
+    return {
+      title: period.activity.activity.title,
+      classroomId: period.activity.activity.classroomSubject.classroom.id,
+      classroomStatus: period.activity.activity.classroomSubject.classroom.status,
+      isOpen: period.closed_at === null && period.activity.activity.status === 'PUBLISHED',
+      deadline: period.due_at,
+      deadlineVersion: period.deadline_version,
+      submittedStudentIds: period.submissions.map(({ student_id }) => student_id),
+    };
+  },
+
   async listNotebookChecks(classroomSubjectId: string) {
     return prisma.activity.findMany({
       where: {
@@ -156,7 +196,7 @@ export const notebookCheckRepository = {
     }
   ) {
     return prisma.$transaction(async (tx) => {
-      await requireAssignedSubjectForMutation(tx, actorId, classroomSubjectId);
+      const context = await requireAssignedSubjectForMutation(tx, actorId, classroomSubjectId);
 
       const now = new Date();
       const activity = await tx.activity.create({
@@ -197,7 +237,7 @@ export const notebookCheckRepository = {
         })),
       });
 
-      await tx.notebookCheckPeriod.create({
+      const period = await tx.notebookCheckPeriod.create({
         data: {
           activity_id: activity.id,
           period_no: 1,
@@ -206,6 +246,43 @@ export const notebookCheckRepository = {
           closed_at: null,
         },
       });
+
+      await enqueueDeadlineCloseJob(tx, {
+        kind: 'NOTEBOOK_PERIOD',
+        resourceId: period.id,
+        deadline: period.due_at,
+        deadlineVersion: period.deadline_version,
+      });
+
+      const scheduleEvent = await tx.scheduleEvent.create({
+        data: {
+          classroom_subject_id: classroomSubjectId,
+          created_by_id: actorId,
+          activity_id: activity.id,
+          title: input.title,
+          details: input.description,
+          event_type: 'NOTEBOOK_CHECK',
+          starts_at: input.dueAt,
+          published_at: now,
+        },
+      });
+
+      const activeEnrollments = await tx.classroomEnrollment.findMany({
+        where: { classroom_id: context.classroomId, left_at: null },
+        select: { student_id: true },
+      });
+      if (activeEnrollments.length > 0) {
+        await tx.notification.createMany({
+          data: activeEnrollments.map((enrollment) => ({
+            recipient_id: enrollment.student_id,
+            schedule_event_id: scheduleEvent.id,
+            dedupe_key: `notebook-period:${period.id}`,
+            title: `Kiểm tra vở mới: ${input.title}`,
+            body: `Giáo viên đã công bố hoạt động kiểm tra vở "${input.title}" môn ${context.subjectName}. Vui lòng hoàn thành trước hạn nộp.`,
+          })),
+          skipDuplicates: true,
+        });
+      }
 
       return this.findNotebookCheckById(activity.id, tx);
     });
@@ -225,7 +302,11 @@ export const notebookCheckRepository = {
         throw new NotFoundError('Không tìm thấy hoạt động kiểm tra vở');
       }
 
-      await requireAssignedSubjectForMutation(tx, actorId, existing.classroom_subject_id);
+      await requireAssignedSubjectForMutation(
+        tx,
+        actorId,
+        existing.classroom_subject_id
+      );
 
       await tx.activity.update({
         where: { id: activityId },
@@ -258,7 +339,11 @@ export const notebookCheckRepository = {
         throw new NotFoundError('Không tìm thấy hoạt động kiểm tra vở');
       }
 
-      await requireAssignedSubjectForMutation(tx, actorId, existing.classroom_subject_id);
+      await requireAssignedSubjectForMutation(
+        tx,
+        actorId,
+        existing.classroom_subject_id
+      );
 
       if (existing.notebookCheck?.criteria_locked_at) {
         throw new ConflictError(
@@ -594,7 +679,11 @@ export const notebookCheckRepository = {
         throw new NotFoundError('Không tìm thấy hoạt động kiểm tra vở');
       }
 
-      await requireAssignedSubjectForMutation(tx, actorId, existing.classroom_subject_id);
+      const context = await requireAssignedSubjectForMutation(
+        tx,
+        actorId,
+        existing.classroom_subject_id
+      );
 
       // Invariant: only one open period at a time
       const openPeriod = await this.findOpenPeriod(activityId, tx);
@@ -612,12 +701,13 @@ export const notebookCheckRepository = {
 
       const nextPeriodNo = (highestPeriod?.period_no ?? 0) + 1;
 
-      return tx.notebookCheckPeriod.create({
+      const period = await tx.notebookCheckPeriod.create({
         data: {
           activity_id: activityId,
           period_no: nextPeriodNo,
           opened_at: new Date(),
           due_at: dueAt,
+          deadline_version: 1,
           closed_at: null,
         },
         include: {
@@ -626,6 +716,46 @@ export const notebookCheckRepository = {
           },
         },
       });
+
+      await enqueueDeadlineCloseJob(tx, {
+        kind: 'NOTEBOOK_PERIOD',
+        resourceId: period.id,
+        deadline: period.due_at,
+        deadlineVersion: period.deadline_version,
+      });
+
+      if (existing.status === 'PUBLISHED') {
+        const scheduleEvent = await tx.scheduleEvent.create({
+          data: {
+            classroom_subject_id: existing.classroom_subject_id,
+            created_by_id: actorId,
+            activity_id: existing.id,
+            title: existing.title,
+            details: existing.description,
+            event_type: 'NOTEBOOK_CHECK',
+            starts_at: period.due_at,
+            published_at: new Date(),
+          },
+        });
+        const activeEnrollments = await tx.classroomEnrollment.findMany({
+          where: { classroom_id: context.classroomId, left_at: null },
+          select: { student_id: true },
+        });
+        if (activeEnrollments.length > 0) {
+          await tx.notification.createMany({
+            data: activeEnrollments.map((enrollment) => ({
+              recipient_id: enrollment.student_id,
+              schedule_event_id: scheduleEvent.id,
+              dedupe_key: `notebook-period:${period.id}`,
+              title: `Đợt kiểm tra vở mới: ${existing.title}`,
+              body: `Giáo viên đã mở đợt kiểm tra vở "${existing.title}" môn ${context.subjectName}. Vui lòng hoàn thành trước hạn nộp.`,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
+
+      return period;
     });
   },
 
@@ -702,6 +832,32 @@ export const notebookCheckRepository = {
       });
 
       return updatedPeriod;
+    });
+  },
+
+  async autoClosePeriod(input: {
+    periodId: string;
+    expectedDeadline: Date;
+    deadlineVersion: number;
+    now: Date;
+  }): Promise<boolean> {
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.notebookCheckPeriod.updateMany({
+        where: {
+          id: input.periodId,
+          due_at: input.expectedDeadline,
+          deadline_version: input.deadlineVersion,
+          closed_at: null,
+        },
+        data: { closed_at: input.now },
+      });
+      if (updated.count !== 1) return false;
+
+      await tx.notebookSubmission.updateMany({
+        where: { period_id: input.periodId, status: 'CURRENT' },
+        data: { status: 'LOCKED', locked_at: input.now },
+      });
+      return true;
     });
   },
 
@@ -800,6 +956,218 @@ export const notebookCheckRepository = {
     });
   },
 
+  async findSubmissionForAutomation(submissionId: string) {
+    return prisma.notebookSubmission.findUnique({
+      where: { id: submissionId },
+      include: {
+        files: { orderBy: { sort_order: 'asc' } },
+        period: {
+          include: {
+            activity: {
+              include: {
+                referenceFiles: { orderBy: { sort_order: 'asc' } },
+                criteria: { orderBy: { order_index: 'asc' } },
+              },
+            },
+          },
+        },
+      },
+    });
+  },
+
+  async ensurePendingAnalysisJob(submissionId: string, analysisVersion: number) {
+    await prisma.$transaction(async (tx) => {
+      const submission = await tx.notebookSubmission.findFirst({
+        where: {
+          id: submissionId,
+          analysis_version: analysisVersion,
+          processing_status: 'PENDING',
+          status: { not: 'FINALIZED' },
+        },
+        select: { id: true },
+      });
+      if (!submission) return;
+
+      await tx.notebookSubmission.updateMany({
+        where: { id: submissionId, analysis_requested_at: null },
+        data: { analysis_requested_at: new Date() },
+      });
+      await enqueueJob(tx, {
+        type: 'NOTEBOOK_ANALYSIS',
+        dedupeKey: `notebook-analysis:${submissionId}:${analysisVersion}`,
+        payload: { schemaVersion: 1, submissionId, analysisVersion },
+        priority: 25,
+        maxAttempts: 3,
+      });
+    });
+  },
+
+  async retryFailedSubmissionAnalysis(submissionId: string, analysisVersion: number) {
+    return prisma.$transaction(async (tx) => {
+      await lockSubmissionRow(tx, submissionId);
+      const submission = await tx.notebookSubmission.findUnique({
+        where: { id: submissionId },
+        select: {
+          status: true,
+          processing_status: true,
+          analysis_version: true,
+        },
+      });
+      if (
+        !submission ||
+        submission.status === 'FINALIZED' ||
+        submission.analysis_version !== analysisVersion ||
+        submission.processing_status !== 'FAILED'
+      ) {
+        throw new ConflictError('Chỉ có thể phân tích lại phiên bản mới nhất đã bị lỗi');
+      }
+
+      const dedupeKey = `notebook-analysis:${submissionId}:${analysisVersion}`;
+      const requeued = await retryFailedJob(tx, dedupeKey, new Date());
+      if (!requeued) {
+        const existingJob = await tx.automationJob.findUnique({
+          where: { dedupe_key: dedupeKey },
+          select: { status: true },
+        });
+        if (existingJob) {
+          throw new ConflictError('Tác vụ phân tích không còn ở trạng thái lỗi');
+        }
+        await enqueueJob(tx, {
+          type: 'NOTEBOOK_ANALYSIS',
+          dedupeKey,
+          payload: { schemaVersion: 1, submissionId, analysisVersion },
+          priority: 25,
+          maxAttempts: 3,
+        });
+      }
+
+      return tx.notebookSubmission.update({
+        where: { id: submissionId },
+        data: {
+          processing_status: 'PENDING',
+          analysis_attempt_id: null,
+          analysis_requested_at: new Date(),
+          analysis_started_at: null,
+          analysis_completed_at: null,
+        },
+        select: { processing_status: true, analysis_version: true },
+      });
+    });
+  },
+
+  async claimSubmissionAnalysis(
+    submissionId: string,
+    analysisVersion: number,
+    attemptId: string,
+    startedAt: Date
+  ): Promise<string | null> {
+    const result = await prisma.notebookSubmission.updateMany({
+      where: {
+        id: submissionId,
+        analysis_version: analysisVersion,
+        status: { not: 'FINALIZED' },
+        processing_status: { in: ['PENDING', 'FAILED'] },
+      },
+      data: {
+        processing_status: 'PROCESSING',
+        analysis_attempt_id: attemptId,
+        analysis_started_at: startedAt,
+        analysis_completed_at: null,
+      },
+    });
+
+    return result.count === 1 ? attemptId : null;
+  },
+
+  async failUnclaimableSubmissionAnalysis(input: {
+    submissionId: string;
+    analysisVersion: number;
+    completedAt: Date;
+  }) {
+    const result = await prisma.notebookSubmission.updateMany({
+      where: {
+        id: input.submissionId,
+        analysis_version: input.analysisVersion,
+        status: { not: 'FINALIZED' },
+      },
+      data: {
+        processing_status: 'FAILED',
+        analysis_attempt_id: null,
+        analysis_completed_at: input.completedAt,
+      },
+    });
+    return { applied: result.count === 1 };
+  },
+
+  async finishSubmissionAnalysisFailure(input: {
+    submissionId: string;
+    analysisVersion: number;
+    attemptId: string;
+    completedAt: Date;
+    terminal: boolean;
+  }) {
+    const result = await prisma.notebookSubmission.updateMany({
+      where: {
+        id: input.submissionId,
+        analysis_version: input.analysisVersion,
+        analysis_attempt_id: input.attemptId,
+        processing_status: 'PROCESSING',
+        status: { not: 'FINALIZED' },
+      },
+      data: {
+        processing_status: input.terminal ? 'FAILED' : 'PENDING',
+        analysis_attempt_id: null,
+        analysis_completed_at: input.terminal ? input.completedAt : null,
+      },
+    });
+    return { applied: result.count === 1 };
+  },
+
+  async saveAiDraftForAutomation(input: {
+    submissionId: string;
+    analysisVersion: number;
+    attemptId: string;
+    completedAt: Date;
+    draft: { ocrText?: string; suggestions: Prisma.InputJsonValue };
+  }) {
+    return prisma.$transaction(async (tx) => {
+      const statusUpdate = await tx.notebookSubmission.updateMany({
+        where: {
+          id: input.submissionId,
+          analysis_version: input.analysisVersion,
+          analysis_attempt_id: input.attemptId,
+          processing_status: 'PROCESSING',
+          status: { not: 'FINALIZED' },
+        },
+        data: {
+          processing_status: 'PROCESSED',
+          analysis_attempt_id: null,
+          analysis_completed_at: input.completedAt,
+        },
+      });
+      if (statusUpdate.count !== 1) return { applied: false };
+
+      await tx.notebookAIDraft.upsert({
+        where: { submission_id: input.submissionId },
+        create: {
+          submission_id: input.submissionId,
+          analysis_version: input.analysisVersion,
+          ocr_text: input.draft.ocrText ?? null,
+          suggestions: input.draft.suggestions,
+          generated_at: input.completedAt,
+        },
+        update: {
+          analysis_version: input.analysisVersion,
+          ocr_text: input.draft.ocrText ?? null,
+          suggestions: input.draft.suggestions,
+          generated_at: input.completedAt,
+        },
+      });
+
+      return { applied: true };
+    });
+  },
+
   async findSubmissionFileForDownload(submissionId: string, fileId: string) {
     return prisma.notebookSubmissionFile.findFirst({
       where: {
@@ -825,141 +1193,6 @@ export const notebookCheckRepository = {
           },
         },
       },
-    });
-  },
-
-  async startSubmissionAnalysis(
-    actorId: string,
-    submissionId: string,
-    attemptId: string
-  ): Promise<void> {
-    await prisma.$transaction(async (tx) => {
-      const submission = await this.findSubmissionForReview(submissionId, tx);
-      if (!submission) {
-        throw new NotFoundError('Không tìm thấy bài nộp');
-      }
-
-      await requireAssignedSubjectForMutation(
-        tx,
-        actorId,
-        submission.period.activity.activity.classroom_subject_id
-      );
-
-      const result = await tx.notebookSubmission.updateMany({
-        where: {
-          id: submissionId,
-          status: 'LOCKED',
-        },
-        data: {
-          processing_status: 'PROCESSING',
-          analysis_attempt_id: attemptId,
-        },
-      });
-
-      if (result.count === 0) {
-        throw new ConflictError('Bài nộp đang được phân tích hoặc không còn ở trạng thái LOCKED');
-      }
-    });
-  },
-
-  async markSubmissionAnalysisFailed(
-    actorId: string,
-    submissionId: string,
-    attemptId: string
-  ): Promise<void> {
-    await prisma.$transaction(async (tx) => {
-      const submission = await tx.notebookSubmission.findUnique({
-        where: { id: submissionId },
-        include: {
-          period: {
-            include: {
-              activity: {
-                include: { activity: true },
-              },
-            },
-          },
-        },
-      });
-
-      if (!submission) {
-        return;
-      }
-
-      await requireAssignedSubjectForMutation(
-        tx,
-        actorId,
-        submission.period.activity.activity.classroom_subject_id
-      );
-
-      await tx.notebookSubmission.updateMany({
-        where: {
-          id: submissionId,
-          processing_status: 'PROCESSING',
-          analysis_attempt_id: attemptId,
-        },
-        data: { processing_status: 'FAILED' },
-      });
-    });
-  },
-
-  async saveAiDraftAtomically(
-    actorId: string,
-    submissionId: string,
-    attemptId: string,
-    draft: { ocrText?: string; suggestions: Prisma.InputJsonValue }
-  ) {
-    return prisma.$transaction(async (tx) => {
-      const submission = await tx.notebookSubmission.findUnique({
-        where: { id: submissionId },
-        include: {
-          period: {
-            include: {
-              activity: {
-                include: { activity: true },
-              },
-            },
-          },
-        },
-      });
-
-      if (!submission) {
-        return null;
-      }
-
-      await requireAssignedSubjectForMutation(
-        tx,
-        actorId,
-        submission.period.activity.activity.classroom_subject_id
-      );
-
-      const statusUpdate = await tx.notebookSubmission.updateMany({
-        where: {
-          id: submissionId,
-          processing_status: 'PROCESSING',
-          analysis_attempt_id: attemptId,
-        },
-        data: { processing_status: 'PROCESSED' },
-      });
-
-      if (statusUpdate.count === 0) {
-        return null;
-      }
-
-      const saved = await tx.notebookAIDraft.upsert({
-        where: { submission_id: submissionId },
-        create: {
-          submission_id: submissionId,
-          ocr_text: draft.ocrText || null,
-          suggestions: draft.suggestions,
-        },
-        update: {
-          ocr_text: draft.ocrText || null,
-          suggestions: draft.suggestions,
-          generated_at: new Date(),
-        },
-      });
-
-      return saved;
     });
   },
 

@@ -311,11 +311,11 @@ export const notebookCheckController = {
     }
   },
 
-  async analyze(req: Request, res: Response, next: NextFunction): Promise<void> {
+  async retryAnalysis(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user) throw new UnauthorizedError();
       const { submissionId } = submissionIdParamSchema.parse(req.params);
-      const data = await notebookCheckService.analyzeSubmission(req.user.id, submissionId, storage);
+      const data = await notebookCheckService.retrySubmissionAnalysis(req.user.id, submissionId);
       sendSuccess(res, data);
     } catch (err) {
       next(err);

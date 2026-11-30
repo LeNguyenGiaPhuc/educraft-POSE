@@ -4,6 +4,12 @@ import { normalizeAcademicYear } from '../shared/academic-year.js';
 const emptyStringAsUndefined = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? undefined : value;
 
+const optionalBoolean = z.preprocess((value) => {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return value;
+}, z.boolean().optional());
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
@@ -30,7 +36,7 @@ const envSchema = z.object({
   GEMINI_API_KEY: z.preprocess(emptyStringAsUndefined, z.string().trim().min(1).optional()),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-2.5-flash'),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
-  AI_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(1),
+  AI_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(2),
   AI_MAX_REFERENCE_IMAGES: z.coerce.number().int().min(1).max(10).default(4),
   AI_MAX_SUBMISSION_IMAGES: z.coerce.number().int().min(1).max(20).default(10),
   AI_MAX_TOTAL_BYTES: z.coerce.number().int().min(1).default(15 * 1024 * 1024),
@@ -41,6 +47,10 @@ const envSchema = z.object({
   SUPABASE_SECRET_KEY: z.preprocess(emptyStringAsUndefined, z.string().trim().min(1).optional()),
   SUPABASE_STORAGE_BUCKET: z.preprocess(emptyStringAsUndefined, z.string().trim().min(1).optional()),
   CURRENT_ACADEMIC_YEAR: z.preprocess(emptyStringAsUndefined, z.string().trim().optional()),
+  AUTOMATION_ENABLED: optionalBoolean,
+  AUTOMATION_INTERVAL_MS: z.coerce.number().int().min(250).max(60_000).default(2_000),
+  AUTOMATION_BATCH_SIZE: z.coerce.number().int().min(1).max(100).default(10),
+  AUTOMATION_LEASE_MS: z.coerce.number().int().min(5_000).max(15 * 60_000).default(30_000),
 });
 
 export function parseEnv(input: NodeJS.ProcessEnv | Record<string, string | undefined>) {
@@ -85,6 +95,7 @@ export function parseEnv(input: NodeJS.ProcessEnv | Record<string, string | unde
 
   return {
     ...parsed.data,
+    AUTOMATION_ENABLED: parsed.data.AUTOMATION_ENABLED ?? parsed.data.NODE_ENV !== 'test',
     SUPABASE_STORAGE_BUCKET: parsed.data.SUPABASE_STORAGE_BUCKET ?? 'educraft-private',
     CURRENT_ACADEMIC_YEAR: currentAcademicYear,
     frontendOriginsList: parsed.data.FRONTEND_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean),

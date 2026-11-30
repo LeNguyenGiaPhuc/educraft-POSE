@@ -143,6 +143,63 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     return { teacher, subject, classroom, classroomSubject };
   }
 
+  it('publishes a notebook deadline to the student calendar and notifications', async () => {
+    const { teacher, classroom, classroomSubject } =
+      await createTeacherAndClassroomSubject('publish-visibility');
+    const student = await prisma.user.create({
+      data: {
+        username: `stu_${marker}_publish_visibility`,
+        password_hash: 'hash',
+        full_name: 'Student Publish Visibility',
+        role: 'STUDENT',
+        status: 'ACTIVE',
+      },
+    });
+    userIds.push(student.id);
+    await prisma.classroomEnrollment.create({
+      data: { student_id: student.id, classroom_id: classroom.id },
+    });
+    const dueAt = new Date('2026-12-15T08:00:00Z');
+
+    const activity = await notebookCheckRepository.createAndPublishNotebookCheckAtomically(
+      teacher.id,
+      classroomSubject.id,
+      {
+        title: 'Kiểm tra vở hiển thị lịch',
+        description: 'Ôn tập chương 1',
+        dueAt,
+        criteria: [{ content: 'Ghi đủ nội dung' }],
+        files: [{
+          storageKey: `ref_${marker}_publish.jpg`,
+          mimeType: 'image/jpeg',
+          byteSize: 1024,
+        }],
+      }
+    );
+    if (!activity) throw new Error('Activity creation failed');
+    activityIds.push(activity.id);
+    const period = await prisma.notebookCheckPeriod.findFirstOrThrow({
+      where: { activity_id: activity.id },
+    });
+    periodIds.push(period.id);
+
+    await expect(prisma.scheduleEvent.findFirst({
+      where: { activity_id: activity.id },
+      select: { title: true, starts_at: true, published_at: true },
+    })).resolves.toMatchObject({
+      title: 'Kiểm tra vở hiển thị lịch',
+      starts_at: dueAt,
+      published_at: expect.any(Date),
+    });
+    await expect(prisma.notification.findFirst({
+      where: {
+        recipient_id: student.id,
+        scheduleEvent: { activity_id: activity.id },
+      },
+      select: { title: true },
+    })).resolves.toEqual({ title: 'Kiểm tra vở mới: Kiểm tra vở hiển thị lịch' });
+  });
+
   it('first accepted notebook submission sets criteria_locked_at permanently', async () => {
     const { teacher, classroomSubject } = await createTeacherAndClassroomSubject('lock');
 

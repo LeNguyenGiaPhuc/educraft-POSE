@@ -1,6 +1,5 @@
 import {
   BadRequestError,
-  ConflictError,
   NotFoundError,
 } from '../../../shared/errors/app-error.js';
 import { defaultStorageProvider } from '../../storage/storage-factory.js';
@@ -10,79 +9,10 @@ import {
   validateMaterialFile,
 } from '../../storage/file-validation.js';
 import { requireAssignedSubject } from '../access/teacher-subject.policy.js';
-import {
-  defaultAiProcessingProvider,
-  type ProcessedMaterialResult,
-} from './ai-processing.provider.js';
 import { materialRepository } from './material.repository.js';
 
 type CreatedMaterial = Awaited<ReturnType<typeof materialRepository.createMaterialWithVersion>>;
 type CreatedMaterialVersion = Awaited<ReturnType<typeof materialRepository.createNewVersion>>;
-
-async function processMaterialVersion(params: {
-  versionId: string;
-  fileName: string;
-  mimeType: string;
-  buffer: Buffer;
-  persistPending?: boolean;
-  attemptId?: string;
-}): Promise<ProcessedMaterialResult['status']> {
-  const updateProcessing = async (
-    status: 'PROCESSED' | 'FAILED' | 'PENDING',
-    segments?: ProcessedMaterialResult['segments']
-  ) => {
-    if (params.attemptId) {
-      if (segments === undefined) {
-        await materialRepository.updateClaimedVersionProcessing(
-          params.versionId,
-          params.attemptId,
-          status
-        );
-        return;
-      }
-
-      await materialRepository.updateClaimedVersionProcessing(
-        params.versionId,
-        params.attemptId,
-        status,
-        segments
-      );
-      return;
-    }
-
-    if (segments === undefined) {
-      await materialRepository.updateVersionProcessing(params.versionId, status);
-      return;
-    }
-
-    await materialRepository.updateVersionProcessing(params.versionId, status, segments);
-  };
-
-  let result: ProcessedMaterialResult;
-
-  try {
-    result = await defaultAiProcessingProvider.process({
-      materialVersionId: params.versionId,
-      fileName: params.fileName,
-      mimeType: params.mimeType,
-      buffer: params.buffer,
-    });
-  } catch {
-    await updateProcessing('FAILED');
-    return 'FAILED';
-  }
-
-  if (result.status === 'PENDING') {
-    if (params.attemptId || params.persistPending) {
-      await updateProcessing('PENDING');
-    }
-    return 'PENDING';
-  }
-
-  const segments = result.status === 'PROCESSED' ? result.segments : undefined;
-  await updateProcessing(result.status, segments);
-  return result.status;
-}
 
 export const materialService = {
   async uploadMaterial(params: {
@@ -137,13 +67,6 @@ export const materialService = {
     }
 
     const version = created.versions[0];
-    const processingStatus = await processMaterialVersion({
-      versionId: version.id,
-      fileName: created.file_name,
-      mimeType: version.mime_type,
-      buffer: params.file.buffer,
-    });
-
     return {
       id: created.id,
       lessonId: created.lesson_id,
@@ -154,7 +77,7 @@ export const materialService = {
         versionNo: version.version_no,
         byteSize: version.byte_size.toString(),
         mimeType: version.mime_type,
-        processingStatus,
+        processingStatus: version.processing_status,
         uploadedAt: version.uploaded_at
           ? version.uploaded_at.toISOString()
           : new Date().toISOString(),
@@ -210,20 +133,13 @@ export const materialService = {
       throw err;
     }
 
-    const processingStatus = await processMaterialVersion({
-      versionId: version.id,
-      fileName,
-      mimeType: version.mime_type,
-      buffer: params.file.buffer,
-    });
-
     return {
       id: version.id,
       materialId: version.material_id,
       versionNo: version.version_no,
       byteSize: version.byte_size.toString(),
       mimeType: version.mime_type,
-      processingStatus,
+      processingStatus: version.processing_status,
       uploadedAt: version.uploaded_at
         ? version.uploaded_at.toISOString()
         : new Date().toISOString(),
@@ -249,38 +165,17 @@ export const materialService = {
       throw new NotFoundError('Không tìm thấy phiên bản học liệu');
     }
 
-    if (latest.processing_status !== 'FAILED' && latest.processing_status !== 'PENDING') {
-      throw new BadRequestError('Chỉ có thể xử lý lại học liệu đang chờ hoặc bị lỗi');
+    if (latest.processing_status !== 'FAILED') {
+      throw new BadRequestError('Chỉ có thể xử lý lại học liệu bị lỗi');
     }
 
-    const attemptId = await materialRepository.claimProcessingAttempt(latest.id);
-    if (!attemptId) {
-      throw new ConflictError('Học liệu đang được xử lý bởi một yêu cầu khác');
-    }
-
-    let buffer: Buffer;
-    try {
-      buffer = await defaultStorageProvider.open(latest.storage_key);
-    } catch {
-      await materialRepository
-        .updateClaimedVersionProcessing(latest.id, attemptId, 'FAILED')
-        .catch(() => {});
-      throw new NotFoundError('Không tìm thấy tệp học liệu trong kho lưu trữ');
-    }
-
-    const processingStatus = await processMaterialVersion({
-      versionId: latest.id,
-      fileName: normalizeUploadFileName(material.file_name),
-      mimeType: latest.mime_type,
-      buffer,
-      attemptId,
-    });
+    await materialRepository.retryFailedVersionProcessing(latest.id);
 
     return {
       materialId: material.id,
       versionId: latest.id,
       versionNo: latest.version_no,
-      processingStatus,
+      processingStatus: 'PENDING' as const,
     };
   },
 

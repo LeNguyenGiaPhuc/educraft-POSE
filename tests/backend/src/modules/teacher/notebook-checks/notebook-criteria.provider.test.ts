@@ -8,6 +8,7 @@ const baseOptions = {
   timeoutMs: 1_000,
   maxRetries: 0,
   maxTotalBytes: 1024 * 1024,
+  retryBaseDelayMs: 0,
 };
 
 const input = {
@@ -78,5 +79,26 @@ describe('Gemini notebook criteria provider', () => {
 
     await expect(provider.suggestCriteria(input)).resolves.toEqual(expect.objectContaining({ status: 'FAILED', criteria: [] }));
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('automatically retries malformed Gemini output once', async () => {
+    const malformed = new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'not-json' }] } }] }), { status: 200 });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(malformed)
+      .mockResolvedValueOnce(response({ criteria: [{ content: 'Ghi đủ các mốc chính' }] }));
+    const provider = createGeminiNotebookCriteriaProvider({ ...baseOptions, maxRetries: 1, fetchImpl: fetchMock });
+
+    await expect(provider.suggestCriteria(input)).resolves.toEqual(expect.objectContaining({ status: 'READY' }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('automatically retries a structurally invalid criteria response once', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ criteria: [] }))
+      .mockResolvedValueOnce(response({ criteria: [{ content: 'Ghi đủ các mốc chính' }] }));
+    const provider = createGeminiNotebookCriteriaProvider({ ...baseOptions, maxRetries: 1, fetchImpl: fetchMock });
+
+    await expect(provider.suggestCriteria(input)).resolves.toEqual(expect.objectContaining({ status: 'READY' }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

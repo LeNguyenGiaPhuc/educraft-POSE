@@ -408,6 +408,7 @@ describe('BE-05 teacher calendar & activities database constraints (real Postgre
         exerciseType: 'QUIZ',
         difficulty: 'BASIC',
         lessonIds: [lesson.id],
+        closesAt: '2027-12-31T23:59:59.000Z',
       }
     );
     expect(createdActivity).not.toBeNull();

@@ -324,18 +324,18 @@ describe('Teacher Notebook Checks API (E2E)', () => {
       expect(res.body.data.id).toBe(sampleSubmissionId);
     });
 
-    it('POST /notebook-submissions/:id/analysis triggers AI analysis with 200', async () => {
-      vi.spyOn(notebookCheckService, 'analyzeSubmission').mockResolvedValue({
-        status: 'READY',
-        ocrText: 'Bài 1: Ghi chép',
+    it('POST /notebook-submissions/:id/analysis/retry requeues a failed analysis', async () => {
+      vi.spyOn(notebookCheckService, 'retrySubmissionAnalysis').mockResolvedValue({
+        processingStatus: 'PENDING',
+        analysisVersion: 2,
       });
 
       const res = await request(app)
-        .post(`/api/v1/teacher/notebook-submissions/${sampleSubmissionId}/analysis`)
+        .post(`/api/v1/teacher/notebook-submissions/${sampleSubmissionId}/analysis/retry`)
         .set('Cookie', ['educraft_session=mock_cookie']);
 
       expect(res.status).toBe(200);
-      expect(res.body.data.status).toBe('READY');
+      expect(res.body.data).toEqual({ processingStatus: 'PENDING', analysisVersion: 2 });
     });
 
     it('POST /notebook-submissions/:id/finalize finalizes submission with 200', async () => {

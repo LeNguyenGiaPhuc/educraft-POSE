@@ -181,12 +181,6 @@ export const activityService = {
             `Câu hỏi ${questionNumber}: Đáp án đúng "${q.answerKey}" phải nằm trong danh sách các lựa chọn trả lời`
           );
         }
-      } else if (exerciseType === 'WRITTEN') {
-        if (!q.markingCriteria?.trim()) {
-          throw new BadRequestError(
-            `Câu hỏi ${questionNumber}: Bài tự luận (WRITTEN) phải có tiêu chí hoặc hướng dẫn chấm bài (markingCriteria)`
-          );
-        }
       }
     }
 

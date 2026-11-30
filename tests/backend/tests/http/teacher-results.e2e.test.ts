@@ -249,5 +249,28 @@ describe('Teacher Results API (E2E)', () => {
 
       expect(resultsService.getPromptTopics).toHaveBeenCalledTimes(1);
     });
+
+    it('reads and retries one Student AI summary through assigned-subject endpoints', async () => {
+      vi.spyOn(resultsService, 'getStudentAiSummary').mockResolvedValue({
+        status: 'FAILED', summary: 'Bản gần nhất', topics: [], learningSignals: [],
+        promptCount: 4, requestedVersion: 5, processedVersion: 4,
+        generatedAt: '2026-11-29T12:00:00.000Z',
+      });
+      vi.spyOn(resultsService, 'retryStudentAiSummary').mockResolvedValue({
+        status: 'PENDING', requestedVersion: 5,
+      });
+
+      const path = `/api/v1/teacher/classroom-subjects/${classroomSubjectId}/students/${studentId}/ai-summary`;
+      const read = await request(app).get(path).set('Cookie', ['educraft_session=mock_cookie']);
+      const retry = await request(app).post(`${path}/retry`).set('Cookie', ['educraft_session=mock_cookie']);
+
+      expect(read.status).toBe(200);
+      expect(read.body.data).toMatchObject({ status: 'FAILED', summary: 'Bản gần nhất' });
+      expect(retry.status).toBe(200);
+      expect(retry.body.data).toEqual({ status: 'PENDING', requestedVersion: 5 });
+      expect(resultsService.getStudentAiSummary).toHaveBeenCalledWith(
+        mockTeacherUser.id, classroomSubjectId, studentId
+      );
+    });
   });
 });

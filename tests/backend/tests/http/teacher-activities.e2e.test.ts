@@ -255,7 +255,7 @@ describe('Teacher Activities API (E2E)', () => {
         .set('Cookie', ['educraft_session=mock_cookie'])
         .send({
           title: 'Quiz mới', description: 'Ôn tập', exerciseType: 'QUIZ', difficulty: 'BASIC',
-          lessonIds: [sampleLessonId], closesAt: null,
+          lessonIds: [sampleLessonId], closesAt: '2027-12-31T23:59:59.000Z',
           questions: [{
             prompt: 'Câu hỏi?', options: ['A', 'B', 'C', 'D'], answerKey: 'A', explanation: 'Giải thích', maxPoints: 1,
             lessonId: sampleLessonId, citations: [{ segmentId: sampleLessonId, excerpt: 'Nguồn' }],

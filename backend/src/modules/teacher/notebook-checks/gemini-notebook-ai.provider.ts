@@ -1,4 +1,9 @@
 import { AppError } from '../../../shared/errors/app-error.js';
+import {
+  isRetryableAiProviderError,
+  normalizeAiMaxRetries,
+  waitForAiRetry,
+} from '../../../shared/ai-provider-retry.js';
 import type {
   AiAnalysisResult,
   AiCriterionSuggestion,
@@ -14,6 +19,7 @@ type GeminiProviderOptions = {
   model: string;
   timeoutMs: number;
   maxRetries?: number;
+  retryBaseDelayMs?: number;
   maxReferenceImages: number;
   maxSubmissionImages: number;
   maxTotalBytes: number;
@@ -165,9 +171,15 @@ function buildEvaluationTaskPrompt(
 
 export function createGeminiNotebookAiProvider(options: GeminiProviderOptions): NotebookAiAnalysisProvider {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  const maxRetries = Math.min(3, Math.max(0, options.maxRetries ?? 0));
+  const maxRetries = normalizeAiMaxRetries(options.maxRetries);
 
-  async function generate(systemPrompt: string, taskPrompt: string, images: NotebookImageInput[], schema: JsonSchema): Promise<Record<string, unknown>> {
+  async function generate<T>(
+    systemPrompt: string,
+    taskPrompt: string,
+    images: NotebookImageInput[],
+    schema: JsonSchema,
+    mapResponse: (response: Record<string, unknown>) => T
+  ): Promise<T> {
     if (!options.apiKey || typeof fetchImpl !== 'function') {
       throw new AppError('Gemini chưa được cấu hình.', 503, 'AI_PROVIDER_UNAVAILABLE');
     }
@@ -211,21 +223,29 @@ export function createGeminiNotebookAiProvider(options: GeminiProviderOptions): 
         const body: unknown = await response.json();
         const text = textFromResponse(body);
         if (!text) throw new AppError('Gemini trả về phản hồi rỗng.', 502, 'AI_PROVIDER_INVALID_RESPONSE');
-        return parseJson(text);
+        return mapResponse(parseJson(text));
       } catch (error) {
         if (error instanceof AppError) {
-          if (error.code === 'AI_PROVIDER_RETRYABLE' && attempt < maxRetries) continue;
+          if (isRetryableAiProviderError(error) && attempt < maxRetries) {
+            await waitForAiRetry(attempt, options.retryBaseDelayMs);
+            continue;
+          }
           if (error.code === 'AI_PROVIDER_RETRYABLE') {
             throw new AppError('Gemini không thể xử lý yêu cầu hiện tại.', 502, 'AI_PROVIDER_FAILED');
           }
-          if (error.code === 'AI_PROVIDER_TIMEOUT' && attempt < maxRetries) continue;
           throw error;
         }
         if (error instanceof Error && error.name === 'AbortError') {
-          if (attempt < maxRetries) continue;
+          if (attempt < maxRetries) {
+            await waitForAiRetry(attempt, options.retryBaseDelayMs);
+            continue;
+          }
           throw new AppError('Gemini xử lý quá thời gian cho phép.', 502, 'AI_PROVIDER_TIMEOUT');
         }
-        if (attempt < maxRetries) continue;
+        if (attempt < maxRetries) {
+          await waitForAiRetry(attempt, options.retryBaseDelayMs);
+          continue;
+        }
         throw new AppError('Không thể kết nối tới Gemini.', 502, 'AI_PROVIDER_FAILED');
       } finally {
         clearTimeout(timeout);
@@ -254,27 +274,34 @@ export function createGeminiNotebookAiProvider(options: GeminiProviderOptions): 
       }
 
       try {
-        const ocr = await generate(
+        const { referenceText, submissionText } = await generate(
           NOTEBOOK_OCR_SYSTEM_PROMPT,
           buildOcrTaskPrompt(params.referenceFiles.length, params.submissionFiles.length),
           [...params.referenceFiles, ...params.submissionFiles],
-          ocrSchema
+          ocrSchema,
+          (ocr) => {
+            const referenceText = safeText(ocr.reference_text);
+            const submissionText = safeText(ocr.submission_text);
+            if (!referenceText || !submissionText) {
+              throw new AppError(
+                'Gemini không đọc được đủ nội dung ảnh để đối chiếu.',
+                502,
+                'AI_PROVIDER_INVALID_RESPONSE'
+              );
+            }
+            return { referenceText, submissionText };
+          }
         );
-        const referenceText = safeText(ocr.reference_text);
-        const submissionText = safeText(ocr.submission_text);
-        if (!referenceText || !submissionText) {
-          return failed('Gemini không đọc được đủ nội dung ảnh để đối chiếu.');
-        }
 
-        const evaluation = await generate(
+        const suggestions = await generate(
           NOTEBOOK_EVALUATION_SYSTEM_PROMPT,
           buildEvaluationTaskPrompt(params.criteria, referenceText, submissionText),
           [],
-          evaluationSchema
-        );
-        const suggestions = mapSuggestions(
-          evaluation.suggestions,
-          new Set(params.criteria.map((criterion) => criterion.id))
+          evaluationSchema,
+          (evaluation) => mapSuggestions(
+            evaluation.suggestions,
+            new Set(params.criteria.map((criterion) => criterion.id))
+          )
         );
 
         return {

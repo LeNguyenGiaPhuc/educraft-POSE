@@ -55,4 +55,17 @@ describe('Gemini Student Tutor provider', () => {
 
     await expect(provider.answer({ purpose: 'SUMMARY', subjectName: 'Vật lý', question: 'Tóm tắt bài học', history: [], sources: [source] })).rejects.toMatchObject({ code: 'AI_PROVIDER_INVALID_RESPONSE' });
   });
+
+  it('automatically retries one malformed response before surfacing an error', async () => {
+    const malformed = new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'not-json' }] } }] }), { status: 200 });
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(malformed)
+      .mockResolvedValueOnce(geminiResponse({ answer_type: 'GROUNDED', answer: 'Nước bay hơi khi nhận nhiệt.', citations: [{ segment_id: source.id }] }));
+    const provider = createGeminiStudentTutorProvider({ apiKey: 'test-key', model: 'test-model', timeoutMs: 1000, maxRetries: 1, retryBaseDelayMs: 0, fetchImpl });
+
+    await expect(provider.answer({ ...context, question: 'Khi nào nước bay hơi?', history: [], sources: [source] })).resolves.toMatchObject({
+      answerType: 'GROUNDED',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
 });

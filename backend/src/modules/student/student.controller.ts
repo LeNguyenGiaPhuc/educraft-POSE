@@ -4,6 +4,8 @@ import { BadRequestError, UnauthorizedError } from '../../shared/errors/app-erro
 import { sendSuccess } from '../../shared/http/response.js';
 import { validateMaterialFile } from '../storage/file-validation.js';
 import { studentService } from './student.service.js';
+import { studentChatService } from './student-chat.service.js';
+import { studentChatQuerySchema, studentChatTurnSchema } from './student-chat.schemas.js';
 
 function studentId(req: Request) {
   if (req.user?.role !== 'STUDENT') throw new UnauthorizedError();
@@ -15,11 +17,21 @@ async function handle<T>(res: Response, next: NextFunction, action: () => Promis
 }
 
 export const studentController = {
+  chat: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => {
+    const input = studentChatQuerySchema.parse(req.query);
+    return studentChatService.getTimeline(studentId(req), input);
+  }),
+  sendGlobalChatTurn: (req: Request, res: Response, next: NextFunction) => handle(
+    res,
+    next,
+    () => studentChatService.sendTurn(studentId(req), studentChatTurnSchema.parse(req.body))
+  ),
   workspace: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.getWorkspace(studentId(req))),
   activities: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.listActivities(studentId(req))),
   results: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.listResults(studentId(req))),
   profile: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.getProfile(studentId(req))),
   calendar: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.getCalendar(studentId(req))),
+  notifications: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.listNotifications(studentId(req))),
   conversations: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.listConversations(studentId(req))),
   lesson: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.getLesson(studentId(req), z.string().uuid().parse(req.params.lessonId))),
   summarizeLesson: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.summarizeLesson(studentId(req), z.string().uuid().parse(req.params.lessonId))),
@@ -77,4 +89,12 @@ export const studentController = {
     }).parse(req.body);
     return studentService.submitPracticeSession(studentId(req), z.string().uuid().parse(req.params.sessionId), input);
   }),
+  getPracticeSession: (req: Request, res: Response, next: NextFunction) => handle(
+    res, next,
+    () => studentService.getPracticeSession(studentId(req), z.string().uuid().parse(req.params.sessionId))
+  ),
+  retryPracticeSessionGrading: (req: Request, res: Response, next: NextFunction) => handle(
+    res, next,
+    () => studentService.retryPracticeSessionGrading(studentId(req), z.string().uuid().parse(req.params.sessionId))
+  ),
 };

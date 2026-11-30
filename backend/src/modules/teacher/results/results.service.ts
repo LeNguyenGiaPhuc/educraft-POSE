@@ -4,6 +4,7 @@ import { normalizeAcademicYear } from '../../../shared/academic-year.js';
 import { requireAssignedSubject } from '../access/teacher-subject.policy.js';
 import type { AssignedSubjectContext } from '../access/teacher-subject.policy.js';
 import { resultsRepository } from './results.repository.js';
+import { studentSummaryRepository } from '../ai-summary/student-summary.repository.js';
 import type { PromptTopicsQuery, StatisticsQuery, SubmissionQuery } from './results.schemas.js';
 
 type ExerciseSubmissionResult = NonNullable<
@@ -426,5 +427,40 @@ export const resultsService = {
         topics: normalizeTopics(item.topics),
       })),
     };
+  },
+
+  async getStudentAiSummary(actorId: string, classroomSubjectId: string, studentId: string) {
+    const context = await requireAssignedSubject(actorId, classroomSubjectId);
+    const enrollment = await resultsRepository.findStudentInClassroom(context.classroomId, studentId);
+    if (!enrollment) throw new NotFoundError('Không tìm thấy học sinh trong lớp được phân công');
+    const record = await studentSummaryRepository.find(studentId, context.classroomSubjectId);
+    if (!record) {
+      return {
+        status: 'PENDING' as const, summary: null, topics: [], learningSignals: [],
+        promptCount: 0, requestedVersion: 0, processedVersion: 0, generatedAt: null,
+      };
+    }
+    return {
+      status: record.status,
+      summary: record.summary,
+      topics: normalizeTopics(record.topics),
+      learningSignals: Array.isArray(record.learning_signals)
+        ? record.learning_signals.filter((item): item is string => typeof item === 'string')
+        : [],
+      promptCount: record.prompt_count,
+      requestedVersion: record.requested_version,
+      processedVersion: record.processed_version,
+      generatedAt: record.generated_at?.toISOString() ?? null,
+    };
+  },
+
+  async retryStudentAiSummary(actorId: string, classroomSubjectId: string, studentId: string) {
+    const context = await requireAssignedSubject(actorId, classroomSubjectId);
+    const enrollment = await resultsRepository.findStudentInClassroom(context.classroomId, studentId);
+    if (!enrollment) throw new NotFoundError('Không tìm thấy học sinh trong lớp được phân công');
+    const result = await studentSummaryRepository.retryFailed(studentId, context.classroomSubjectId, new Date());
+    if (!result) throw new NotFoundError('Chưa có bản tổng hợp AI cho học sinh này');
+    if (result.status === 'READY') throw new BadRequestError('Bản tổng hợp AI không ở trạng thái lỗi');
+    return result;
   },
 };

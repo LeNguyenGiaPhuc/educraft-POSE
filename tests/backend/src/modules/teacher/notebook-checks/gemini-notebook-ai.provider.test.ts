@@ -10,6 +10,7 @@ const baseOptions = {
   maxReferenceImages: 4,
   maxSubmissionImages: 10,
   maxTotalBytes: 1024 * 1024,
+  retryBaseDelayMs: 0,
 };
 
 const input = {
@@ -106,6 +107,29 @@ describe('Gemini notebook AI provider', () => {
     await expect(provider.analyzeSubmission(input)).resolves.toEqual(expect.objectContaining({
       status: 'READY',
     }));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('automatically retries malformed OCR output once', async () => {
+    const malformed = new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'not-json' }] } }] }), { status: 200 });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(malformed)
+      .mockResolvedValueOnce(response({ reference_text: 'Bài mẫu', submission_text: 'Bài nộp' }))
+      .mockResolvedValueOnce(response({ suggestions: [] }));
+    const provider = createGeminiNotebookAiProvider({ ...baseOptions, maxRetries: 1, fetchImpl: fetchMock });
+
+    await expect(provider.analyzeSubmission(input)).resolves.toEqual(expect.objectContaining({ status: 'READY' }));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('automatically retries OCR output that is missing required readable text', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ reference_text: '', submission_text: 'Bài nộp' }))
+      .mockResolvedValueOnce(response({ reference_text: 'Bài mẫu', submission_text: 'Bài nộp' }))
+      .mockResolvedValueOnce(response({ suggestions: [] }));
+    const provider = createGeminiNotebookAiProvider({ ...baseOptions, maxRetries: 1, fetchImpl: fetchMock });
+
+    await expect(provider.analyzeSubmission(input)).resolves.toEqual(expect.objectContaining({ status: 'READY' }));
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 

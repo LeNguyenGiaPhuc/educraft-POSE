@@ -1,4 +1,9 @@
 import { AppError } from '../../../shared/errors/app-error.js';
+import {
+  isRetryableAiProviderError,
+  normalizeAiMaxRetries,
+  waitForAiRetry,
+} from '../../../shared/ai-provider-retry.js';
 import { NOTEBOOK_CRITERIA_SYSTEM_PROMPT } from './notebook-criteria-system-prompt.js';
 import type {
   NotebookCriteriaSuggestionParams,
@@ -11,6 +16,7 @@ type GeminiNotebookCriteriaProviderOptions = {
   model: string;
   timeoutMs: number;
   maxRetries?: number;
+  retryBaseDelayMs?: number;
   maxTotalBytes: number;
   fetchImpl?: typeof fetch;
 };
@@ -112,9 +118,12 @@ export function createGeminiNotebookCriteriaProvider(
   options: GeminiNotebookCriteriaProviderOptions
 ): NotebookCriteriaSuggestionProvider {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  const maxRetries = Math.min(3, Math.max(0, options.maxRetries ?? 0));
+  const maxRetries = normalizeAiMaxRetries(options.maxRetries);
 
-  async function generate(params: NotebookCriteriaSuggestionParams): Promise<Record<string, unknown>> {
+  async function generate<T>(
+    params: NotebookCriteriaSuggestionParams,
+    mapResponse: (response: Record<string, unknown>) => T
+  ): Promise<T> {
     if (!options.apiKey || typeof fetchImpl !== 'function') {
       throw new AppError('Gemini chưa được cấu hình.', 503, 'AI_PROVIDER_UNAVAILABLE');
     }
@@ -147,18 +156,27 @@ export function createGeminiNotebookCriteriaProvider(
         }
         const text = textFromResponse(await response.json());
         if (!text) throw new AppError('Gemini trả về phản hồi rỗng.', 502, 'AI_PROVIDER_INVALID_RESPONSE');
-        return parseJson(text);
+        return mapResponse(parseJson(text));
       } catch (error) {
         if (error instanceof AppError) {
-          if (error.code === 'AI_PROVIDER_RETRYABLE' && attempt < maxRetries) continue;
+          if (isRetryableAiProviderError(error) && attempt < maxRetries) {
+            await waitForAiRetry(attempt, options.retryBaseDelayMs);
+            continue;
+          }
           if (error.code === 'AI_PROVIDER_RETRYABLE') throw new AppError('Gemini không thể xử lý yêu cầu hiện tại.', 502, 'AI_PROVIDER_FAILED');
           throw error;
         }
         if (error instanceof Error && error.name === 'AbortError') {
-          if (attempt < maxRetries) continue;
+          if (attempt < maxRetries) {
+            await waitForAiRetry(attempt, options.retryBaseDelayMs);
+            continue;
+          }
           throw new AppError('Gemini xử lý quá thời gian cho phép.', 502, 'AI_PROVIDER_TIMEOUT');
         }
-        if (attempt < maxRetries) continue;
+        if (attempt < maxRetries) {
+          await waitForAiRetry(attempt, options.retryBaseDelayMs);
+          continue;
+        }
         throw new AppError('Không thể kết nối tới Gemini.', 502, 'AI_PROVIDER_FAILED');
       } finally {
         clearTimeout(timeout);
@@ -176,7 +194,8 @@ export function createGeminiNotebookCriteriaProvider(
       if (totalBytes > options.maxTotalBytes) return { status: 'FAILED', message: 'Tổng dung lượng ảnh vượt quá giới hạn cho phép.', criteria: [] };
 
       try {
-        return { status: 'READY', criteria: mapCriteria(await generate(params)) };
+        const criteria = await generate(params, mapCriteria);
+        return { status: 'READY', criteria };
       } catch (error) {
         if (error instanceof AppError && error.code === 'AI_PROVIDER_UNAVAILABLE') {
           return { status: 'UNAVAILABLE', message: error.message, criteria: [] };

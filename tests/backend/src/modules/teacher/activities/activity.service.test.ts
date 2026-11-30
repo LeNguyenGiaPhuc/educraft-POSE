@@ -313,7 +313,7 @@ describe('ActivityService', () => {
       ).rejects.toThrow(/phải nằm trong danh sách các lựa chọn/);
     });
 
-    it('validates WRITTEN question requires markingCriteria', async () => {
+    it('allows a WRITTEN question without marking criteria for manual Teacher grading', async () => {
       vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
@@ -321,19 +321,24 @@ describe('ActivityService', () => {
       } as any);
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
 
-      await expect(
-        activityService.putQuestions('tea-1', 'act-1', {
+      vi.spyOn(prisma.lesson, 'findMany').mockResolvedValue([{ id: 'les-1' }] as any);
+      const save = vi.spyOn(activityRepository, 'putQuestionsAtomically').mockResolvedValue({
+        id: 'act-1',
+      } as any);
+
+      await expect(activityService.putQuestions('tea-1', 'act-1', {
           questions: [
             {
               prompt: 'Trình bày ý kiến về tác phẩm?',
+              answerKey: 'Bài tham khảo',
               explanation: '',
               maxPoints: 5,
               lessonId: 'les-1',
               citations: [],
             },
           ],
-        })
-      ).rejects.toThrow(/tiêu chí hoặc hướng dẫn chấm bài/);
+        })).resolves.toEqual({ id: 'act-1' });
+      expect(save).toHaveBeenCalledOnce();
     });
 
     it('rejects if question references a lesson not in this classroom subject', async () => {

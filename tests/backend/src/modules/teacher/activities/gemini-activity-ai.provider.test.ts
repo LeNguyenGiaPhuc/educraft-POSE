@@ -8,6 +8,7 @@ const baseOptions = {
   model: 'gemini-test',
   timeoutMs: 1_000,
   maxContextBytes: 20_000,
+  retryBaseDelayMs: 0,
 };
 
 const baseParams = {
@@ -95,6 +96,7 @@ describe('Gemini activity AI provider', () => {
     expect(body.systemInstruction.parts[0].text).not.toContain('segment-1');
     expect(body.contents[0].parts[0].text).toContain('segment-1');
     expect(body.contents[0].parts[0].text).toContain(baseParams.teacherInstructions);
+    expect(body.contents[0].parts[0].text).toContain('excerpt phải được sao chép nguyên văn');
     expect(body.generationConfig.responseSchema.type).toBe('OBJECT');
     expect(body.generationConfig.responseSchema.properties.questions.type).toBe('ARRAY');
     expect(body.generationConfig.responseSchema.properties.questions.items.properties.options.type).toBe('ARRAY');
@@ -115,6 +117,31 @@ describe('Gemini activity AI provider', () => {
 
   it('retries a transient Gemini response up to maxRetries', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(response({ error: 'busy' }, 503)).mockResolvedValueOnce(response(quizResponse()));
+    const provider = createGeminiActivityAiProvider({ ...baseOptions, maxRetries: 1, fetchImpl: fetchMock });
+
+    await expect(provider.generateDraft(baseParams)).resolves.toEqual(expect.objectContaining({ status: 'READY' }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('automatically retries a malformed Gemini response once', async () => {
+    const malformed = new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'not-json' }] } }] }), { status: 200 });
+    const fetchMock = vi.fn().mockResolvedValueOnce(malformed).mockResolvedValueOnce(response(quizResponse()));
+    const provider = createGeminiActivityAiProvider({ ...baseOptions, maxRetries: 1, fetchImpl: fetchMock });
+
+    await expect(provider.generateDraft(baseParams)).resolves.toEqual(expect.objectContaining({ status: 'READY' }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('automatically retries when Gemini returns a citation outside the supplied source', async () => {
+    const invalidCitation = {
+      questions: [{
+        ...quizResponse().questions[0],
+        citations: [{ segment_id: 'segment-1', excerpt: 'không có trong nguồn' }],
+      }],
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response(invalidCitation))
+      .mockResolvedValueOnce(response(quizResponse()));
     const provider = createGeminiActivityAiProvider({ ...baseOptions, maxRetries: 1, fetchImpl: fetchMock });
 
     await expect(provider.generateDraft(baseParams)).resolves.toEqual(expect.objectContaining({ status: 'READY' }));

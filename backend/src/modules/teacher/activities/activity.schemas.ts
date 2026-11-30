@@ -62,6 +62,7 @@ export const exerciseDraftSchema = aiDraftSchema.extend({
 
 export const publishExerciseActivitySchema = createActivitySchema
   .extend({
+    closesAt: z.string().datetime({ message: 'Hạn nộp bài là bắt buộc và phải là định dạng ISO 8601 hợp lệ' }),
     questions: putQuestionsSchema.shape.questions,
   })
   .superRefine((input, context) => {
@@ -90,19 +91,12 @@ export const publishExerciseActivitySchema = createActivitySchema
             message: 'Tự luận cần đáp án tham khảo.',
           });
         }
-        if (!question.markingCriteria?.trim()) {
-          context.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['questions', index, 'markingCriteria'],
-            message: 'Tự luận cần tiêu chí chấm.',
-          });
-        }
       }
     });
   });
 
 export const reopenActivitySchema = z.object({
-  closesAt: z.string().datetime({ message: 'Hạn nộp bài mới phải là định dạng ISO 8601 hợp lệ' }).nullable().optional(),
+  closesAt: z.string().datetime({ message: 'Hạn nộp bài mới là bắt buộc và phải là định dạng ISO 8601 hợp lệ' }),
 });
 
 export const activityIdParamSchema = z.object({

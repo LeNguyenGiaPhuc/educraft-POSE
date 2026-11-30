@@ -1,7 +1,11 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../lib/prisma.js';
+import { enqueueDeadlineCloseJob } from '../../automation/deadline-jobs.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../shared/errors/app-error.js';
 import { requireAssignedSubjectForMutation } from '../access/teacher-subject.policy.js';
+import { upsertExerciseDeadlineEvent } from './exercise-deadline-event.repository.js';
+import { exerciseDeadlineSourceKey } from './exercise-deadline-event.repository.js';
+import { requireFutureActivityDeadline } from './activity-deadline.js';
 import {
   requireQuestionCitations,
   validateExerciseQuestionShape,
@@ -25,6 +29,35 @@ async function lockActivityForContentMutation(
 }
 
 export const activityRepository = {
+  async findReminderContext(activityId: string) {
+    const activity = await prisma.activity.findUnique({
+      where: { id: activityId },
+      select: {
+        title: true,
+        kind: true,
+        status: true,
+        closes_at: true,
+        deadline_version: true,
+        classroomSubject: {
+          select: { classroom: { select: { id: true, status: true } } },
+        },
+        exercise: {
+          select: { submissions: { select: { student_id: true } } },
+        },
+      },
+    });
+    if (!activity?.closes_at || activity.kind !== 'EXERCISE') return null;
+    return {
+      title: activity.title,
+      classroomId: activity.classroomSubject.classroom.id,
+      classroomStatus: activity.classroomSubject.classroom.status,
+      isOpen: activity.status === 'PUBLISHED',
+      deadline: activity.closes_at,
+      deadlineVersion: activity.deadline_version,
+      submittedStudentIds: activity.exercise?.submissions.map(({ student_id }) => student_id) ?? [],
+    };
+  },
+
   async listActivities(classroomSubjectId: string) {
     return prisma.activity.findMany({
       where: {
@@ -83,6 +116,10 @@ export const activityRepository = {
               },
             },
           },
+        },
+        scheduleEvents: {
+          where: { source_key: exerciseDeadlineSourceKey(activityId) },
+          orderBy: { updated_at: 'desc' },
         },
         classroomSubject: {
           include: {
@@ -166,6 +203,7 @@ export const activityRepository = {
     input: CreateActivityInput & { questions: QuestionInput[] }
   ) {
     return prisma.$transaction(async (tx) => {
+      const deadline = requireFutureActivityDeadline(input.closesAt);
       const context = await requireAssignedSubjectForMutation(tx, actorId, classroomSubjectId);
       const selectedLessons = await tx.lesson.findMany({
         where: {
@@ -216,7 +254,7 @@ export const activityRepository = {
           lessonId: segment.materialVersion.material.lesson_id,
         }));
 
-      requireQuestionCitations(input.questions);
+      requireQuestionCitations(input.exerciseType, input.questions);
       validateQuestionSources(input.questions, selectedLessonIds, eligibleSegments);
 
       const activity = await tx.activity.create({
@@ -228,9 +266,29 @@ export const activityRepository = {
           description: input.description,
           status: 'PUBLISHED',
           published_at: new Date(),
-          closes_at: input.closesAt ? new Date(input.closesAt) : null,
+          closes_at: deadline,
+          deadline_version: 1,
         },
       });
+
+      if (activity.closes_at) {
+        await upsertExerciseDeadlineEvent(tx, {
+          activityId: activity.id,
+          classroomSubjectId,
+          createdById: actorId,
+          exerciseType: input.exerciseType,
+          title: input.title,
+          description: input.description,
+          deadline: activity.closes_at,
+          publishedAt: activity.published_at ?? new Date(),
+        });
+        await enqueueDeadlineCloseJob(tx, {
+          kind: 'ACTIVITY',
+          resourceId: activity.id,
+          deadline: activity.closes_at,
+          deadlineVersion: activity.deadline_version,
+        });
+      }
 
       await tx.exerciseActivity.create({
         data: {
@@ -295,7 +353,7 @@ export const activityRepository = {
     input: UpdateActivityInput
   ) {
     return prisma.$transaction(async (tx) => {
-      const existing = await tx.activity.findUnique({
+      let existing = await tx.activity.findUnique({
         where: { id: activityId },
         include: {
           exercise: {
@@ -313,6 +371,18 @@ export const activityRepository = {
       await requireAssignedSubjectForMutation(tx, actorId, existing.classroom_subject_id);
 
       await lockActivityForContentMutation(tx, activityId);
+      const locked = await tx.activity.findUnique({
+        where: { id: activityId },
+        include: {
+          exercise: {
+            include: {
+              _count: { select: { submissions: true } },
+            },
+          },
+        },
+      });
+      if (!locked) throw new NotFoundError('Không tìm thấy hoạt động');
+      existing = locked;
 
       // Check submission lock for lesson links
       if (input.lessonIds !== undefined) {
@@ -360,15 +430,46 @@ export const activityRepository = {
         });
       }
 
-      // Update activity details
-      await tx.activity.update({
+      // Update activity details and invalidate superseded deadline jobs.
+      const nextClosesAt = input.closesAt !== undefined
+        ? (input.closesAt ? new Date(input.closesAt) : null)
+        : existing.closes_at;
+      const normalizedPublishedDeadline = existing.status === 'PUBLISHED'
+        ? requireFutureActivityDeadline(nextClosesAt)
+        : nextClosesAt;
+      const deadlineChanged = input.closesAt !== undefined &&
+        nextClosesAt?.getTime() !== existing.closes_at?.getTime();
+      const eventChanged = deadlineChanged || input.title !== undefined || input.description !== undefined;
+      const updatedActivity = await tx.activity.update({
         where: { id: activityId },
         data: {
           title: input.title !== undefined ? input.title : existing.title,
           description: input.description !== undefined ? input.description : existing.description,
-          closes_at: input.closesAt !== undefined ? (input.closesAt ? new Date(input.closesAt) : null) : existing.closes_at,
+          closes_at: normalizedPublishedDeadline,
+          deadline_version: deadlineChanged
+            ? existing.deadline_version + 1
+            : existing.deadline_version,
         },
       });
+
+      if (eventChanged && updatedActivity.status === 'PUBLISHED' && updatedActivity.closes_at) {
+        await upsertExerciseDeadlineEvent(tx, {
+          activityId: updatedActivity.id,
+          classroomSubjectId: existing.classroom_subject_id,
+          createdById: existing.created_by_id,
+          exerciseType: existing.exercise?.exercise_type ?? 'WRITTEN',
+          title: updatedActivity.title,
+          description: updatedActivity.description,
+          deadline: updatedActivity.closes_at,
+          publishedAt: existing.published_at ?? new Date(),
+        });
+        await enqueueDeadlineCloseJob(tx, {
+          kind: 'ACTIVITY',
+          resourceId: updatedActivity.id,
+          deadline: updatedActivity.closes_at,
+          deadlineVersion: updatedActivity.deadline_version,
+        });
+      }
 
       return this.findActivityById(activityId, tx);
     });
@@ -380,7 +481,7 @@ export const activityRepository = {
     input: UpdateExerciseContentInput
   ) {
     return prisma.$transaction(async (tx) => {
-      const existing = await tx.activity.findUnique({
+      let existing = await tx.activity.findUnique({
         where: { id: activityId },
         include: { exercise: true },
       });
@@ -391,6 +492,13 @@ export const activityRepository = {
 
       await requireAssignedSubjectForMutation(tx, actorId, existing.classroom_subject_id);
       await lockActivityForContentMutation(tx, activityId);
+      const locked = await tx.activity.findUnique({
+        where: { id: activityId },
+        include: { exercise: true },
+      });
+      if (!locked?.exercise) throw new NotFoundError('Không tìm thấy hoạt động bài tập');
+      existing = locked;
+      if (!existing.exercise) throw new NotFoundError('Không tìm thấy hoạt động bài tập');
 
       const submissionCount = await tx.exerciseSubmission.count({
         where: { activity_id: activityId },
@@ -401,7 +509,7 @@ export const activityRepository = {
 
       validateExerciseQuestionShape(existing.exercise.exercise_type, input.questions);
       if (existing.status !== 'DRAFT') {
-        requireQuestionCitations(input.questions);
+        requireQuestionCitations(existing.exercise.exercise_type, input.questions);
       }
 
       const selectedLessons = await tx.lesson.findMany({
@@ -448,16 +556,45 @@ export const activityRepository = {
       }));
       validateQuestionSources(input.questions, selectedLessonIds, eligibleSegments);
 
-      await tx.activity.update({
+      const nextClosesAt = input.closesAt !== undefined
+        ? (input.closesAt ? new Date(input.closesAt) : null)
+        : existing.closes_at;
+      const normalizedPublishedDeadline = existing.status === 'PUBLISHED'
+        ? requireFutureActivityDeadline(nextClosesAt)
+        : nextClosesAt;
+      const deadlineChanged = input.closesAt !== undefined &&
+        nextClosesAt?.getTime() !== existing.closes_at?.getTime();
+      const eventChanged = deadlineChanged || existing.status === 'PUBLISHED';
+      const updatedActivity = await tx.activity.update({
         where: { id: activityId },
         data: {
           title: input.title,
           description: input.description,
-          closes_at: input.closesAt !== undefined
-            ? (input.closesAt ? new Date(input.closesAt) : null)
-            : existing.closes_at,
+          closes_at: normalizedPublishedDeadline,
+          deadline_version: deadlineChanged
+            ? existing.deadline_version + 1
+            : existing.deadline_version,
         },
       });
+
+      if (eventChanged && updatedActivity.status === 'PUBLISHED' && updatedActivity.closes_at) {
+        await upsertExerciseDeadlineEvent(tx, {
+          activityId: updatedActivity.id,
+          classroomSubjectId: existing.classroom_subject_id,
+          createdById: existing.created_by_id,
+          exerciseType: existing.exercise.exercise_type,
+          title: updatedActivity.title,
+          description: updatedActivity.description,
+          deadline: updatedActivity.closes_at,
+          publishedAt: existing.published_at ?? new Date(),
+        });
+        await enqueueDeadlineCloseJob(tx, {
+          kind: 'ACTIVITY',
+          resourceId: updatedActivity.id,
+          deadline: updatedActivity.closes_at,
+          deadlineVersion: updatedActivity.deadline_version,
+        });
+      }
 
       await tx.exerciseActivity.update({
         where: { activity_id: activityId },
@@ -521,7 +658,7 @@ export const activityRepository = {
 
   async deleteActivityAtomically(actorId: string, activityId: string) {
     return prisma.$transaction(async (tx) => {
-      const existing = await tx.activity.findUnique({
+      let existing = await tx.activity.findUnique({
         where: { id: activityId },
       });
 
@@ -532,6 +669,9 @@ export const activityRepository = {
       await requireAssignedSubjectForMutation(tx, actorId, existing.classroom_subject_id);
 
       await lockActivityForContentMutation(tx, activityId);
+      const locked = await tx.activity.findUnique({ where: { id: activityId } });
+      if (!locked) throw new NotFoundError('Không tìm thấy hoạt động');
+      existing = locked;
 
       const submissionCount = await tx.exerciseSubmission.count({
         where: { activity_id: activityId },
@@ -590,7 +730,7 @@ export const activityRepository = {
     questions: QuestionInput[]
   ) {
     return prisma.$transaction(async (tx) => {
-      const existing = await tx.activity.findUnique({
+      let existing = await tx.activity.findUnique({
         where: { id: activityId },
         include: {
           exercise: {
@@ -608,6 +748,17 @@ export const activityRepository = {
       await requireAssignedSubjectForMutation(tx, actorId, existing.classroom_subject_id);
 
       await lockActivityForContentMutation(tx, activityId);
+      const locked = await tx.activity.findUnique({
+        where: { id: activityId },
+        include: {
+          exercise: {
+            include: { lessons: { select: { lesson_id: true } } },
+          },
+        },
+      });
+      if (!locked?.exercise) throw new NotFoundError('Không tìm thấy hoạt động bài tập');
+      existing = locked;
+      if (!existing.exercise) throw new NotFoundError('Không tìm thấy hoạt động bài tập');
 
       const submissionCount = await tx.exerciseSubmission.count({
         where: { activity_id: activityId },
@@ -619,7 +770,7 @@ export const activityRepository = {
 
       validateExerciseQuestionShape(existing.exercise.exercise_type, questions);
       if (existing.status !== 'DRAFT') {
-        requireQuestionCitations(questions);
+        requireQuestionCitations(existing.exercise.exercise_type, questions);
       }
 
       const selectedLessonIds = new Set(existing.exercise.lessons.map((lesson) => lesson.lesson_id));
@@ -706,7 +857,7 @@ export const activityRepository = {
 
   async publishActivityAtomically(actorId: string, activityId: string) {
     return prisma.$transaction(async (tx) => {
-      const existing = await tx.activity.findUnique({
+      let existing = await tx.activity.findUnique({
         where: { id: activityId },
         include: {
           exercise: {
@@ -727,6 +878,27 @@ export const activityRepository = {
         actorId,
         existing.classroom_subject_id
       );
+
+      await lockActivityForContentMutation(tx, activityId);
+      const locked = await tx.activity.findUnique({
+        where: { id: activityId },
+        include: {
+          exercise: {
+            include: {
+              lessons: { select: { lesson_id: true } },
+              _count: { select: { questions: true } },
+            },
+          },
+        },
+      });
+      if (!locked?.exercise) throw new NotFoundError('Không tìm thấy hoạt động');
+      existing = locked;
+      if (!existing.exercise) throw new NotFoundError('Không tìm thấy hoạt động');
+      if (existing.status === 'CLOSED') {
+        throw new BadRequestError('Hoạt động đã đóng. Hãy dùng chức năng mở lại để nhập hạn mới.');
+      }
+
+      const deadline = requireFutureActivityDeadline(existing.closes_at);
 
       if (existing.exercise._count.questions === 0) {
         throw new BadRequestError('Hoạt động phải có ít nhất 1 câu hỏi để xuất bản');
@@ -798,7 +970,7 @@ export const activityRepository = {
 
       validateExerciseQuestionShape(existing.exercise.exercise_type, questionsForValidation);
       const selectedLessonIds = new Set(existing.exercise.lessons.map((lesson) => lesson.lesson_id));
-      requireQuestionCitations(questionsForValidation);
+      requireQuestionCitations(existing.exercise.exercise_type, questionsForValidation);
       validateQuestionSources(
         questionsForValidation,
         selectedLessonIds,
@@ -835,13 +1007,37 @@ export const activityRepository = {
       }
 
       const now = new Date();
-      await tx.activity.update({
+      const deadlineVersion = existing.closes_at
+        ? Math.max(1, existing.deadline_version)
+        : existing.deadline_version;
+      const published = await tx.activity.update({
         where: { id: activityId },
         data: {
           status: 'PUBLISHED',
           published_at: existing.published_at ?? now,
+          closes_at: deadline,
+          deadline_version: deadlineVersion,
         },
       });
+
+      if (published.closes_at) {
+        await upsertExerciseDeadlineEvent(tx, {
+          activityId: published.id,
+          classroomSubjectId: published.classroom_subject_id,
+          createdById: actorId,
+          exerciseType: existing.exercise.exercise_type,
+          title: existing.title,
+          description: existing.description,
+          deadline: published.closes_at,
+          publishedAt: published.published_at ?? now,
+        });
+        await enqueueDeadlineCloseJob(tx, {
+          kind: 'ACTIVITY',
+          resourceId: published.id,
+          deadline: published.closes_at,
+          deadlineVersion: published.deadline_version,
+        });
+      }
 
       // Idempotent notification creation
       const activeEnrollments = await tx.classroomEnrollment.findMany({
@@ -893,12 +1089,30 @@ export const activityRepository = {
         where: { id: activityId },
         data: {
           status: 'CLOSED',
-          closes_at: new Date(),
         },
       });
 
       return this.findActivityById(activityId, tx);
     });
+  },
+
+  async autoCloseActivity(input: {
+    activityId: string;
+    expectedDeadline: Date;
+    deadlineVersion: number;
+    now: Date;
+  }): Promise<boolean> {
+    const updated = await prisma.activity.updateMany({
+      where: {
+        id: input.activityId,
+        kind: 'EXERCISE',
+        status: 'PUBLISHED',
+        closes_at: input.expectedDeadline,
+        deadline_version: input.deadlineVersion,
+      },
+      data: { status: 'CLOSED' },
+    });
+    return updated.count === 1;
   },
 
   async reopenActivityAtomically(
@@ -907,8 +1121,9 @@ export const activityRepository = {
     input: ReopenActivityInput
   ) {
     return prisma.$transaction(async (tx) => {
-      const existing = await tx.activity.findUnique({
+      let existing = await tx.activity.findUnique({
         where: { id: activityId },
+        include: { exercise: true },
       });
 
       if (!existing) {
@@ -916,18 +1131,48 @@ export const activityRepository = {
       }
 
       await requireAssignedSubjectForMutation(tx, actorId, existing.classroom_subject_id);
+      await lockActivityForContentMutation(tx, activityId);
+      const locked = await tx.activity.findUnique({
+        where: { id: activityId },
+        include: { exercise: true },
+      });
+      if (!locked) throw new NotFoundError('Không tìm thấy hoạt động');
+      existing = locked;
 
       if (existing.status !== 'CLOSED') {
         throw new BadRequestError('Chỉ có thể mở lại hoạt động đã đóng (CLOSED)');
       }
+      if (!existing.exercise) throw new NotFoundError('Không tìm thấy hoạt động bài tập');
+      const deadline = requireFutureActivityDeadline(input.closesAt);
 
-      await tx.activity.update({
+      const deadlineVersion = existing.deadline_version + 1;
+      const reopened = await tx.activity.update({
         where: { id: activityId },
         data: {
           status: 'PUBLISHED',
-          closes_at: input.closesAt ? new Date(input.closesAt) : null,
+          closes_at: deadline,
+          deadline_version: deadlineVersion,
         },
       });
+
+      if (reopened.closes_at) {
+        await upsertExerciseDeadlineEvent(tx, {
+          activityId: reopened.id,
+          classroomSubjectId: reopened.classroom_subject_id,
+          createdById: actorId,
+          exerciseType: existing.exercise.exercise_type,
+          title: existing.title,
+          description: existing.description,
+          deadline: reopened.closes_at,
+          publishedAt: existing.published_at ?? new Date(),
+        });
+        await enqueueDeadlineCloseJob(tx, {
+          kind: 'ACTIVITY',
+          resourceId: reopened.id,
+          deadline: reopened.closes_at,
+          deadlineVersion: reopened.deadline_version,
+        });
+      }
 
       return this.findActivityById(activityId, tx);
     });
