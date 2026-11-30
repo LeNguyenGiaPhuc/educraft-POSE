@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, RotateCcw } from 'lucide-react'
+import { AlertCircle, ArrowRight, RotateCcw } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../../../lib/api/client'
 import { teacherActivitiesApi } from '../../../lib/api/teacher/activities'
@@ -179,12 +179,19 @@ export function ClassStatisticsPage({ classroomSubjectId, embedded = false }: { 
     return <div className={embedded ? 'tw-statistics' : 'page-content'}><EmptyState title="Chọn một môn được phân công" detail="Mở Lớp của tôi để xem thống kê đúng lớp và môn." /></div>
   }
 
-  if (isLoading) return <div className={embedded ? 'tw-statistics' : 'page-content'}><p>Đang tải thống kê...</p></div>
+  if (isLoading) return <div className={embedded ? 'tw-statistics' : 'page-content'}><p role="status">Đang tải thống kê...</p></div>
 
   if (loadError || !statistics) {
     return (
       <div className={embedded ? 'tw-statistics' : 'page-content'}>
-        <div className="ti-empty" role="alert"><AlertCircle size={26} /><strong>Không thể tải thống kê</strong><p>{loadError}</p><button type="button" className="ti-button" onClick={() => setReloadKey((value) => value + 1)}><RotateCcw size={14} /> Thử lại</button></div>
+        <div className="ti-empty" role="alert">
+          <AlertCircle size={26} />
+          <strong>Không thể tải thống kê</strong>
+          <p>{loadError}</p>
+          <button type="button" className="ti-button primary" onClick={() => setReloadKey((value) => value + 1)}>
+            <RotateCcw size={15} /> Thử lại
+          </button>
+        </div>
       </div>
     )
   }
@@ -199,48 +206,166 @@ export function ClassStatisticsPage({ classroomSubjectId, embedded = false }: { 
     selectedActivity?.kind,
     selectedPeriodId
   )
+  const totalActivities = statistics.exercise.activityCount + statistics.notebook.activityCount
 
   return (
-    <div className={embedded ? 'tw-statistics' : 'page-content'}>
+    <div className={embedded ? 'tw-statistics ti-stack' : 'page-content ti-stack'}>
       {!embedded && <TeacherBackButton fallbackTo={workspacePath} />}
-      <div className="page-heading"><h1>Thống kê học tập</h1><p>{context.classroom.name} · {context.subject.name} — tổng hợp theo các hoạt động đã ghi nhận.</p></div>
+      <div className="page-heading">
+        <h1>Thống kê học tập</h1>
+        <p>{context.classroom.name} · {context.subject.name} — tổng hợp hoạt động đã công bố và đóng nhận bài.</p>
+      </div>
+
       <section className="ti-card ti-scope-card" aria-label="Phạm vi thống kê">
         <div className="ti-scope-controls">
-          <label className="ti-field" htmlFor="statistics-activity">Phạm vi hoạt động<select id="statistics-activity" value={selectedActivityId} onChange={(event) => changeActivity(event.target.value)}>
-            <option value="">Tất cả hoạt động</option>
-            {activityOptions.map((activity) => (
-              <option value={activity.id} key={activity.id}>
-                {activity.title} · {activity.kind === 'EXERCISE' ? 'Quiz / tự luận' : 'Kiểm tra vở'}
-              </option>
-            ))}
-          </select></label>
-          {selectedActivity?.kind === 'NOTEBOOK_CHECK' && periodsActivityId === selectedActivityId && <label className="ti-field" htmlFor="statistics-period">Đợt kiểm tra<select id="statistics-period" value={selectedPeriodId} onChange={(event) => changePeriod(event.target.value)}><option value="">Tất cả đợt</option>{notebookPeriods.map((period) => <option value={period.id} key={period.id}>Đợt {period.periodNo}</option>)}</select></label>}
+          <label className="ti-field" htmlFor="statistics-activity">
+            Phạm vi hoạt động
+            <select id="statistics-activity" value={selectedActivityId} onChange={(event) => changeActivity(event.target.value)}>
+              <option value="">Tất cả hoạt động</option>
+              {activityOptions.map((activity) => (
+                <option value={activity.id} key={activity.id}>
+                  {activity.title} · {activity.kind === 'EXERCISE' ? 'Quiz / tự luận' : 'Kiểm tra vở'}
+                </option>
+              ))}
+            </select>
+          </label>
+          {selectedActivity?.kind === 'NOTEBOOK_CHECK' && periodsActivityId === selectedActivityId && (
+            <label className="ti-field" htmlFor="statistics-period">
+              Đợt kiểm tra
+              <select id="statistics-period" value={selectedPeriodId} onChange={(event) => changePeriod(event.target.value)}>
+                <option value="">Tất cả đợt</option>
+                {notebookPeriods.map((period) => (
+                  <option value={period.id} key={period.id}>Đợt {period.periodNo}</option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
         <div className="ti-scope-summary">
           <p className="ti-muted">
-            {selectedActivity ? `Đang xem riêng: ${selectedActivity.title}.` : 'Đang xem số liệu tổng hợp của môn học.'}
+            {selectedActivity ? `Đang xem riêng: ${selectedActivity.title}.` : 'Đang xem số liệu tổng hợp toàn môn học.'}
           </p>
-          <Link className="ti-button" to={submissionsPath}>Xem bài nộp{selectedActivity ? ' của hoạt động này' : ''}</Link>
+          <Link className="ti-button" to={submissionsPath}>
+            <span>Xem bài nộp{selectedActivity ? ' của hoạt động này' : ''}</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </div>
       </section>
 
-      <section className="ti-card">
-        <h2>Quiz & tự luận</h2>
-        <div className="ti-table-wrap">
-          <table className="ti-table"><thead><tr><th>Hoạt động</th><th>Đã nộp / cần nộp</th><th>Trạng thái chấm</th><th>Điểm trung bình</th><th>Tỷ lệ nộp</th></tr></thead><tbody><tr><td>{statistics.exercise.activityCount}</td><td>{statistics.exercise.submittedSubmissions}/{statistics.exercise.expectedSubmissions}</td><td>{statistics.exercise.gradedSubmissions} đã chấm · {statistics.exercise.pendingSubmissions} đang chấm · {statistics.exercise.failedSubmissions} lỗi</td><td>{statistics.exercise.averageScore === null ? 'Chưa có điểm' : statistics.exercise.averageScore.toFixed(1)}</td><td>{formatRate(statistics.exercise.submissionRate)}</td></tr></tbody></table>
-        </div>
+      <section className="ti-kpi-grid" aria-label="Số liệu nổi bật">
+        <article className="ti-kpi-card is-lavender">
+          <span>Hoạt động đã ghi nhận</span>
+          <strong>{totalActivities}</strong>
+          <small>{statistics.exercise.activityCount} bài tập · {statistics.notebook.activityCount} kiểm tra vở</small>
+        </article>
+        <article className="ti-kpi-card is-matcha">
+          <span>Tỷ lệ nộp bài tập</span>
+          <strong>{formatRate(statistics.exercise.submissionRate)}</strong>
+          <small>{statistics.exercise.submittedSubmissions}/{statistics.exercise.expectedSubmissions} lượt đã nộp</small>
+        </article>
+        <article className="ti-kpi-card is-butter">
+          <span>Điểm trung bình bài tập</span>
+          <strong>{statistics.exercise.averageScore === null ? 'Chưa có' : statistics.exercise.averageScore.toFixed(1)}</strong>
+          <small>{statistics.exercise.gradedSubmissions} bài đã chấm</small>
+        </article>
+        <article className="ti-kpi-card is-clay">
+          <span>Kiểm tra vở đã chốt</span>
+          <strong>{statistics.notebook.finalizedSubmissions}/{statistics.notebook.submittedSubmissions}</strong>
+          <small>{statistics.notebook.periodCount} đợt · {formatRate(statistics.notebook.finalizationRate)} hoàn tất</small>
+        </article>
       </section>
 
-      <section className="ti-card">
-        <h2>Kiểm tra vở</h2>
-        <p>{statistics.notebook.activityCount} hoạt động · {statistics.notebook.periodCount} đợt · {statistics.notebook.submittedSubmissions}/{statistics.notebook.expectedSubmissions} bài đã nộp · {statistics.notebook.finalizedSubmissions} bài đã chốt.</p>
-        <p className="ti-muted">Tỷ lệ nộp: {formatRate(statistics.notebook.submissionRate)} · Tỷ lệ đã chốt: {formatRate(statistics.notebook.finalizationRate)}</p>
-        {statistics.notebook.criteria.length > 0 && <ul>{statistics.notebook.criteria.map((item) => <li key={item.criterionId}>{item.content}: {item.needsSupplementation} cần bổ sung · {item.undetermined} chưa xác định</li>)}</ul>}
-      </section>
+      <div className="ti-grid">
+        <section className="ti-card">
+          <h2>Quiz & tự luận</h2>
+          <p className="ti-muted">Phân bố tình trạng xử lý bài tập trong phạm vi đang chọn.</p>
+          <div className="ti-breakdown-row">
+            <span className="ti-chip">Đã chấm: {statistics.exercise.gradedSubmissions}</span>
+            <span className="ti-chip warn">Đang chấm: {statistics.exercise.pendingSubmissions}</span>
+            <span className={`ti-chip ${statistics.exercise.failedSubmissions > 0 ? 'bad' : 'neutral'}`}>
+              Cần xử lý lại: {statistics.exercise.failedSubmissions}
+            </span>
+          </div>
+          <div className="ti-table-wrap ti-margin-top">
+            <table className="ti-table">
+              <thead>
+                <tr>
+                  <th>Hoạt động</th>
+                  <th>Đã nộp / cần nộp</th>
+                  <th>Điểm trung bình</th>
+                  <th>Tỷ lệ nộp</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{statistics.exercise.activityCount}</td>
+                  <td>{statistics.exercise.submittedSubmissions}/{statistics.exercise.expectedSubmissions}</td>
+                  <td>{statistics.exercise.averageScore === null ? 'Chưa có điểm' : statistics.exercise.averageScore.toFixed(1)}</td>
+                  <td>{formatRate(statistics.exercise.submissionRate)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="ti-card">
+          <h2>Kiểm tra vở</h2>
+          <p className="ti-muted">
+            {statistics.notebook.activityCount} hoạt động · {statistics.notebook.periodCount} đợt · {statistics.notebook.submittedSubmissions}/{statistics.notebook.expectedSubmissions} bài đã nộp · tỷ lệ nộp {formatRate(statistics.notebook.submissionRate)}.
+          </p>
+
+          {statistics.notebook.criteria.length === 0 ? (
+            <p className="ti-muted">Chưa có tiêu chí kiểm tra vở nào được tổng hợp.</p>
+          ) : (
+            <div className="ti-criterion-grid">
+              {statistics.notebook.criteria.map((item) => {
+                const totalIssues = item.needsSupplementation + item.undetermined
+                const totalDenominator = Math.max(1, statistics.notebook.finalizedSubmissions, totalIssues)
+                const warnPct = Math.round((item.needsSupplementation / totalDenominator) * 100)
+                return (
+                  <article className="ti-criterion-card" key={item.criterionId}>
+                    <strong>{item.content}</strong>
+                    <div className="ti-criterion-track" aria-hidden="true">
+                      <span style={{ width: `${Math.min(100, warnPct)}%` }} />
+                    </div>
+                    <div className="ti-criterion-counts">
+                      <span>Cần bổ sung: {item.needsSupplementation}</span>
+                      <span>Chưa xác định: {item.undetermined}</span>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </section>
+      </div>
 
       <section className="ti-card">
-        <h2>Xem bằng chứng theo học sinh</h2>
-        {students.length === 0 ? <EmptyState title="Lớp chưa có học sinh" detail="Danh sách sẽ xuất hiện khi lớp có học sinh." /> : <ul className="tw-topics">{students.map((student) => <li key={student.id}><Link state={{ returnTo: workspacePath }} to={`${studentBase}/students/${student.id}`}>{student.name} · Bài nộp & kết quả</Link></li>)}</ul>}
+        <h2>Tiến độ theo học sinh</h2>
+        <p className="ti-muted">Chọn một học sinh để xem biểu đồ tiến độ và chi tiết từng bài đã chấm.</p>
+        {students.length === 0 ? (
+          <EmptyState title="Lớp chưa có học sinh" detail="Danh sách sẽ xuất hiện khi lớp có học sinh." />
+        ) : (
+          <div className="ti-student-grid">
+            {students.map((student) => (
+              <Link
+                key={student.id}
+                className="ti-student-card"
+                state={{ returnTo: workspacePath }}
+                to={`${studentBase}/students/${student.id}`}
+              >
+                <span className="ti-student-avatar" aria-hidden="true">
+                  {student.name.trim().slice(0, 1).toLocaleUpperCase('vi-VN') || 'H'}
+                </span>
+                <span className="ti-student-name">
+                  <strong>{student.name}</strong>
+                  <small>Xem tiến độ & bài nộp</small>
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   )

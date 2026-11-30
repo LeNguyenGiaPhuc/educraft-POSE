@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink, FileImage, RotateCcw } from 'lucide-react'
-import craftSpark from '../../../assets/educraft/brand/craft-spark.svg'
 import { ApiError } from '../../../lib/api/client'
 import { formatVietnamDateTime } from '../../../lib/date/format'
 import {
@@ -41,6 +40,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, periodCl
   const [previewUrl, setPreviewUrl] = useState('')
   const [isPreviewLoading, setIsPreviewLoading] = useState(false)
   const submissionIdRef = useRef(submissionId)
+  const loadedReviewSubmissionIdRef = useRef('')
   const reviewRequestRef = useRef({ requestId: 0, submissionId })
   const editedCriterionIdsRef = useRef(new Set<string>())
   const previewUrlRef = useRef('')
@@ -59,6 +59,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, periodCl
     try {
       const nextReview = await teacherNotebookChecksApi.getReview(submissionId)
       if (!isCurrentReviewRequest(reviewRequestRef.current, requestId, submissionId)) return
+      loadedReviewSubmissionIdRef.current = submissionId
       setReview(nextReview)
       if (!preserveDraft) {
         const draft = buildTeacherReviewDraft(nextReview)
@@ -85,6 +86,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, periodCl
 
   useEffect(() => {
     submissionIdRef.current = submissionId
+    loadedReviewSubmissionIdRef.current = ''
     setReview(null)
     setResults({})
     editedCriterionIdsRef.current = new Set()
@@ -135,7 +137,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, periodCl
     }
   }
 
-  async function previewFile(fileId: string) {
+  const previewFile = useCallback(async (fileId: string) => {
     const targetSubmissionId = submissionId
     setSelectedFileId(fileId)
     setIsPreviewLoading(true)
@@ -153,7 +155,14 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, periodCl
     } finally {
       if (submissionIdRef.current === targetSubmissionId) setIsPreviewLoading(false)
     }
-  }
+  }, [replacePreviewUrl, submissionId])
+
+  useEffect(() => {
+    const firstFileId = review?.files[0]?.id
+    if (loadedReviewSubmissionIdRef.current === submissionId && firstFileId && !selectedFileId) {
+      void previewFile(firstFileId)
+    }
+  }, [previewFile, review?.files, selectedFileId, submissionId])
 
   async function runAnalysis() {
     const targetSubmissionId = submissionId
@@ -217,18 +226,18 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, periodCl
     <section className="tn-review" aria-labelledby="tn-review-title">
       <header className="tn-review-header">
         <div>
-          <span className="ta-step">BÀI NỘP · ĐỢT {review.periodNo}</span>
+          <span className="tn-review-period">Đợt {review.periodNo} · {review.files.length} ảnh bài nộp</span>
           <h3 id="tn-review-title">{review.studentName}</h3>
           <p>{review.username} · Nộp lúc {formatVietnamDateTime(review.submittedAt)}</p>
         </div>
-        <strong>{submissionStatusLabel(review.status)}</strong>
+        <strong className={`tn-review-state${isFinalized ? ' is-finalized' : ''}`}>{isFinalized ? 'Đã chốt kết quả' : submissionStatusLabel(review.status)}</strong>
       </header>
 
       <div className="tn-review-desk">
         <aside className="tn-review-evidence" aria-labelledby="tn-evidence-title">
           <div className="tn-review-files">
             <h4 id="tn-evidence-title">Ảnh bài nộp</h4>
-            <p className="tn-help">Ảnh được mở bằng phiên truy cập riêng tư hiện tại.</p>
+            <p className="tn-help">Chọn ảnh để đối chiếu với từng tiêu chí.</p>
             {review.files.length === 0 && <p className="tn-empty">Bài nộp chưa có file ảnh.</p>}
             <div className="tn-review-file-actions">
               {review.files.map((file) => <button type="button" className={`tn-file-button${selectedFileId === file.id ? ' is-selected' : ''}`} key={file.id} onClick={() => void previewFile(file.id)}><FileImage size={15} /> Xem ảnh {file.sortOrder}</button>)}
@@ -238,8 +247,8 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, periodCl
           </div>
 
           <div className="tn-ai-review">
-            <div><strong><img src={craftSpark} alt="" /> Gợi ý Gemini</strong><p>{statusText}</p></div>
-            {!readOnly && !isFinalized && review.processingStatus === 'FAILED' && <button type="button" className="ta-secondary" disabled={isAnalyzing || review.status !== 'LOCKED'} onClick={() => void runAnalysis()}>{isAnalyzing ? 'Đang xếp hàng...' : 'Thử lại Gemini'}</button>}
+            <div><span className="tn-ai-review-label">Bản nháp AI</span><p>{statusText}</p></div>
+            {!readOnly && !isFinalized && review.processingStatus === 'FAILED' && <button type="button" className="ta-secondary" disabled={isAnalyzing || review.status !== 'LOCKED'} onClick={() => void runAnalysis()}>{isAnalyzing ? 'Đang xếp hàng...' : 'Phân tích lại'}</button>}
           </div>
           {!readOnly && review.status === 'CURRENT' && review.processingStatus === 'FAILED' && <p className="tn-help">Có thể chấm thủ công ngay; muốn phân tích lại bằng AI thì cần đóng đợt nộp trước.</p>}
           {review.aiDraft?.ocrText && <details className="tn-ocr"><summary>Xem bản chép AI</summary><pre>{review.aiDraft.ocrText}</pre></details>}
@@ -249,7 +258,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, periodCl
 
         <div className="tn-review-assessment">
       <div className="tn-result-list">
-        <h4>Đánh giá theo tiêu chí</h4>
+        <div className="tn-assessment-heading"><h4>Đánh giá theo tiêu chí</h4><span>{review.criteria.length} tiêu chí · Giáo viên xác nhận</span></div>
         {review.criteria.map((criterion, index) => {
           const result = results[criterion.id] ?? { status: 'UNDETERMINED' as TeacherCriterionStatus, note: '' }
           const aiSuggestion = review.aiDraft?.suggestions.find((item) => item.criterionId === criterion.id)
@@ -266,7 +275,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, periodCl
 
       <label className="tn-comment">Nhận xét chung<textarea rows={3} value={comment} disabled={readOnly || isFinalized} onChange={(event) => setComment(event.target.value)} /></label>
       {!readOnly && review.status === 'CURRENT' && <p className="tn-help" role="status">Đợt nộp vẫn đang mở. Cần <a href="#tn-periods">đóng đợt nộp</a> để khóa bài của học sinh trước khi chốt kết quả.</p>}
-      {!readOnly && !isFinalized && <button type="button" className="ta-primary" disabled={isSaving || review.status !== 'LOCKED'} onClick={() => void finalize()}>{isSaving ? 'Đang chốt...' : 'Chốt kết quả'}</button>}
+      {!readOnly && !isFinalized && <div className="tn-review-actions"><span>Kiểm tra trạng thái và ghi chú trước khi chốt.</span><button type="button" className="ta-primary" disabled={isSaving || review.status !== 'LOCKED'} onClick={() => void finalize()}>{isSaving ? 'Đang chốt...' : 'Chốt kết quả'}</button></div>}
         </div>
       </div>
     </section>

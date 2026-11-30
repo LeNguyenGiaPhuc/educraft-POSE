@@ -76,7 +76,7 @@ export function WrittenSubmissionReview({ submissionId, readOnly, onFinalized }:
     if (review.aiDraft.status === 'PENDING') return 'Đang chờ AI chấm'
     if (review.aiDraft.status === 'PROCESSING') return 'AI đang chấm bài'
     if (review.aiDraft.status === 'FAILED') return 'AI chấm thất bại · giáo viên vẫn có thể chấm thủ công'
-    return 'Bản nháp AI đã sẵn sàng để giáo viên kiểm tra'
+    return 'Gợi ý chấm AI đã sẵn sàng'
   }, [review])
 
   async function retry() {
@@ -112,28 +112,26 @@ export function WrittenSubmissionReview({ submissionId, readOnly, onFinalized }:
   if (!review) return <div className="ts-detail-empty ts-error"><AlertCircle size={20} /><p>{error}</p></div>
 
   return <div className="ts-detail ts-written-review">
-    <span className="section-kicker">TỰ LUẬN · GIÁO VIÊN DUYỆT</span>
-    <h2>{review.student.fullName}</h2>
-    <div className="ts-result-summary"><strong>{finalized ? `${review.totalScore ?? 0} điểm` : 'Chưa chốt điểm'}</strong><span>{draftLabel}</span></div>
-    <div className="ts-ai-draft-status"><Sparkles size={16} /><span>{draftLabel}</span>{canRetryWrittenAnalysis(review) && !readOnly && <button type="button" onClick={() => void retry()} disabled={isRetrying}><RotateCcw size={14} /> {isRetrying ? 'Đang xếp hàng...' : 'Chấm lại bằng AI'}</button>}</div>
+    <header className="ts-review-heading"><div><span>Bài tự luận · {review.answers.length} câu</span><h2>{review.student.fullName}</h2></div><strong>{finalized ? `${review.totalScore ?? 0} điểm · Đã chốt` : 'Chưa chốt điểm'}</strong></header>
+    <div className="ts-ai-draft-status" role="status"><Sparkles size={18} /><span>{draftLabel}</span>{canRetryWrittenAnalysis(review) && !readOnly && <button type="button" onClick={() => void retry()} disabled={isRetrying}><RotateCcw size={14} /> {isRetrying ? 'Đang xếp hàng...' : 'Chấm lại bằng AI'}</button>}</div>
     <div className="ts-answer-list">
       {review.answers.map((answer, index) => {
         const suggestion = review.aiDraft?.suggestions.find((item) => item.answerId === answer.id)
         return <article key={answer.id}>
-          <strong>Câu {index + 1}. {answer.question.prompt}</strong>
-          <p>{answer.answer}</p>
+          <h3>Câu {index + 1}. {answer.question.prompt}</h3>
+          <div className="ts-answer-review-grid"><div className="ts-answer-evidence"><span className="ts-answer-label">Bài làm của học sinh</span><p>{answer.answer || 'Học sinh chưa nhập câu trả lời.'}</p>
           {suggestion?.status === 'MANUAL_REQUIRED' && <p className="ts-manual-required">Cần giáo viên chấm thủ công · {manualReason(suggestion.feedback)}</p>}
-          {suggestion?.status === 'READY' && suggestion.evidence && <p className="ts-explanation"><strong>Bằng chứng AI:</strong> {suggestion.evidence}</p>}
-          <div className="ts-written-fields">
+          {suggestion?.status === 'READY' && suggestion.evidence && <p className="ts-explanation"><strong>Bằng chứng AI:</strong> {suggestion.evidence}</p>}</div>
+          <div className="ts-written-fields"><span className="ts-answer-label">Đánh giá của giáo viên</span>
             <label>Điểm (tối đa {answer.question.maxPoints})<input type="number" min="0" max={answer.question.maxPoints} step="0.25" value={answers[answer.id]?.earnedPoints ?? 0} disabled={readOnly || finalized} onChange={(event) => { hasLocalEdits.current = true; setAnswers((current) => ({ ...current, [answer.id]: { ...current[answer.id], earnedPoints: Number(event.target.value) } })) }} /></label>
             <label>Phản hồi<textarea rows={3} value={answers[answer.id]?.feedback ?? ''} disabled={readOnly || finalized} onChange={(event) => { hasLocalEdits.current = true; setAnswers((current) => ({ ...current, [answer.id]: { ...current[answer.id], feedback: event.target.value } })) }} /></label>
-          </div>
+          </div></div>
         </article>
       })}
     </div>
     <label className="ts-written-comment">Nhận xét chung<textarea rows={3} value={comment} disabled={readOnly || finalized} onChange={(event) => { hasLocalEdits.current = true; setComment(event.target.value) }} /></label>
     {error && <p className="ts-error" role="alert">{error}</p>}
     {notice && <p className="ts-notice" role="status">{notice}</p>}
-    {!readOnly && !finalized && <button type="button" className="ta-primary" onClick={() => void finalize()} disabled={isSaving}>{isSaving ? 'Đang chốt...' : 'Chốt kết quả'}</button>}
+    {!readOnly && !finalized && <div className="ts-review-actions"><span>Điểm và phản hồi sẽ hiển thị cho học sinh sau khi chốt.</span><button type="button" className="ta-primary" onClick={() => void finalize()} disabled={isSaving}>{isSaving ? 'Đang chốt...' : 'Chốt kết quả'}</button></div>}
   </div>
 }

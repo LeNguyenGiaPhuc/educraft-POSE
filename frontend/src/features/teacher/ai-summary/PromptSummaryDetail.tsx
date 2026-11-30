@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, ArrowLeft, BookOpen, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react'
+import { AlertCircle, ArrowLeft, BookOpen, LoaderCircle, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router'
 import { teacherResultsApi, type TeacherStudentAiSummary } from '../../../lib/api/teacher/results'
 import { formatVietnamDateTime } from '../../../lib/date/format'
@@ -89,27 +89,123 @@ export function PromptSummaryDetail({ student, summary: initialSummary, academic
   const showSnapshot = summary?.status === 'READY' || Boolean(summary?.generatedAt)
   const displayTopics = showSnapshot ? (summary?.topics ?? []) : []
   const isRetrying = retrying || externalRetrying
+  const isUpdatingSnapshot = showSnapshot && (summary?.status === 'PENDING' || summary?.status === 'PROCESSING')
+  const isFailedSnapshot = showSnapshot && summary?.status === 'FAILED'
   return (
-    <div className="page-content tc-page">
+    <div className="page-content tc-page ai-dossier-page">
       <div className="tc-breadcrumb">
         <Link to={`/teacher/ai-summary${backSearch}`} className="tc-back-link">
           <ArrowLeft size={16} /> Quay lại danh sách học sinh hỏi AI
         </Link>
       </div>
-      <div className="page-heading">
-        <h1>Chủ đề học sinh đã hỏi: {student.studentName}</h1>
-        <p>Lớp {student.classroomName} · Môn {student.subjectName} · Năm học {academicYear}</p>
-      </div>
-      <section className="panel ai-topic-section">
-        <div className="ai-summary-status" data-status={summary?.status ?? 'PENDING'}><span><Sparkles size={18} /><strong>{summary ? statusCopy(summary.status) : 'Đang tải tổng hợp AI'}</strong></span>{summary?.status === 'FAILED' && <button type="button" className="ai-summary-retry" onClick={() => void retrySummary()} disabled={isRetrying}><RefreshCw size={14} /> {isRetrying ? 'Đang thử lại…' : 'Thử lại tổng hợp AI'}</button>}</div>
-        {loading && !summary && <p className="ai-summary-state" role="status"><LoaderCircle className="spin" size={18} /> Đang tải tổng hợp học tập…</p>}
-        {error && <p className="ai-summary-state is-error" role="alert"><AlertCircle size={17} /> {error}</p>}
-        {summary && !showSnapshot && (summary.status === 'PENDING' || summary.status === 'PROCESSING') && <p className="ai-summary-state" role="status"><LoaderCircle className="spin" size={18} /> Đang tổng hợp học tập…</p>}
-        {summary?.status === 'FAILED' && !showSnapshot && <p className="ai-summary-state is-error" role="alert"><AlertCircle size={17} /> Chưa tạo được bản tổng hợp. Hãy thử lại.</p>}
-        {showSnapshot && summary?.summary && <section className="ai-summary-narrative"><div className="tc-section-title"><BookOpen size={18} /><h2>Tóm tắt học tập</h2></div><p>{summary.summary}</p><div className="ai-summary-meta"><span>{summary.promptCount} lượt trao đổi</span>{summary.generatedAt && <span>Cập nhật {formatVietnamDateTime(summary.generatedAt)}</span>}</div></section>}
-        {showSnapshot && summary?.learningSignals.length ? <section className="ai-summary-signals"><h3>Tín hiệu cần lưu ý</h3><ul>{summary.learningSignals.map((signal) => <li key={signal}>{signal}</li>)}</ul></section> : null}
-        {showSnapshot && <><div className="tc-section-title ai-topics-heading"><Sparkles size={18} /><h2>Chủ đề đã hỏi ({displayTopics.length})</h2></div>{displayTopics.length === 0 ? <div className="tc-empty ai-topic-empty"><h3>Chưa ghi nhận chủ đề nào</h3></div> : <div className="ai-topic-list">{displayTopics.map((topic) => <div key={`${topic.label}-${topic.count}`} className="ai-topic-card"><div className="ai-topic-header"><span className="ai-topic-badge">Chủ đề kiến thức</span>{summary?.generatedAt && <span className="ai-topic-date">Tổng hợp tự động</span>}</div><h3 className="ai-topic-title">{topic.label}</h3><div className="ai-topic-footer"><BookOpen size={14} /><span>{topic.count} lượt xuất hiện trong phạm vi môn đang phụ trách</span></div></div>)}</div>}</>}
-      </section>
+
+      <header className="ai-dossier-hero">
+        <div className="ai-dossier-heading">
+          <span className="ai-dossier-eyebrow">
+            Lớp {student.classroomName} · Môn {student.subjectName} · Năm học {academicYear}
+          </span>
+          <h1>{student.studentName}</h1>
+        </div>
+        {summary && summary.status !== 'READY' && (
+          <div className="ai-summary-status" data-status={summary.status}>
+            <span className="ai-summary-status-copy">
+              <span className="ai-summary-status-dot" aria-hidden="true" />
+              <strong>{statusCopy(summary.status)}</strong>
+            </span>
+            {summary.status === 'FAILED' && (
+              <button type="button" className="ai-summary-retry" onClick={() => void retrySummary()} disabled={isRetrying}>
+                <RefreshCw size={14} aria-hidden="true" /> {isRetrying ? 'Đang thử lại…' : 'Thử lại tổng hợp AI'}
+              </button>
+            )}
+          </div>
+        )}
+      </header>
+
+      {loading && !summary && (
+        <section className="panel ai-topic-section">
+          <p className="ai-summary-state" role="status"><LoaderCircle className="spin" size={18} /> Đang tải tổng hợp học tập…</p>
+        </section>
+      )}
+      {loading && summary && (
+        <p className="ai-summary-state" role="status"><LoaderCircle className="spin" size={18} /> Đang kiểm tra bản cập nhật...</p>
+      )}
+      {error && (
+        <p className="ai-summary-state is-error" role="alert"><AlertCircle size={17} /> {error}</p>
+      )}
+      {isUpdatingSnapshot && (
+        <p className="ai-summary-state" role="status">Đang cập nhật; hiển thị bản tổng hợp gần nhất</p>
+      )}
+      {isFailedSnapshot && (
+        <p className="ai-summary-state is-error" role="status">Lần cập nhật mới chưa hoàn tất; đang hiển thị bản tổng hợp gần nhất.</p>
+      )}
+      {summary && !showSnapshot && (summary.status === 'PENDING' || summary.status === 'PROCESSING') && (
+        <section className="panel ai-topic-section">
+          <p className="ai-summary-state" role="status"><LoaderCircle className="spin" size={18} /> Đang tổng hợp học tập…</p>
+        </section>
+      )}
+      {summary?.status === 'FAILED' && !showSnapshot && (
+        <section className="panel ai-topic-section">
+          <p className="ai-summary-state is-error" role="alert"><AlertCircle size={17} /> Chưa tạo được bản tổng hợp. Hãy thử lại.</p>
+        </section>
+      )}
+
+      {showSnapshot && (
+        <div className="ai-dossier-grid">
+          <div className="ai-dossier-main">
+            {summary?.summary && (
+              <section className="panel ai-summary-narrative">
+                <div className="ai-dossier-card-head">
+                  <h2>Tóm tắt học tập</h2>
+                  <div className="ai-summary-meta">
+                    <span>{summary.promptCount} lượt trao đổi</span>
+                    {summary.generatedAt && <span>Cập nhật {formatVietnamDateTime(summary.generatedAt)}</span>}
+                  </div>
+                </div>
+                <p>{summary.summary}</p>
+              </section>
+            )}
+
+            {summary?.learningSignals.length ? (
+              <section className="panel ai-summary-signals">
+                <h3>Tín hiệu cần lưu ý</h3>
+                <ul>
+                  {summary.learningSignals.map((signal) => (
+                    <li key={signal}>{signal}</li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+
+          <aside className="panel ai-dossier-topics">
+            <div className="ai-topics-heading">
+              <h2>Chủ đề đã hỏi</h2>
+              <span className="ai-topics-count">{displayTopics.length}</span>
+            </div>
+
+            {displayTopics.length === 0 ? (
+              <div className="tc-empty ai-topic-empty">
+                <h3>Chưa ghi nhận chủ đề nào</h3>
+              </div>
+            ) : (
+              <ol className="ai-topic-list">
+                {displayTopics.map((topic, index) => (
+                  <li key={`${topic.label}-${topic.count}`} className="ai-topic-card">
+                    <span className="ai-topic-index">{String(index + 1).padStart(2, '0')}</span>
+                    <div className="ai-topic-copy">
+                      <h3 className="ai-topic-title">{topic.label}</h3>
+                      <div className="ai-topic-footer">
+                        <BookOpen size={14} aria-hidden="true" />
+                        <span>{topic.count} lượt xuất hiện</span>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </aside>
+        </div>
+      )}
     </div>
   )
 }

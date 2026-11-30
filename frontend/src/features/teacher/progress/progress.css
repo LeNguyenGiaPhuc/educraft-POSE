@@ -1,14 +1,205 @@
-.ti-bar.unavailable {
-  background: #d9d5e5;
+.role-teacher .ti-single-point {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid var(--ec-border);
+  border-radius: 18px;
+  background: var(--ec-lavender);
 }
 
-.ti-chart-data {
+.role-teacher .ti-single-score {
+  display: grid;
+  gap: 4px;
+  min-width: 112px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--ec-surface);
+  color: var(--ec-ink);
+}
+
+.role-teacher .ti-single-score strong {
+  font-size: 28px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.role-teacher .ti-single-score span {
+  font-size: 13px;
+  color: var(--ec-text-secondary);
+}
+
+.role-teacher .ti-single-copy {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 5px;
+  min-width: 0;
+}
+
+.role-teacher .ti-single-copy strong {
+  color: var(--ec-ink);
+  font-size: 17px;
+}
+
+.role-teacher .ti-single-copy p {
+  margin: 0;
+  color: var(--ec-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.role-teacher .ti-trend-wrap {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--ec-border);
+  border-radius: 16px;
+  background: var(--ec-surface-muted);
+}
+
+.role-teacher .ti-trend-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.role-teacher .ti-trend-grid {
+  stroke: var(--ec-border);
+  stroke-dasharray: 4 4;
+}
+
+.role-teacher .ti-trend-axis,
+.role-teacher .ti-trend-date {
+  fill: var(--ec-text-secondary);
+  font-size: 13px;
+}
+
+.role-teacher .ti-trend-value {
+  fill: var(--ec-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.role-teacher .ti-trend-area {
+  fill: color-mix(in srgb, var(--ec-lavender) 65%, transparent);
+}
+
+.role-teacher .ti-trend-line {
+  stroke: var(--ec-iris);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.role-teacher .ti-trend-dot {
+  fill: var(--ec-iris);
+  stroke: var(--ec-surface);
+  stroke-width: 2.5;
+}
+
+.role-teacher .ti-trend-dot.low {
+  fill: var(--ec-warning-text);
+}
+
+.role-teacher .ti-trend-dot.unavailable {
+  fill: var(--ec-neutral-text);
+}
+
+.role-teacher .ti-chart-details {
   margin-top: 16px;
+  border-top: 1px solid var(--ec-border);
+  padding-top: 12px;
 }
 
-.ti-chart-data caption {
+.role-teacher .ti-chart-details summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ec-iris);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.role-teacher .ti-chart-data {
+  margin-top: 12px;
+}
+
+.role-teacher .ti-chart-data caption {
   padding-bottom: 8px;
-  color: #6d6884;
-  font-size: 12px;
+  color: var(--ec-text-secondary);
+  font-size: 13px;
   text-align: left;
+}
+
+.role-teacher .ti-lesson-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.role-teacher .ti-lesson-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--ec-border);
+  border-radius: 16px;
+  background: var(--ec-surface-muted);
+}
+
+.role-teacher .ti-lesson-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.role-teacher .ti-lesson-card-head h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--ec-ink);
+}
+
+.role-teacher .ti-lesson-result-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-teacher .ti-lesson-result-link,
+.role-teacher .ti-lesson-result-plain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ec-surface);
+  color: var(--ec-ink);
+  font-size: 14px;
+}
+
+.role-teacher .ti-lesson-result-link {
+  border: 1px solid var(--ec-border);
+  text-decoration: none;
+  font-weight: 600;
+  color: var(--ec-iris);
+}
+
+.role-teacher .ti-lesson-result-link:hover {
+  border-color: var(--ec-iris);
+  background: var(--ec-lavender);
+}
+
+@media (max-width: 760px) {
+  .role-teacher .ti-lesson-cards {
+    grid-template-columns: 1fr;
+  }
 }

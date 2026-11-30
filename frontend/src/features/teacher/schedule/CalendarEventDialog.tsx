@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import type { TeacherCalendarEvent, TeacherCalendarEventInput } from '../../../lib/api/teacher/calendar'
 import type { TeacherAssignedSubject, TeacherClassroomStatus } from '../../../lib/api/teacher/types'
+import { useModalAccessibility } from '../../admin/classrooms/useModalAccessibility'
 import { isCalendarDateTime, maxCalendarDateTime, minCalendarDateTime } from './calendarDate'
 import { eventTypeForApi, eventTypeLabel } from './calendarEventType'
 import './schedule.css'
@@ -64,6 +65,8 @@ export function CalendarEventDialog({
   const [link, setLink] = useState(event?.lessonId ? `lesson:${event.lessonId}` : event?.activityId ? `activity:${event.activityId}` : initialLessonId ? `lesson:${initialLessonId}` : initialActivityId ? `activity:${initialActivityId}` : '')
   const [error, setError] = useState('')
 
+  useModalAccessibility({ isOpen: true, canClose: !isSaving, onClose })
+
   function handleSubjectChange(value: string) {
     setClassroomSubjectId(value)
     setLink('')
@@ -109,15 +112,27 @@ export function CalendarEventDialog({
   }
 
   return (
-    <dialog open className="tc-modal-overlay" aria-labelledby="calendar-event-dialog-title" onCancel={(event) => { event.preventDefault(); if (!isSaving) onClose() }}>
+    <dialog
+      open
+      className="tc-modal-overlay"
+      aria-modal="true"
+      aria-labelledby="calendar-event-dialog-title"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !isSaving) onClose()
+      }}
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!isSaving) onClose()
+      }}
+    >
       <div className="tc-modal-window">
         <div className="tc-modal-header">
-          <div><span className="tc-modal-eyebrow">LỊCH SỰ KIỆN</span><h2 id="calendar-event-dialog-title" className="tc-modal-title">{event ? 'Chỉnh sửa sự kiện' : 'Tạo sự kiện mới'}</h2></div>
+          <div><h2 id="calendar-event-dialog-title" className="tc-modal-title">{event ? 'Chỉnh sửa sự kiện' : 'Tạo sự kiện mới'}</h2><p>{event ? 'Cập nhật nội dung và thời gian của sự kiện.' : 'Tạo bản nháp, kiểm tra rồi công bố cho lớp.'}</p></div>
           <button type="button" className="tc-modal-close" onClick={onClose} disabled={isSaving} aria-label="Đóng"><X size={18} /></button>
         </div>
         <form className="ti-form" onSubmit={handleSubmit}>
           <div className="tc-modal-body">
-            <label className="ti-field">Lớp · môn<select value={classroomSubjectId} onChange={(formEvent) => handleSubjectChange(formEvent.target.value)} disabled={Boolean(event) || isSaving}>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.classroomName} · {subject.name}{subject.classroomStatus === 'ARCHIVED' ? ' · Lưu trữ' : ''}</option>)}</select></label>
+            <label className="ti-field">Lớp · môn<select autoFocus value={classroomSubjectId} onChange={(formEvent) => handleSubjectChange(formEvent.target.value)} disabled={Boolean(event) || isSaving}>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.classroomName} · {subject.name}{subject.classroomStatus === 'ARCHIVED' ? ' · Lưu trữ' : ''}</option>)}</select></label>
             <label className="ti-field">Nội dung liên kết (không bắt buộc)<select value={link} onChange={(formEvent) => setLink(formEvent.target.value)} disabled={isSaving || isLoadingLinks}><option value="">Sự kiện độc lập</option>{lessons.map((item) => <option key={`lesson:${item.id}`} value={`lesson:${item.id}`}>Bài học: {item.title}</option>)}{activities.map((item) => <option key={`activity:${item.id}`} value={`activity:${item.id}`}>Hoạt động: {item.title}</option>)}</select>{isLoadingLinks && <small>Đang tải nội dung đã công bố...</small>}</label>
             <div className="ti-form-grid"><label className="ti-field">Tiêu đề<input required maxLength={250} value={title} onChange={(formEvent) => setTitle(formEvent.target.value)} disabled={isSaving} /></label><label className="ti-field">Loại sự kiện<input maxLength={80} value={eventType} onChange={(formEvent) => setEventType(formEvent.target.value)} disabled={isSaving} /></label></div>
             <label className="ti-field">Ngày và giờ<input required type="datetime-local" min={minCalendarDateTime} max={maxCalendarDateTime} value={startsAt} onChange={(formEvent) => setStartsAt(formEvent.target.value)} disabled={isSaving} /></label>

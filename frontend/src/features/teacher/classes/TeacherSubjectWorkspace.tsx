@@ -132,20 +132,7 @@ export function TeacherSubjectWorkspace() {
 
   return (
     <div className="page-content tw-page">
-      <header className="tw-class-header tw-notebook-header">
-        <div>
-          <div className="tc-status-line">
-            {context.readOnly ? <Archive size={14} /> : <School size={14} />}
-            {context.readOnly ? 'LỊCH SỬ GIẢNG DẠY' : 'LỚP HIỆN TẠI'}
-          </div>
-          <span className="tw-classroom-plaque">{context.classroomName}</span>
-          <h1>{context.subjectName}</h1>
-          <p>Khối {context.gradeLevel} · Năm học {context.academicYear} · {context.studentCount} học sinh</p>
-        </div>
-        <span className={`tc-status-pill ${context.readOnly ? 'is-archived' : 'is-active'}`}>
-          {context.readOnly ? 'Chỉ xem' : 'Đang hoạt động'}
-        </span>
-      </header>
+      <TeacherWorkspaceHeader context={context} />
 
       {context.readOnly && (
         <div className="tc-archive-notice" role="status">
@@ -195,12 +182,29 @@ export function TeacherSubjectWorkspace() {
         <section className="panel tw-api-panel" aria-live="polite">
           <BookOpen size={25} />
           <h2>{tabs.find((item) => item.id === tab)?.label}</h2>
-          <p>{context.readOnly ? 'Dữ liệu lịch sử được giữ ở chế độ chỉ xem.' : 'Chức năng này sẽ được nối API trong đợt Activities/Statistics tiếp theo.'}</p>
+          <p>{context.readOnly ? 'Dữ liệu lịch sử được giữ ở chế độ chỉ xem.' : 'Chọn một mục bên trên để tiếp tục quản lý môn học này.'}</p>
           <span className="tc-muted">Không thể tải dữ liệu môn học lúc này.</span>
         </section>
       )}
     </div>
   )
+}
+
+export function TeacherWorkspaceHeader({ context }: { context: TeacherClassroomSubjectContext }) {
+  return <header className="tw-class-header tw-notebook-header">
+    <div>
+      <div className="tc-status-line">
+        {context.readOnly ? <Archive size={14} /> : <School size={14} />}
+        {context.readOnly ? 'LỊCH SỬ GIẢNG DẠY' : 'LỚP HIỆN TẠI'}
+      </div>
+      <span className="tw-classroom-plaque">{context.classroomName}</span>
+      <h1>{context.subjectName}</h1>
+      <p>Khối {context.gradeLevel} · Năm học {context.academicYear} · {context.studentCount} học sinh</p>
+    </div>
+    <span className={`tc-status-pill ${context.readOnly ? 'is-archived' : 'is-active'}`}>
+      {context.readOnly ? 'Chỉ xem' : 'Đang hoạt động'}
+    </span>
+  </header>
 }
 
 function StudentRow({ student, archived, studentPath }: { student: TeacherClassroomStudent; archived: boolean; studentPath: string }) {

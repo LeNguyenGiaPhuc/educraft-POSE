@@ -93,6 +93,7 @@ export function TeacherLessonsPanel({ context }: Props) {
           <h2>Bài học & học liệu</h2>
           <p>{context.readOnly ? 'Dữ liệu lớp đã lưu trữ ở chế độ chỉ xem.' : 'Tạo bài học, quản lý học liệu và công bố khi đủ điều kiện.'}</p>
         </div>
+        {!isLoading && !loadError && <span className="tl-lesson-count"><strong>{lessons.length}</strong> bài học</span>}
         {!context.readOnly && (
           <button type="button" className="tl-main-button" onClick={() => { setFormError(''); setIsCreateOpen(true) }}>
             <Plus size={16} /> Tạo bài học
@@ -121,7 +122,7 @@ export function TeacherLessonsPanel({ context }: Props) {
       {isCreateOpen && (
         <dialog open className="tl-modal-overlay" aria-labelledby="teacher-create-lesson-title" onCancel={(event) => { event.preventDefault(); if (!isSaving) setIsCreateOpen(false) }}>
           <div className="tl-modal-window">
-            <div className="tl-modal-head"><div><span className="tl-modal-eyebrow">BÀI HỌC</span><h2 id="teacher-create-lesson-title" className="tl-modal-title">Tạo bài học mới</h2></div></div>
+            <div className="tl-modal-head"><div><h2 id="teacher-create-lesson-title" className="tl-modal-title">Tạo bài học mới</h2></div></div>
             <form onSubmit={handleCreate}>
               <div className="tl-modal-body">
                 <label htmlFor="teacher-lesson-title">Tên bài học *</label>
@@ -137,13 +138,13 @@ export function TeacherLessonsPanel({ context }: Props) {
   )
 }
 
-function LessonRow({ lesson, context }: { lesson: TeacherLessonSummary; context: TeacherClassroomSubjectContext }) {
+export function LessonRow({ lesson, context }: { lesson: TeacherLessonSummary; context: TeacherClassroomSubjectContext }) {
   const path = `${teacherWorkspacePath(context.classroomId, context.classroomSubjectId)}/lessons/${encodeURIComponent(lesson.id)}`
   return (
     <article className="panel tl-card ec-folder tl-folder-card">
       <div className="tl-card-head">
-        <div className="tl-file-icon"><FileText size={20} /></div>
-        <div>
+        <div className="tl-file-icon"><BookOpen size={22} /></div>
+        <div className="tl-card-identity">
           <h2><Link to={path}>{lesson.title}</Link></h2>
           <p>{lesson.materials.length} học liệu · {lesson.publishedAt ? `Công bố ${formatVietnamDate(lesson.publishedAt)}` : 'Chưa công bố'}</p>
         </div>

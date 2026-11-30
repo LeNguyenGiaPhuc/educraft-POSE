@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
-import { AlertCircle, Archive, ArrowLeft, Calendar, Check, Download, FileText, RotateCcw, Upload, X } from 'lucide-react'
+import { AlertCircle, Archive, ArrowLeft, BookOpen, Calendar, Check, Download, FileText, RotateCcw, Upload, X } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../../../lib/api/client'
 import { teacherLessonsApi, type TeacherLessonDetail, type TeacherLessonMaterial } from '../../../lib/api/teacher/lessons'
 import { teacherWorkspacePath } from '../../../lib/api/teacher/workspace'
 import { acceptedMaterialTypes, getLessonPublishAction, getMaterialProcessingClass, isSupportedMaterial, maxMaterialBytes, processingLabels, publicationLabels } from './lessonRules'
+import { TeacherConfirmDialog } from '../components/TeacherConfirmDialog'
 import './lessons.css'
 
 function errorMessage(error: unknown): string {
@@ -43,6 +44,44 @@ export function PendingMaterialUploadRow({ fileName }: { fileName: string }) {
   )
 }
 
+type LessonMaterialRecordProps = {
+  material: TeacherLessonMaterial
+  readOnly: boolean
+  isMutating: boolean
+  isUploadingVersion: boolean
+  pendingFileName?: string
+  onDownload: () => void
+  onRetry: () => void
+  onArchive: () => void
+  onUploadVersion: (event: ChangeEvent<HTMLInputElement>) => void
+}
+
+export function LessonMaterialRecord({ material, readOnly, isMutating, isUploadingVersion, pendingFileName, onDownload, onRetry, onArchive, onUploadVersion }: LessonMaterialRecordProps) {
+  const latest = latestVersion(material)
+  const canRetry = latest?.processingStatus === 'FAILED' && !isUploadingVersion
+
+  return <li className={`tl-material-record ${latest ? getMaterialProcessingClass(latest.processingStatus) : ''}`}>
+    <div className="tl-material-main">
+      <span className="tl-material-icon"><FileText size={18} aria-hidden="true" /></span>
+      <span className="tl-material-copy">
+        <strong>{material.fileName}</strong>
+        <small>{isUploadingVersion ? `Đang tải ${pendingFileName}` : `${material.versions.length} phiên bản · mới nhất v${latest?.versionNo ?? 0}`}</small>
+      </span>
+      {isUploadingVersion
+        ? <strong className="tl-material-status processing">Đang tải phiên bản</strong>
+        : latest && <strong className={`tl-material-status ${getMaterialProcessingClass(latest.processingStatus)}`}>{processingLabels[latest.processingStatus]}</strong>}
+    </div>
+    <div className="tl-material-actions">
+      <button type="button" className="tl-material-action" onClick={onDownload} disabled={isMutating}><Download size={15} aria-hidden="true" /> Tải xuống</button>
+      {!readOnly && <>
+        {canRetry && <button type="button" className="tl-material-action" onClick={onRetry} disabled={isMutating}><RotateCcw size={15} aria-hidden="true" /> Xử lý lại</button>}
+        <label className="tl-material-action tl-file-button"><Upload size={15} aria-hidden="true" /> Tải phiên bản mới<input aria-label="Tải phiên bản học liệu" type="file" accept={acceptedMaterialTypes} onChange={onUploadVersion} disabled={isMutating} /></label>
+        <button type="button" className="tl-material-action tl-material-archive" onClick={onArchive} disabled={isMutating}><Archive size={15} aria-hidden="true" /> Lưu trữ</button>
+      </>}
+    </div>
+  </li>
+}
+
 export function TeacherLessonPage() {
   const { lessonId, classroomId, classroomSubjectId } = useParams()
   const [lesson, setLesson] = useState<TeacherLessonDetail | null>(null)
@@ -53,6 +92,7 @@ export function TeacherLessonPage() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [isMutating, setIsMutating] = useState(false)
+  const [pendingArchiveId, setPendingArchiveId] = useState<string | null>(null)
   const [pendingUpload, setPendingUpload] = useState<{ fileName: string; materialId?: string } | null>(null)
 
   useEffect(() => {
@@ -139,13 +179,14 @@ export function TeacherLessonPage() {
     }
   }
 
-  async function archiveMaterial(materialId: string) {
-    if (!lesson || readOnly || !window.confirm('Lưu trữ học liệu này? Dữ liệu phiên bản cũ vẫn được giữ lại.')) return
+  async function confirmArchiveMaterial() {
+    if (!lesson || readOnly || !pendingArchiveId) return
     setIsMutating(true)
     setError('')
     try {
-      await teacherLessonsApi.archiveMaterial(materialId)
+      await teacherLessonsApi.archiveMaterial(pendingArchiveId)
       setMessage('Đã lưu trữ học liệu.')
+      setPendingArchiveId(null)
       await refreshLesson()
     } catch (requestError) {
       setError(errorMessage(requestError))
@@ -212,13 +253,16 @@ export function TeacherLessonPage() {
   return (
     <div className="page-content tl-page">
       <Link className="tl-back" to={backPath}><ArrowLeft size={16} /> Quay lại workspace</Link>
-      <div className="page-heading"><span className="section-kicker">{lesson.subject.name} · {lesson.classroom.name}</span><h1>{lesson.title}</h1>{lesson.classroom.status === 'ARCHIVED' && <p>Lớp đã lưu trữ · chỉ xem dữ liệu lịch sử.</p>}</div>
+      <header className="tl-detail-heading">
+        <div><p>{lesson.classroom.name} · {lesson.subject.name}</p><h1>{lesson.title}</h1></div>
+        <span className={`tl-tag ${lesson.status.toLowerCase()}`}>{publicationLabels[lesson.status]}</span>
+      </header>
       {readOnly && <div className="sample-strip"><Archive size={16} /> Lớp đã lưu trữ. Bạn có thể xem phiên bản và tải học liệu, nhưng không thể thay đổi dữ liệu.</div>}
       {message && <div className="tl-success-banner" role="status"><Check size={17} /> {message}<button type="button" className="tl-text-button" aria-label="Đóng thông báo" onClick={() => setMessage('')}><X size={14} /></button></div>}
       {error && <div className="tl-range-error" role="alert"><AlertCircle size={15} /> {error}</div>}
 
       <section className="panel tl-editor">
-        <div className="tl-card-head"><div className="tl-file-icon"><FileText size={20} /></div><div><h2>{lesson.title}</h2></div><span className={`tl-tag ${lesson.status.toLowerCase()}`}>{publicationLabels[lesson.status]}</span></div>
+        <div className="tl-editor-section-title"><div className="tl-file-icon"><BookOpen size={21} /></div><div><h2>Thông tin bài học</h2><p>{readOnly ? 'Dữ liệu lịch sử của lớp đã lưu trữ.' : 'Chỉnh sửa tên và chuẩn bị học liệu trước khi công bố.'}</p></div></div>
         {!readOnly && (
           <form onSubmit={saveTitle} className="tl-inline-form">
             <label htmlFor="teacher-lesson-edit-title">Tên bài học</label>
@@ -227,14 +271,43 @@ export function TeacherLessonPage() {
           </form>
         )}
 
-        <h3>Học liệu</h3>
+        <div className="tl-editor-section-title tl-materials-heading"><div className="tl-file-icon"><FileText size={21} /></div><div><h2>Học liệu</h2><p>{lesson.materials.length} tệp · trạng thái xử lý hiển thị trên từng tệp</p></div></div>
         {lesson.materials.length === 0 && !pendingUpload ? <p className="tl-help">Chưa có học liệu. Bài học chỉ được công bố sau khi có học liệu đã xử lý.</p> : (
-          <ul className="tl-material-list">{pendingUpload && !pendingUpload.materialId && <PendingMaterialUploadRow fileName={pendingUpload.fileName} />}{lesson.materials.map((material) => { const latest = latestVersion(material); const canRetry = latest?.processingStatus === 'FAILED'; const isUploadingVersion = pendingUpload?.materialId === material.id; return <li key={material.id}><div className="tl-material-main"><span className="tl-material-icon"><FileText size={16} /></span><span className="tl-material-copy"><strong>{material.fileName}</strong><small>{isUploadingVersion ? `Đang tải ${pendingUpload.fileName}` : `${material.versions.length} phiên bản · mới nhất v${latest?.versionNo ?? 0}`}</small></span>{isUploadingVersion ? <strong className="tl-material-status processing">Đang tải phiên bản</strong> : latest && <strong className={`tl-material-status ${getMaterialProcessingClass(latest.processingStatus)}`}>{processingLabels[latest.processingStatus]}</strong>}</div><div className="tl-material-actions"><button type="button" className="tl-material-action" onClick={() => void downloadMaterial(material)} disabled={isMutating}><Download size={14} /> Tải xuống</button>{!readOnly && <>{canRetry && !isUploadingVersion && <button type="button" className="tl-material-action" onClick={() => void retryMaterialProcessing(material)} disabled={isMutating}><RotateCcw size={14} /> Xử lý lại</button>}<label className="tl-material-action tl-file-button"><Upload size={14} /> Tải phiên bản mới<input aria-label="Tải phiên bản học liệu" type="file" accept={acceptedMaterialTypes} onChange={(event) => void uploadMaterial(event, material.id)} disabled={isMutating} /></label><button type="button" className="tl-material-action tl-material-archive" onClick={() => void archiveMaterial(material.id)} disabled={isMutating}><Archive size={14} /> Lưu trữ</button></>}</div></li> })}</ul>
+          <ul className="tl-material-list">
+            {pendingUpload && !pendingUpload.materialId && <PendingMaterialUploadRow fileName={pendingUpload.fileName} />}
+            {lesson.materials.map((material) => <LessonMaterialRecord
+              key={material.id}
+              material={material}
+              readOnly={Boolean(readOnly)}
+              isMutating={isMutating}
+              isUploadingVersion={pendingUpload?.materialId === material.id}
+              pendingFileName={pendingUpload?.fileName}
+              onDownload={() => void downloadMaterial(material)}
+              onRetry={() => void retryMaterialProcessing(material)}
+              onArchive={() => setPendingArchiveId(material.id)}
+              onUploadVersion={(event) => void uploadMaterial(event, material.id)}
+            />)}
+          </ul>
         )}
         {!readOnly && <label className="tl-secondary-button tl-file-button"><Upload size={14} /> Thêm học liệu<input aria-label="Thêm học liệu" type="file" accept={acceptedMaterialTypes} onChange={(event) => void uploadMaterial(event)} disabled={isMutating} /></label>}
 
-        <div className="tl-publish-box"><strong>Điều kiện công bố</strong><p>{publishReason || (publishAction ? 'Nội dung đã sẵn sàng để công bố.' : 'Nội dung hiện tại đã được công bố.')}</p>{!readOnly && publishAction && <button type="button" className="tl-main-button" onClick={() => void publishLesson()} disabled={Boolean(publishReason) || isMutating}>{publishAction.label}</button>}{lesson.status === 'PUBLISHED' && <Link className="tl-secondary-button" to={`/teacher/calendar?create=1&classroomSubjectId=${encodeURIComponent(lesson.classroomSubjectId)}&lessonId=${encodeURIComponent(lesson.id)}&title=${encodeURIComponent(lesson.title)}`}><Calendar size={14} /> Thêm vào lịch</Link>}</div>
+        <div className={`tl-publish-box ${publishReason ? 'is-blocked' : 'is-ready'}`}>
+          <div><strong>Điều kiện công bố</strong><p>{publishReason || (publishAction ? 'Nội dung đã sẵn sàng để công bố.' : 'Nội dung hiện tại đã được công bố.')}</p></div>
+          <div className="tl-publish-actions">
+            {!readOnly && publishAction && <button type="button" className="tl-main-button" onClick={() => void publishLesson()} disabled={Boolean(publishReason) || isMutating}>{publishAction.label}</button>}
+            {lesson.status === 'PUBLISHED' && <Link className="tl-secondary-button" to={`/teacher/calendar?create=1&classroomSubjectId=${encodeURIComponent(lesson.classroomSubjectId)}&lessonId=${encodeURIComponent(lesson.id)}&title=${encodeURIComponent(lesson.title)}`}><Calendar size={15} /> Thêm vào lịch</Link>}
+          </div>
+        </div>
       </section>
+      <TeacherConfirmDialog
+        open={Boolean(pendingArchiveId)}
+        title="Lưu trữ học liệu"
+        description="Lưu trữ học liệu này? Các phiên bản trước vẫn được giữ lại trong lịch sử."
+        confirmLabel="Lưu trữ"
+        busy={isMutating}
+        onClose={() => { if (!isMutating) setPendingArchiveId(null) }}
+        onConfirm={confirmArchiveMaterial}
+      />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ArrowLeft, LoaderCircle, RotateCcw } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../../../lib/api/client'
@@ -47,6 +47,8 @@ export function PromptSummaryPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [isLoadingClasses, setIsLoadingClasses] = useState(true)
   const [isLoadingTopics, setIsLoadingTopics] = useState(false)
+  const [loadedSubjectId, setLoadedSubjectId] = useState('')
+  const loadedSubjectIdRef = useRef('')
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -97,12 +99,16 @@ export function PromptSummaryPage() {
         if (!cancelled) {
           setRoster(students)
           setTopicItems(result.items)
+          loadedSubjectIdRef.current = selectedSubject.id
+          setLoadedSubjectId(selectedSubject.id)
         }
       })
       .catch((error) => {
         if (!cancelled) {
-          setRoster([])
-          setTopicItems([])
+          if (loadedSubjectIdRef.current !== selectedSubject.id) {
+            setRoster([])
+            setTopicItems([])
+          }
           setLoadError(errorMessage(error))
         }
       })
@@ -130,6 +136,7 @@ export function PromptSummaryPage() {
     : ''
 
   function selectClass(classroomId: string) {
+    setLoadError('')
     const classroom = classrooms.find((item) => item.id === classroomId)
     const nextSubject = classroom?.subjects[0]
     const next = new URLSearchParams()
@@ -139,17 +146,18 @@ export function PromptSummaryPage() {
   }
 
   function selectSubject(classroomSubjectId: string) {
+    setLoadError('')
     const next = new URLSearchParams(searchParams)
     if (selectedClassroom) next.set('classroomId', selectedClassroom.id)
     next.set('classroomSubjectId', classroomSubjectId)
     setSearchParams(next)
   }
 
-  if (isLoadingClasses || isLoadingTopics) {
+  if ((isLoadingClasses && classrooms.length === 0) || (selectedSubject && loadedSubjectId !== selectedSubject.id && !loadError)) {
     return <div className="page-content tc-page"><div className="panel tc-empty"><LoaderCircle size={28} className="spin" /><h2>Đang tải chủ đề học tập...</h2></div></div>
   }
 
-  if (loadError) {
+  if (loadError && loadedSubjectId !== selectedSubject?.id) {
     return (
       <div className="page-content tc-page">
         <div className="panel tc-empty" role="alert">
@@ -193,7 +201,11 @@ export function PromptSummaryPage() {
     <div className="page-content tc-page">
       <div className="page-heading ai-page-heading">
         <h1>Chủ đề học sinh hỏi AI</h1>
+        <p>Xem chủ đề và tín hiệu học tập trong môn bạn đang phụ trách.</p>
       </div>
+
+      {isLoadingTopics && <p className="ai-refresh-note" role="status"><LoaderCircle size={16} className="spin" /> Đang cập nhật danh sách...</p>}
+      {loadError && <p className="ai-refresh-note is-error" role="alert"><AlertCircle size={16} /> {loadError} <button type="button" onClick={() => setReloadKey((value) => value + 1)}>Thử lại</button></p>}
 
       <PromptSummaryFilters
         searchTerm={searchTerm}

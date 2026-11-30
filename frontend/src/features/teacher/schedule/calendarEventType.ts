@@ -23,3 +23,14 @@ export function eventTypeForApi(value: string, originalValue: string): string {
 
   return displayValue
 }
+
+export function calendarEventActions(event: { sourceKey: string | null; publishedAt: string | null }, archived: boolean) {
+  if (event.sourceKey) return { canPublish: false, canEdit: false, canDelete: false, label: 'Tự động đồng bộ' }
+  if (archived) return { canPublish: false, canEdit: false, canDelete: false, label: 'Lớp đã lưu trữ' }
+  return {
+    canPublish: !event.publishedAt,
+    canEdit: true,
+    canDelete: true,
+    label: event.publishedAt ? 'Đã công bố' : 'Bản nháp',
+  }
+}

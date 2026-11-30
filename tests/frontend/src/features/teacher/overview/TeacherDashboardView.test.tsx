@@ -85,4 +85,11 @@ describe('Teacher Dashboard presentation', () => {
     expect(html).toContain('Thử lại')
     expect(html).not.toContain('data-dashboard-metric')
   })
+
+  it('opens with the teaching illustration and keeps real work and classes visible', () => {
+    const html = renderDashboard()
+    expect(html).toContain('teacher-overview.webp')
+    expect(html).toContain('Công việc cần xử lý')
+    expect(html).toContain('Xem lớp được phân công')
+  })
 })

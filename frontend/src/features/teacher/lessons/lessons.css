@@ -331,3 +331,101 @@
   .role-teacher .tl-material-action{width:100%}
 }
 
+/* Task 6: the lesson collection reads as a set of teaching folders. */
+.role-teacher .tl-api-panel{display:block;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.role-teacher .tl-api-heading{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:24px;min-height:146px;margin:0 0 18px;padding:24px 28px;border-radius:18px 18px 46px 18px;background:var(--ec-matcha);color:var(--ec-ink)}
+.role-teacher .tl-api-heading::after{position:absolute;right:24px;bottom:20px;width:54px;height:54px;border:12px solid color-mix(in srgb,var(--ec-ink) 14%,transparent);border-radius:14px;transform:rotate(13deg);content:"";pointer-events:none}
+.role-teacher .tl-api-heading>div{flex:1;min-width:0}
+.role-teacher .tl-api-heading h2{margin:0 0 6px;font-size:clamp(25px,2.8vw,35px);line-height:1.15;letter-spacing:-.025em}
+.role-teacher .tl-api-heading p{max-width:55ch;color:var(--ec-ink);font-size:14px;line-height:1.5}
+.role-teacher .tl-lesson-count{display:grid;flex:none;min-width:92px;justify-items:center;padding:10px 14px;border-radius:12px 12px 26px 12px;background:var(--ec-butter);color:var(--ec-ink);font-size:12px;font-weight:700;white-space:nowrap;transform:rotate(4deg)}
+.role-teacher .tl-lesson-count strong{font-size:35px;line-height:1;font-variant-numeric:tabular-nums}
+.role-teacher .tl-api-heading .tl-main-button{position:relative;z-index:1;flex:none}
+.role-teacher .tl-api-filters{display:flex;gap:14px;align-items:end;flex-wrap:wrap;padding:16px 18px;border:1px solid var(--ec-border);border-radius:16px;background:var(--ec-surface);box-shadow:none}
+.role-teacher .tl-api-filters label{flex:1 1 230px;gap:7px;color:var(--ec-ink);font-size:13px}
+.role-teacher .tl-api-filters label:last-child{flex:0 1 210px}
+.role-teacher .tl-api-filters input,.role-teacher .tl-api-filters select{min-height:44px;height:44px;border-color:var(--ec-input-border);border-radius:10px;color:var(--ec-ink);font:inherit;font-weight:500}
+.role-teacher .tl-api-filters select{padding-block:0;line-height:44px}
+.role-teacher .tl-list{display:grid;gap:22px;margin-top:26px}
+.role-teacher .tl-folder-card{padding:0;overflow:visible;border:1px solid var(--ec-border);border-radius:8px 22px 22px 22px;background:var(--ec-surface);box-shadow:0 8px 24px rgba(41,38,79,.07)}
+.role-teacher .tl-folder-card::before{top:-13px;left:-1px;width:138px;height:14px;border:1px solid var(--ec-border);border-bottom:0;border-radius:10px 14px 0 0;background:var(--ec-butter)}
+.role-teacher .tl-folder-card:nth-child(3n+2)::before{background:var(--ec-lavender)}
+.role-teacher .tl-folder-card:nth-child(3n+3)::before{background:var(--ec-matcha)}
+.role-teacher .tl-folder-card .tl-card-head{gap:16px;margin:0;padding:22px 24px 18px;border-bottom:1px solid var(--ec-border)}
+.role-teacher .tl-folder-card .tl-file-icon{flex:none;width:46px;height:46px;border-radius:13px;background:var(--ec-lavender);color:var(--ec-iris)}
+.role-teacher .tl-folder-card:nth-child(3n+2) .tl-file-icon{background:var(--ec-matcha);color:var(--ec-ink)}
+.role-teacher .tl-folder-card:nth-child(3n+3) .tl-file-icon{background:var(--ec-butter);color:var(--ec-ink)}
+.role-teacher .tl-folder-card .tl-card-identity{min-width:0;flex:1}
+.role-teacher .tl-folder-card h2{font-size:clamp(18px,1.9vw,23px);line-height:1.25;overflow-wrap:anywhere}
+.role-teacher .tl-folder-card .tl-card-head p{margin-top:6px;font-size:13px}
+.role-teacher .tl-folder-card .tl-material-list{gap:0;margin:0;padding:0 24px}
+.role-teacher .tl-folder-card .tl-material-list li{padding:11px 0;border:0;border-bottom:1px solid var(--ec-border);border-radius:0;background:transparent}
+.role-teacher .tl-folder-card .tl-material-list li:last-child{border-bottom:0}
+.role-teacher .tl-folder-card .tl-material-copy>strong{font-size:13px}
+.role-teacher .tl-folder-card>.tl-text-button{display:inline-flex;min-height:44px;align-items:center;margin:4px 24px 14px;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+.role-teacher .tl-folder-card>.tl-text-button:hover{color:var(--ec-primary-hover)}
+.role-teacher .tl-material-empty-row span{color:var(--ec-text-secondary)}
+
+/* The detail separates reading a source from editing and publication decisions. */
+.role-teacher .tl-page{max-width:1100px}
+.role-teacher .tl-detail-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;min-height:168px;margin:0 0 20px;padding:28px 32px;border-radius:24px 24px 44px 24px;background:var(--ec-ink);color:#fff}
+.role-teacher .tl-detail-heading>div{min-width:0}
+.role-teacher .tl-detail-heading p{margin:0 0 12px;color:var(--ec-butter);font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.role-teacher .tl-detail-heading h1{max-width:18ch;margin:0;color:#fff;font-size:clamp(27px,3.4vw,43px);line-height:1.13;letter-spacing:-.025em;overflow-wrap:anywhere}
+.role-teacher .tl-detail-heading .tl-tag{flex:none;font-size:13px;padding:9px 13px}
+.role-teacher .tl-editor{max-width:none;overflow:hidden;padding:0;border:1px solid var(--ec-border);border-radius:20px;background:var(--ec-surface);box-shadow:none}
+.role-teacher .tl-editor-section-title{display:flex;align-items:center;gap:14px;padding:23px 28px;background:var(--ec-surface-muted)}
+.role-teacher .tl-editor-section-title .tl-file-icon{flex:none;width:44px;height:44px;border-radius:12px;background:var(--ec-butter)}
+.role-teacher .tl-editor-section-title h2{margin:0 0 3px;color:var(--ec-ink);font-size:20px;line-height:1.25}
+.role-teacher .tl-editor-section-title p{margin:0;color:var(--ec-text-secondary);font-size:13px;line-height:1.4}
+.role-teacher .tl-editor .tl-inline-form{display:flex;align-items:end;gap:12px;margin:0;padding:20px 28px;border-top:1px solid var(--ec-border)}
+.role-teacher .tl-editor .tl-inline-form label{min-width:130px;color:var(--ec-ink);font-size:13px}
+.role-teacher .tl-editor .tl-inline-form input{flex:1;min-width:180px;min-height:44px;border-color:var(--ec-input-border);border-radius:10px;font:inherit}
+.role-teacher .tl-editor .tl-materials-heading{margin-top:0;border-top:1px solid var(--ec-border);background:var(--ec-lavender)}
+.role-teacher .tl-editor .tl-materials-heading .tl-file-icon{background:var(--ec-surface)}
+.role-teacher .tl-editor>.tl-help{margin:20px 28px;padding:18px;border:1px dashed var(--ec-border);border-radius:12px;background:var(--ec-surface-muted);font-size:14px}
+.role-teacher .tl-editor>.tl-material-list{gap:12px;margin:20px 28px}
+.role-teacher .tl-editor .tl-material-record{padding:17px 18px;border:1px solid var(--ec-border);border-radius:14px;background:var(--ec-surface)}
+.role-teacher .tl-editor .tl-material-record.failed{border-color:color-mix(in srgb,var(--ec-danger-text) 36%,var(--ec-border));background:color-mix(in srgb,var(--ec-danger-bg) 28%,var(--ec-surface))}
+.role-teacher .tl-material-record .tl-material-copy>strong{font-size:15px}
+.role-teacher .tl-material-record .tl-material-copy>small{font-size:12px}
+.role-teacher .tl-material-record .tl-material-actions{justify-content:flex-start;padding-top:12px}
+.role-teacher .tl-material-record .tl-material-action{min-height:42px;font-size:13px}
+.role-teacher .tl-editor>.tl-file-button{margin:0 28px 24px}
+.role-teacher .tl-publish-box{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0;padding:22px 28px;border:0;border-top:1px solid var(--ec-border);border-radius:0;background:var(--ec-butter);color:var(--ec-ink)}
+.role-teacher .tl-publish-box.is-blocked{background:var(--ec-surface-muted)}
+.role-teacher .tl-publish-box>div:first-child{flex:1;min-width:220px}
+.role-teacher .tl-publish-box strong{font-size:16px}
+.role-teacher .tl-publish-box p{margin:5px 0 0;color:var(--ec-ink);font-size:13px;line-height:1.5}
+.role-teacher .tl-publish-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.role-teacher .tl-publish-actions .tl-secondary-button{text-decoration:none}
+.role-teacher .tl-modal-head .tl-modal-title{margin:0}
+@media(max-width:700px){
+  .role-teacher .tl-api-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:22px}
+  .role-teacher .tl-api-heading .tl-main-button{grid-column:1/-1;width:100%}
+  .role-teacher .tl-api-heading::after{display:none}
+  .role-teacher .tl-lesson-count{min-width:76px}
+  .role-teacher .tl-api-filters label:last-child{flex:1 1 230px}
+  .role-teacher .tl-folder-card .tl-card-head{align-items:flex-start;flex-wrap:wrap;padding:18px}
+  .role-teacher .tl-folder-card .tl-card-head .tl-tag{margin-left:0}
+  .role-teacher .tl-folder-card .tl-material-list{padding-inline:18px}
+  .role-teacher .tl-detail-heading{display:grid;min-height:0;padding:24px}
+  .role-teacher .tl-detail-heading .tl-tag{justify-self:start}
+  .role-teacher .tl-editor-section-title{padding:18px}
+  .role-teacher .tl-editor .tl-inline-form{padding:18px}
+  .role-teacher .tl-editor>.tl-material-list{margin:18px}
+  .role-teacher .tl-editor>.tl-file-button{margin:0 18px 20px}
+  .role-teacher .tl-publish-box{padding:20px 18px}
+}
+@media(max-width:390px){
+  .role-teacher .tl-api-heading{grid-template-columns:1fr}
+  .role-teacher .tl-lesson-count{justify-self:start;display:flex;align-items:center;gap:7px;min-height:42px;transform:none}
+  .role-teacher .tl-lesson-count strong{font-size:22px}
+  .role-teacher .tl-folder-card .tl-card-head .tl-tag{grid-column:1/-1}
+  .role-teacher .tl-material-record .tl-material-actions{display:grid;grid-template-columns:1fr}
+  .role-teacher .tl-editor .tl-inline-form{display:grid;grid-template-columns:1fr}
+  .role-teacher .tl-editor .tl-inline-form input{min-width:0;width:100%}
+  .role-teacher .tl-publish-actions{width:100%}
+  .role-teacher .tl-publish-actions>*{width:100%}
+}
+

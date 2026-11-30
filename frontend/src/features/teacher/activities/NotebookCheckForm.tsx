@@ -1,6 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, ImagePlus, Plus, Trash2 } from 'lucide-react'
-import craftSpark from '../../../assets/educraft/brand/craft-spark.svg'
+import { ArrowDown, ArrowRight, ArrowUp, ImagePlus, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { ConnectedAction } from '../../../design-system/ConnectedAction'
 import { Field } from '../../../design-system/Field'
 import type {
@@ -165,7 +164,7 @@ export function NotebookCheckForm({ classroomSubjectId, activity, isSaving, onCa
         <p className="tn-help">{activity ? 'Ảnh được tải lên sau khi lưu hoạt động. Mỗi file tối đa 10MB.' : 'Chọn 1–5 ảnh JPEG/PNG để tạo và công bố hoạt động. Mỗi file tối đa 10MB.'}</p>
         {files.length > 0 && <ul className="tn-file-list">{files.map((file) => <li key={`${file.name}-${file.lastModified}`}>{file.name}</li>)}</ul>}
         {activity && activity.referenceFiles.length > 0 && <p className="tn-help">Đã có {activity.referenceFiles.length} ảnh mẫu.</p>}
-        <button type="button" className="ta-secondary tn-ai-action" disabled={locked || isSuggesting || files.length === 0} onClick={() => void suggestCriteria()}><img src={craftSpark} alt="" /> {isSuggesting ? 'Đang đọc ảnh...' : 'Gợi ý tiêu chí bằng AI'}</button>
+        <button type="button" className="ta-secondary tn-ai-action" disabled={locked || isSuggesting || files.length === 0} onClick={() => void suggestCriteria()}><Sparkles size={16} aria-hidden="true" /> {isSuggesting ? 'Đang đọc ảnh...' : 'Gợi ý tiêu chí bằng AI'}</button>
         {suggestionMessage && <p className="tn-help" role="status">{suggestionMessage}</p>}
       </fieldset>
 

@@ -81,16 +81,11 @@ export function ActivityDetail({
     : null;
 
   return (
-    <section className="panel ta-editor">
-      <div className="ta-editor-head">
-        <span className="ta-step">{activityTypeLabel(activity)}</span>
-        <h2>{activity.title}</h2>
-        <p>{activity.description || "Không có mô tả."}</p>
-        <p>
-          Trạng thái: <strong>{activityStatusLabel(activity)}</strong> ·{" "}
-          {activity.submissionCount} bài nộp · Hạn:{" "}
-          {formatDate(activity.closes_at)}
-        </p>
+    <section className="panel ta-editor ta-activity-detail">
+      <div className="ta-editor-head ta-detail-heading">
+        <div className="ta-detail-title-line"><h2>{activity.title}</h2><span className="ta-detail-type">{activityTypeLabel(activity)}</span></div>
+        {activity.description && <p>{activity.description}</p>}
+        <div className="ta-detail-facts"><span className={`ta-status ${deadlineState === 'EFFECTIVELY_CLOSED' || activity.status === 'CLOSED' ? 'closed' : activity.status === 'DRAFT' ? 'draft' : ''}`}>{activityStatusLabel(activity)}</span><span>{activity.submissionCount} bài nộp</span><span>Hạn nộp · {formatDate(activity.closes_at)}</span></div>
       </div>
       {!readOnly && (
         <div className="ta-actions">
@@ -166,11 +161,10 @@ export function ActivityDetail({
         <div className="ta-ai-box">
           <div>
             <strong>
-              <Sparkles size={15} /> Bản nháp AI
+              <Sparkles size={15} /> Gợi ý từ AI
             </strong>
             <p>
-              AI chỉ tạo gợi ý; giáo viên phải kiểm tra và lưu trước khi công
-              bố.
+              Câu hỏi gợi ý chưa công bố. Bạn có thể kiểm tra và lưu để chỉnh sửa.
             </p>
           </div>
           <button
@@ -179,13 +173,13 @@ export function ActivityDetail({
             onClick={onGenerateAi}
             disabled={isAiLoading}
           >
-            {isAiLoading ? "Đang tạo..." : "Tạo bản nháp AI"}
+            {isAiLoading ? "Đang tạo..." : "Gợi ý câu hỏi"}
           </button>
         </div>
       )}
       {aiDraft?.status === "READY" && (
         <div className="ta-ai-preview">
-          <strong>AI đã tạo {aiDraft.questions.length} câu hỏi</strong>
+          <strong>Gợi ý chưa công bố · {aiDraft.questions.length} câu hỏi</strong>
           <p>
             Hãy đọc kỹ nội dung, sau đó lưu vào hoạt động để giáo viên tiếp tục
             chỉnh sửa.

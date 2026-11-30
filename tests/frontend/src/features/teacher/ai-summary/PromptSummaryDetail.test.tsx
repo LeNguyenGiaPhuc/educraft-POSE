@@ -51,6 +51,7 @@ describe('PromptSummaryDetail', () => {
     expect(html).toContain('Học sinh tập trung vào nguyên nhân và mốc thời gian.')
     expect(html).toContain('Cần củng cố trình tự các mốc lịch sử.')
     expect(html).toContain('Nhà Lý')
+    expect(html).not.toContain('Đã cập nhật tổng hợp AI')
     expect(html).not.toContain('Nội dung cuộc trò chuyện')
   })
 
@@ -66,5 +67,18 @@ describe('PromptSummaryDetail', () => {
 
     expect(html).toContain('Thử lại tổng hợp AI')
     expect(html).not.toContain('Đang cập nhật')
+  })
+
+  it('keeps the last valid snapshot visible and labels it during a refresh', () => {
+    const html = renderToStaticMarkup(<MemoryRouter><PromptSummaryDetail
+      student={{ studentId: 'student-1', studentName: 'An', classroomId: 'class-1', classroomName: '11A2', subjectId: 'subject-1', subjectName: 'Lịch sử' }}
+      summary={{ status: 'PROCESSING', summary: 'Bản tổng hợp gần nhất.', topics: [{ label: 'Nhà Lý', count: 2 }], learningSignals: [], promptCount: 3, requestedVersion: 3, processedVersion: 2, generatedAt: '2026-11-29T08:00:00.000Z' }}
+      academicYear="2026-2027"
+      backSearch=""
+    /></MemoryRouter>)
+
+    expect(html).toContain('Bản tổng hợp gần nhất.')
+    expect(html).toContain('Đang cập nhật; hiển thị bản tổng hợp gần nhất')
+    expect(html).toContain('Nhà Lý')
   })
 })

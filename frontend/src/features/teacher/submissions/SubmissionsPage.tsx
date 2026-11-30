@@ -251,9 +251,8 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
   return (
     <div className="page-content ts-page">
       <div className="page-heading">
-        <span className="section-kicker">BÀI NỘP & KẾT QUẢ</span>
         <h1>{subjectName ? `${subjectName} · Bài nộp` : 'Bài nộp & kết quả'}</h1>
-        <p>{classroomName ? `${classroomName} · ` : ''}Theo dõi bài học sinh đã nộp và kết quả đánh giá chính thức.</p>
+        <p>{classroomName ? `${classroomName} · ` : ''}Bài học sinh đã nộp và kết quả giáo viên đã chốt.</p>
       </div>
 
       {readOnly && <div className="ts-notice"><Archive size={16} /> Lớp đã lưu trữ. Dữ liệu chỉ được xem, không có thao tác thay đổi.</div>}
@@ -331,9 +330,9 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
             {selectedSummary && isLoadingDetail && <div className="ts-detail-empty" role="status">Đang tải chi tiết bài nộp...</div>}
             {selectedSummary && !selectedSummary.submissionId && !isLoadingDetail && <div className="ts-detail-empty"><FileCheck2 size={28} /><h2>Học sinh chưa nộp</h2><p>Học sinh này đang thuộc lớp hiện tại và chưa có bài nộp cho hoạt động này.</p></div>}
             {selectedSummary && !isLoadingDetail && detailError && <div className="ts-detail-empty ts-error" role="alert"><AlertCircle size={20} /><p>{detailError}</p></div>}
-            {selectedSummary && selectedResult?.kind === 'EXERCISE' && selectedResult.activity.exerciseType === 'WRITTEN' && selectedSummary.submissionId && <WrittenSubmissionReview submissionId={selectedSummary.submissionId} readOnly={readOnly} onFinalized={() => setReloadKey((value) => value + 1)} />}
-            {selectedSummary && selectedResult?.kind === 'EXERCISE' && selectedResult.activity.exerciseType !== 'WRITTEN' && <ExerciseResultDetail result={selectedResult} />}
-            {selectedSummary && selectedResult?.kind === 'NOTEBOOK_CHECK' && <NotebookResultDetail result={selectedResult} />}
+            {selectedSummary && selectedResult?.kind === 'EXERCISE' && selectedResult.activity.exerciseType === 'WRITTEN' && selectedSummary.submissionId && <WrittenSubmissionReview key={selectedSummary.submissionId} submissionId={selectedSummary.submissionId} readOnly={readOnly} onFinalized={() => setReloadKey((value) => value + 1)} />}
+            {selectedSummary && selectedResult?.kind === 'EXERCISE' && selectedResult.activity.exerciseType !== 'WRITTEN' && <ExerciseResultDetail key={selectedSummary.submissionId ?? selectedSummary.id} result={selectedResult} />}
+            {selectedSummary && selectedResult?.kind === 'NOTEBOOK_CHECK' && <NotebookResultDetail key={selectedSummary.submissionId ?? selectedSummary.id} result={selectedResult} />}
           </section>
         </div>
       )}
@@ -344,7 +343,7 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
 function ExerciseResultDetail({ result }: { result: TeacherExerciseResult }) {
   return (
     <div className="ts-detail">
-      <span className="section-kicker">{result.activity.exerciseType === 'QUIZ' ? 'QUIZ' : 'TỰ LUẬN'}</span>
+      <span className="ts-detail-type">{result.activity.exerciseType === 'QUIZ' ? 'Quiz' : 'Tự luận'}</span>
       <h2>{result.activity.title}</h2>
       <p className="ts-muted">{result.student.fullName} · Nộp lúc {formatDate(result.submittedAt)}</p>
       <div className="ts-result-summary"><strong>{result.totalScore === null ? 'Chưa có điểm' : `${result.totalScore} điểm`}</strong><span>{statusLabels[result.gradingStatus]}</span></div>
@@ -373,15 +372,16 @@ function ExerciseResultDetail({ result }: { result: TeacherExerciseResult }) {
 function NotebookResultDetail({ result }: { result: TeacherNotebookResult }) {
   return (
     <div className="ts-detail">
-      <span className="section-kicker">KIỂM TRA VỞ</span>
+      <span className="ts-detail-type">Kiểm tra vở</span>
       <h2>{result.activity.title}</h2>
       <p className="ts-muted">{result.student.fullName} · Đợt {result.period.periodNo} · Nộp lúc {formatDate(result.submittedAt)}</p>
-      <div className="ts-result-summary"><strong>Không tính điểm tổng</strong><span>{statusLabels[result.status]}</span></div>
+      <div className="ts-result-summary"><strong>Theo tiêu chí vở</strong><span>{statusLabels[result.status]}</span></div>
       <h3>Tiêu chí kiểm tra</h3>
       <div className="ts-criteria-list">
         {result.criteria.map((criterion) => {
           const assessment = result.assessment?.results.find((item) => item.criterionId === criterion.id)
-          return <article key={criterion.id}><strong>{criterion.orderIndex + 1}. {criterion.content}</strong><span>{assessment?.status ?? 'Chưa đánh giá'}</span>{assessment?.note && <small>{assessment.note}</small>}</article>
+          const criterionStatus = assessment?.status === 'RECORDED' ? 'Đã ghi nhận' : assessment?.status === 'NEEDS_SUPPLEMENTATION' ? 'Cần bổ sung' : 'Chưa xác định'
+          return <article key={criterion.id}><strong>{criterion.orderIndex + 1}. {criterion.content}</strong><span>{criterionStatus}</span>{assessment?.note && <small>{assessment.note}</small>}</article>
         })}
       </div>
       {result.assessment?.teacherComment && <p className="ts-comment"><strong>Nhận xét giáo viên:</strong> {result.assessment.teacherComment}</p>}

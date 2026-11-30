@@ -36,7 +36,7 @@ export function PromptSummaryFilters({
       </div>
 
       <div className="ai-class-selector">
-        <label htmlFor="ai-class-filter">Lớp giảng dạy:</label>
+        <label htmlFor="ai-class-filter">Lớp giảng dạy</label>
         <select id="ai-class-filter" value={selectedClassId} onChange={(event) => onClassChange(event.target.value)}>
           {classes.map((classroom) => (
             <option key={classroom.id} value={classroom.id}>
@@ -47,7 +47,7 @@ export function PromptSummaryFilters({
       </div>
 
       <div className="ai-class-selector">
-        <label htmlFor="ai-subject-filter">Môn phụ trách:</label>
+        <label htmlFor="ai-subject-filter">Môn phụ trách</label>
         <select id="ai-subject-filter" value={selectedSubjectId} onChange={(event) => onSubjectChange(event.target.value)}>
           {subjects.map((subject) => (
             <option key={subject.id} value={subject.id}>{subject.name}</option>

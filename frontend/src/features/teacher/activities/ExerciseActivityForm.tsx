@@ -223,6 +223,11 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
     setStep((step + 1) as ActivityBuilderStep)
   }
 
+  const selectedLessonIds = new Set(lessonIds)
+  const selectedLessonTitles = publishedLessons
+    .filter((lesson) => selectedLessonIds.has(lesson.id))
+    .map((lesson) => lesson.title)
+
   return (
     <form className="ta-api-form" onSubmit={submit} noValidate>
       <ol className="ta-connected-stepper" aria-label="Các bước tạo hoạt động">
@@ -235,7 +240,7 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
       </ol>
 
       {step === 1 && <section className="ta-builder-panel" aria-labelledby="ta-setup-title">
-      <div className="ta-builder-panel-heading"><h3 id="ta-setup-title">Thiết lập hoạt động</h3></div>
+      <div className="ta-builder-panel-heading"><h3 id="ta-setup-title">Thiết lập hoạt động</h3><p>Chọn bài học làm nguồn và hạn học sinh cần hoàn thành.</p></div>
       <div className="ta-form-grid">
         <label>Tên hoạt động *<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={250} /></label>
         {!activity && <label>Loại hoạt động
@@ -249,7 +254,7 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
             {Object.entries(difficultyLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
         </label>
-        <label>Đóng nhận bài{(!activity || activity.status !== 'DRAFT') && ' *'}<input required={!activity || activity.status !== 'DRAFT'} aria-invalid={Boolean(deadlineError)} type="datetime-local" value={closesAt} onChange={(event) => { setClosesAt(event.target.value); setDeadlineError('') }} />{deadlineError && <span className="ta-field-error" role="alert">{deadlineError}</span>}</label>
+        <label>Hạn nộp{(!activity || activity.status !== 'DRAFT') && ' *'}<input required={!activity || activity.status !== 'DRAFT'} aria-invalid={Boolean(deadlineError)} type="datetime-local" value={closesAt} onChange={(event) => { setClosesAt(event.target.value); setDeadlineError('') }} />{deadlineError && <span className="ta-field-error" role="alert">{deadlineError}</span>}</label>
       </div>
 
       <label>Mô tả hoạt động<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} /></label>
@@ -257,15 +262,15 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
       <fieldset className="ta-api-source-list">
         <legend>Bài học nguồn đã công bố</legend>
         {publishedLessons.length === 0 && <p>Chưa có bài học đã công bố. Hãy công bố bài học trước khi tạo hoạt động.</p>}
-        {publishedLessons.map((lesson) => <label key={lesson.id}><input type="checkbox" checked={lessonIds.includes(lesson.id)} onChange={() => toggleLesson(lesson.id)} /> {lesson.title}</label>)}
+        {publishedLessons.map((lesson) => <label key={lesson.id}><input type="checkbox" checked={selectedLessonIds.has(lesson.id)} onChange={() => toggleLesson(lesson.id)} /> {lesson.title}</label>)}
       </fieldset>
       </section>}
 
       {step === 2 && <section className="ta-builder-panel" aria-labelledby="ta-questions-title">
-      <div className="ta-builder-panel-heading"><h3 id="ta-questions-title">Xây dựng câu hỏi</h3></div>
+      <div className="ta-builder-panel-heading"><h3 id="ta-questions-title">Xây dựng câu hỏi</h3><p>Soạn trực tiếp hoặc lấy gợi ý AI rồi chỉnh từng câu.</p></div>
       {!activity && <AiDraftPanel instructions={instructions} questionCount={questionCount} isGenerating={isGenerating} result={aiDraft} onInstructionsChange={setInstructions} onQuestionCountChange={setQuestionCount} onGenerate={() => void generateDraft()} />}
 
-      <div className="ta-api-question-heading"><div><h3>Câu hỏi</h3><p>Giáo viên kiểm tra và chỉnh sửa trước khi công bố.</p></div><button type="button" className="ta-secondary" onClick={addQuestion}>Thêm câu hỏi</button></div>
+      <div className="ta-api-question-heading"><div><h3>Câu hỏi <span>{questions.length}</span></h3></div><button type="button" className="ta-secondary" onClick={addQuestion}>Thêm câu hỏi</button></div>
       <div className="ta-api-question-list">
         {questions.map((question, index) => (
           <fieldset className="ta-api-question" key={question.id}>
@@ -286,13 +291,13 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
       </section>}
 
       {step === 3 && <section className="ta-builder-panel ta-builder-review" aria-labelledby="ta-review-title">
-        <div className="ta-builder-panel-heading"><h3 id="ta-review-title">Kiểm tra và công bố</h3></div>
+        <div className="ta-builder-panel-heading"><h3 id="ta-review-title">Kiểm tra và công bố</h3><p>Đối chiếu câu hỏi và hạn nộp trước khi học sinh nhìn thấy hoạt động.</p></div>
         <dl>
           <div><dt>Tên hoạt động</dt><dd>{title || 'Chưa nhập'}</dd></div>
           <div><dt>Loại</dt><dd>{exerciseType === 'QUIZ' ? 'Quiz' : 'Tự luận'}</dd></div>
-          <div><dt>Bài học nguồn</dt><dd>{lessonIds.length} bài học</dd></div>
+          <div><dt>Bài học nguồn</dt><dd>{selectedLessonTitles.join(', ') || 'Chưa chọn'}</dd></div>
           <div><dt>Câu hỏi</dt><dd>{questions.length} câu</dd></div>
-          <div><dt>Hạn nhận bài</dt><dd>{closesAt ? new Date(closesAt).toLocaleString('vi-VN') : 'Chưa nhập — bắt buộc khi công bố'}</dd></div>
+          <div><dt>Hạn nộp</dt><dd>{closesAt ? new Date(closesAt).toLocaleString('vi-VN') : 'Chưa nhập — bắt buộc khi công bố'}</dd></div>
         </dl>
         <div className="ta-builder-question-summary">
           {questions.map((question, index) => <article key={question.id}><span>Câu {index + 1}</span><strong>{question.prompt || 'Chưa nhập nội dung'}</strong><small>{question.maxPoints || 0} điểm</small></article>)}

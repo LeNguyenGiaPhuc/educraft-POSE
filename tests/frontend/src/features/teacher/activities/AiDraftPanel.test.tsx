@@ -18,6 +18,8 @@ describe('AiDraftPanel', () => {
     expect(html).toContain('Tập trung mốc thời gian')
     expect(html).toContain('Đã tạo 1 câu')
     expect(html).toContain('Tạo bản nháp')
+    expect(html).toContain('Gợi ý chưa công bố')
+    expect(html).not.toContain('Gemini')
   })
 
   it('renders a manual fallback message when generation fails', () => {

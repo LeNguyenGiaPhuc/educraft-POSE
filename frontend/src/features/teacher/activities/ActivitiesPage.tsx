@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   Archive,
+  ArrowUpRight,
   ArrowLeft,
+  Clock3,
+  ListChecks,
+  PenLine,
   Plus,
   RotateCcw,
 } from "lucide-react";
@@ -29,7 +33,7 @@ import { ExerciseActivityForm } from "./ExerciseActivityForm";
 import { NotebookChecksPanel } from "./NotebookChecksPanel";
 import { validateExerciseDeadlineForPublish } from "./exerciseDeadlineState";
 import { TeacherEmptyState } from "../components/TeacherEmptyState";
-import { activityTypeLabel, activityStatusLabel, effectiveDeadlineState, formatDate } from "./activityLabels";
+import { activityStatusLabel, effectiveDeadlineState, formatDate } from "./activityLabels";
 import { ActivityModeTabs, ActivityDetail } from './ActivityDetail';
 import "./activities.css";
 import "./activities-studio.css";
@@ -423,44 +427,35 @@ export function ActivitiesPage({
 
       {!activityForm && !selectedActivityId && (
         <>
-          {!context.readOnly && (
-            <details className="ta-create-picker">
-              <summary className="ta-primary">
-                <Plus size={16} /> Tạo hoạt động
-              </summary>
-              <div className="ta-create-picker-menu">
-                <button
-                  type="button"
-                  className="is-quiz"
-                  onClick={() =>
-                    setActivityForm({ mode: "create", type: "QUIZ" })
-                  }
-                >
-                  <strong>Quiz</strong>
-                  <span>Câu hỏi trắc nghiệm</span>
-                </button>
-                <button
-                  type="button"
-                  className="is-written"
-                  onClick={() =>
-                    setActivityForm({ mode: "create", type: "WRITTEN" })
-                  }
-                >
-                  <strong>Tự luận</strong>
-                  <span>Bài viết có tiêu chí</span>
-                </button>
-                <button
-                  type="button"
-                  className="is-notebook"
-                  onClick={() => setActivityMode("NOTEBOOK")}
-                >
-                  <strong>Kiểm tra vở</strong>
-                  <span>Ảnh vở và tiêu chí</span>
-                </button>
-              </div>
-            </details>
-          )}
           <section className="panel ta-editor ta-activity-collection">
+            <div className="ta-collection-heading">
+              <div>
+                <h2>Hoạt động học tập</h2>
+                <p>Quiz và tự luận của {context.classroomName} · {context.subjectName}</p>
+              </div>
+              <span className="ta-collection-count"><strong>{activities.length}</strong> hoạt động</span>
+              {!context.readOnly && (
+                <details className="ta-create-picker">
+                  <summary className="ta-primary">
+                    <Plus size={16} /> Tạo hoạt động
+                  </summary>
+                  <div className="ta-create-picker-menu">
+                    <button type="button" className="is-quiz" onClick={() => setActivityForm({ mode: "create", type: "QUIZ" })}>
+                      <strong>Quiz</strong>
+                      <span>Câu hỏi trắc nghiệm</span>
+                    </button>
+                    <button type="button" className="is-written" onClick={() => setActivityForm({ mode: "create", type: "WRITTEN" })}>
+                      <strong>Tự luận</strong>
+                      <span>Bài viết có tiêu chí</span>
+                    </button>
+                    <button type="button" className="is-notebook" onClick={() => setActivityMode("NOTEBOOK")}>
+                      <strong>Kiểm tra vở</strong>
+                      <span>Ảnh vở và tiêu chí</span>
+                    </button>
+                  </div>
+                </details>
+              )}
+            </div>
             <div className="ta-history-filters">
               <label>
                 Tìm hoạt động
@@ -523,25 +518,21 @@ export function ActivitiesPage({
                     key={activity.id}
                     onClick={() => selectActivity(activity.id)}
                   >
-                    <span className="ta-activity-type" aria-hidden="true">
+                    <span className="ta-activity-type">
                       {activity.exercise?.exercise_type === "WRITTEN"
-                        ? "TL"
-                        : "Q"}
+                        ? <><PenLine size={21} aria-hidden="true" /> Tự luận</>
+                        : <><ListChecks size={21} aria-hidden="true" /> Quiz</>}
                     </span>
-                    <div>
+                    <div className="ta-activity-copy">
                       <strong>{activity.title}</strong>
-                      <small>
-                        {activityTypeLabel(activity)} ·{" "}
-                        {activity.submissionCount} bài nộp · Đóng:{" "}
-                        {formatDate(activity.closes_at)}
-                      </small>
+                      <span className="ta-activity-meta"><span>{activity.submissionCount} bài nộp</span><span><Clock3 size={14} aria-hidden="true" /> {formatDate(activity.closes_at)}</span></span>
                     </div>
                     <span
-                      className={`ta-status ${activity.status === "CLOSED" || effectiveDeadlineState(activity.status, activity.closes_at) === "EFFECTIVELY_CLOSED" ? "closed" : ""}`}
+                      className={`ta-status ${activity.status === "CLOSED" || effectiveDeadlineState(activity.status, activity.closes_at) === "EFFECTIVELY_CLOSED" ? "closed" : activity.status === "DRAFT" ? "draft" : ""}`}
                     >
                       {activityStatusLabel(activity)}
                     </span>
-                    <span className="ta-row-action">Xem chi tiết</span>
+                    <span className="ta-row-action">Xem chi tiết <ArrowUpRight size={17} aria-hidden="true" /></span>
                   </button>
                 ))}
               </div>
@@ -551,20 +542,23 @@ export function ActivitiesPage({
       )}
 
       {activityForm && (
-        <section className="panel ta-editor">
+        <section className={`panel ta-editor ta-exercise-builder ${activityForm.type === 'WRITTEN' ? 'is-written' : 'is-quiz'}`}>
           <div className="ta-editor-head">
-            <h2>
-              {activityForm.mode === "edit"
-                ? "Sửa hoạt động"
-                : activityForm.type === "QUIZ"
-                  ? "Tạo Quiz"
-                  : "Tạo Tự luận"}
-            </h2>
-            <p>
-              {activityForm.mode === "edit"
-                ? "Kiểm tra nội dung và lưu thay đổi trước khi tiếp tục."
-                : "Bạn có thể tự soạn hoặc dùng AI để gợi ý; hoạt động chỉ được công bố sau khi bạn xác nhận."}
-            </p>
+            <div>
+              <h2>
+                {activityForm.mode === "edit"
+                  ? "Sửa hoạt động"
+                  : activityForm.type === "QUIZ"
+                    ? "Tạo Quiz"
+                    : "Tạo Tự luận"}
+              </h2>
+              <p>
+                {activityForm.mode === "edit"
+                  ? "Điều chỉnh câu hỏi và lưu thay đổi."
+                  : "Soạn câu hỏi từ học liệu, sau đó kiểm tra trước khi công bố."}
+              </p>
+            </div>
+            <span className="ta-builder-context">{context.classroomName}<br />{context.subjectName}</span>
           </div>
           <ExerciseActivityForm
             activity={activityForm.activity}

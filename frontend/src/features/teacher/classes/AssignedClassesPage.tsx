@@ -66,10 +66,14 @@ export function AssignedClassesPage() {
   return (
     <div className="page-content tc-page">
       <div className="page-heading tc-classes-heading">
-        <span className="section-kicker">KHÔNG GIAN GIẢNG DẠY</span>
-        <h1>Lớp của tôi</h1>
-        <p>Danh sách lớp được phân công theo môn học. Lớp đã qua năm học được giữ lại ở phần lịch sử để tra cứu.</p>
-        <span className="tc-classes-plaque-mark" aria-hidden="true" />
+        <div className="tc-classes-heading-copy">
+          <h1>Lớp của tôi</h1>
+          <p>Chọn lớp và môn học để bắt đầu công việc giảng dạy.</p>
+        </div>
+        {!isLoading && !loadError && <div className="tc-classes-summary" aria-label={`${classrooms.filter((classroom) => classroom.status === 'ACTIVE').length} lớp đang dạy`}>
+          <strong>{classrooms.filter((classroom) => classroom.status === 'ACTIVE').length}</strong>
+          <span>lớp đang dạy</span>
+        </div>}
       </div>
 
       <div className="tc-catalog-filters">
@@ -117,7 +121,7 @@ export function AssignedClassesPage() {
   )
 }
 
-function ClassroomSection({ title, classrooms, archived = false }: { title: string; classrooms: TeacherClassroomSummary[]; archived?: boolean }) {
+export function ClassroomSection({ title, classrooms, archived = false }: { title: string; classrooms: TeacherClassroomSummary[]; archived?: boolean }) {
   if (classrooms.length === 0) return null
 
   return (
@@ -129,29 +133,37 @@ function ClassroomSection({ title, classrooms, archived = false }: { title: stri
       <div className="tc-class-grid">
         {classrooms.map((classroom) => (
           <article key={classroom.id} className={`panel tc-class-card ${archived ? 'is-archived' : ''}`}>
-            <div className="tc-class-card-head">
-              <div className="tc-class-card-badge">Khối {classroom.gradeLevel}</div>
-              <span className="tc-class-card-year">{classroom.academicYear}</span>
+            <div className="tc-class-card-cover">
+              <span className="tc-class-card-badge">Khối {classroom.gradeLevel}</span>
+              <h3 className="tc-class-card-title">{classroom.name}</h3>
+              <span className={`tc-class-card-status ${archived ? 'is-archived' : 'is-active'}`}>{archived ? 'Chỉ xem' : 'Đang dạy'}</span>
             </div>
-            <div className="tc-class-card-body">
-              <h2 className="tc-class-card-title">{classroom.name}</h2>
-              <div className="tc-class-card-meta">
-                <div className="tc-class-meta-item"><BookOpen size={15} /><span>{classroom.subjects.map((subject) => subject.name).join(', ') || 'Chưa phân môn'}</span></div>
-                <div className="tc-class-meta-item"><Users size={15} /><span>{classroom.studentCount} học sinh</span></div>
+            <div className="tc-class-card-detail">
+              <div className="tc-class-card-head">
+                <span className="tc-class-card-year">Năm học {classroom.academicYear}</span>
+                <span className="tc-class-meta-item"><Users size={17} aria-hidden="true" /> {classroom.studentCount} học sinh</span>
               </div>
-            </div>
-            <div className="tc-class-card-foot">
-              {classroomEntryOptions(classroom.id, classroom.subjects).map((option) => (
-                <Link key={option.path} to={option.path} className={`tc-class-card-btn ${archived ? 'is-read-only' : ''}`}>
-                  {classroom.subjects.length === 1
-                    ? archived ? 'Xem lịch sử' : 'Vào lớp'
-                    : `${archived ? 'Xem' : 'Vào'} môn ${option.label}`}
-                  <ArrowRight size={15} />
-                </Link>
-              ))}
-              {classroom.subjects.length === 0 && (
-                <span className="tc-class-card-unavailable">Chưa có môn được phân công</span>
-              )}
+              <div className="tc-class-card-body">
+                <div className="tc-class-subject-heading"><BookOpen size={20} aria-hidden="true" /><span>Môn học phụ trách</span></div>
+                <div className="tc-class-subject-list">
+                  {classroom.subjects.length > 0
+                    ? classroom.subjects.map((subject) => <span key={subject.id}>{subject.name}</span>)
+                    : <span>Chưa phân môn</span>}
+                </div>
+              </div>
+              <div className="tc-class-card-foot">
+                {classroomEntryOptions(classroom.id, classroom.subjects).map((option) => (
+                  <Link key={option.path} to={option.path} className={`tc-class-card-btn ${archived ? 'is-read-only' : ''}`}>
+                    {classroom.subjects.length === 1
+                      ? archived ? 'Xem lịch sử' : 'Vào lớp'
+                      : `${archived ? 'Xem' : 'Vào'} môn ${option.label}`}
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                ))}
+                {classroom.subjects.length === 0 && (
+                  <span className="tc-class-card-unavailable">Chưa có môn được phân công</span>
+                )}
+              </div>
             </div>
           </article>
         ))}

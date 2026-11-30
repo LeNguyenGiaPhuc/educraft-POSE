@@ -306,7 +306,7 @@
 .role-teacher .tc-feedback{display:inline-flex;align-items:center;min-height:32px;margin:0 0 8px 14px;padding:6px 11px;border-radius:999px;background:var(--ec-matcha);color:var(--ec-ink);font-size:12px;font-weight:700}
 .role-teacher .tc-toolbar label{min-width:0;color:var(--ec-ink)}
 .role-teacher .tc-toolbar label>span{color:var(--ec-text-secondary);font-size:12px;font-weight:600}
-.role-teacher .tc-toolbar select{min-height:44px;border-color:var(--ec-border);border-radius:var(--ec-radius-input);background:var(--ec-paper);color:var(--ec-ink)}
+.role-teacher .tc-toolbar select{min-height:44px;height:44px;padding-block:0;line-height:44px;border-color:var(--ec-border);border-radius:var(--ec-radius-input);background:var(--ec-paper);color:var(--ec-ink)}
 .role-teacher .tc-create-action{min-width:154px;white-space:nowrap}
 .role-teacher .tc-calendar-card{position:relative;padding:28px 22px 22px;border-radius:14px 38px 18px 18px;overflow:visible}
 .role-teacher .tc-calendar-card::before{position:absolute;top:-10px;left:34px;width:92px;height:16px;border-radius:12px 12px 0 0;background:var(--ec-butter);content:""}
@@ -380,3 +380,41 @@
   .role-teacher .tc-event-meta{grid-template-columns:1fr}
   .role-teacher .tc-ticket-actions .ti-button{flex:1}
 }
+
+/* Teacher calendar: readable event states and a consistent event editor. */
+.role-teacher .tc-calendar-heading{display:flex;flex-direction:column;justify-content:center}
+.role-teacher .tc-calendar-heading h1{margin:0 0 8px}
+.role-teacher .tc-calendar-heading p{max-width:58ch;margin:0;font-size:15px;line-height:1.5}
+.role-teacher .tc-calendar-card{margin-top:0}
+.role-teacher .tc-weekday{color:var(--ec-ink);font-size:13px}
+.role-teacher .tc-day{font-size:15px}
+.role-teacher .tc-day:focus-visible,.role-teacher .tc-month-control:focus-visible{outline:3px solid var(--ec-focus);outline-offset:2px}
+.role-teacher .tc-day-spotlight .ti-list-button{display:grid;gap:5px;min-height:60px;padding:12px 15px}
+.role-teacher .tc-day-spotlight .ti-list-button strong{font-size:15px;line-height:1.4}
+.role-teacher .tc-day-spotlight .ti-list-button small{font-size:13px;line-height:1.45}
+.role-teacher .tc-ticket-heading{margin-right:0}
+.role-teacher .tc-ticket-heading .ti-chip{max-width:100%;white-space:normal;line-height:1.4}
+.role-teacher .tc-event-content{margin-right:0}
+.role-teacher .tc-readonly{margin:0;padding:12px 14px;border-radius:12px;background:var(--ec-surface);color:var(--ec-ink);font-size:13px;line-height:1.5}
+.role-teacher .tc-ticket-actions .ti-button{min-height:44px}
+.role-teacher .tc-modal-overlay{background:rgb(23 24 52 / 70%)}
+.role-teacher .tc-modal-window{max-width:720px;border-radius:18px;background:var(--ec-surface);box-shadow:0 22px 54px rgb(23 24 52 / 25%)}
+.role-teacher .tc-modal-header{align-items:flex-start;gap:20px;padding:24px 28px;border-color:var(--ec-border);background:var(--ec-lavender)}
+.role-teacher .tc-modal-title{color:var(--ec-ink);font-size:26px;line-height:1.2}
+.role-teacher .tc-modal-header p{margin:6px 0 0;color:var(--ec-ink);font-size:14px;line-height:1.5}
+.role-teacher .tc-modal-close{flex:none;width:44px;height:44px;border-color:var(--ec-border);border-radius:10px;color:var(--ec-ink)}
+.role-teacher .tc-modal-body{gap:18px;padding:26px 28px}
+.role-teacher .tc-modal-body .ti-field{gap:7px;color:var(--ec-ink);font-size:14px}
+.role-teacher .tc-modal-body .ti-field :is(input,select,textarea){min-height:44px;border-color:var(--ec-border);border-radius:10px;background:var(--ec-surface-muted);color:var(--ec-ink);font:inherit;font-size:15px}
+.role-teacher .tc-modal-body .ti-field textarea{min-height:100px;line-height:1.5}
+.role-teacher .tc-modal-window>.ti-form>.ti-actions{padding:16px 28px;border-color:var(--ec-border);background:var(--ec-surface)}
+.role-teacher .tc-modal-window .ti-actions .ti-button{min-height:44px}
+@media(max-width:600px){
+  .role-teacher .tc-calendar-heading p{font-size:14px}
+  .role-teacher .tc-modal-overlay{padding:10px}
+  .role-teacher .tc-modal-window{max-height:94dvh}
+  .role-teacher .tc-modal-header,.role-teacher .tc-modal-body{padding:20px}
+  .role-teacher .tc-modal-window>.ti-form>.ti-actions{padding:14px 20px}
+  .role-teacher .tc-modal-window .ti-actions .ti-button{flex:1}
+}
+@media(prefers-reduced-motion:reduce){.role-teacher .tc-modal-overlay,.role-teacher .tc-modal-window{animation:none}.role-teacher .tc-day{transition:none}}

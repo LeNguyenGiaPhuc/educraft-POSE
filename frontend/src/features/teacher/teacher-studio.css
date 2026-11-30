@@ -6,17 +6,18 @@
 .role-teacher .page-heading h1{margin:0 0 8px;color:var(--ec-ink);font-size:clamp(28px,3.2vw,40px);font-weight:700;letter-spacing:-.035em;line-height:1.15;overflow-wrap:anywhere}
 .role-teacher .page-heading p{max-width:68ch;margin:0;color:var(--ec-text-secondary);font-size:14px;line-height:1.65}
 .role-teacher .panel{border-color:var(--ec-border);background:var(--ec-surface);color:var(--ec-ink);box-shadow:none}
-.role-teacher :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border-color:var(--ec-input-border);background:var(--ec-surface);color:var(--ec-ink)}
+.role-teacher :is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-height:44px;border-color:var(--ec-input-border);background:var(--ec-surface);color:var(--ec-ink)}
+.role-teacher select{height:44px;min-height:44px;padding-block:0;line-height:44px}
 .role-teacher :is(input,select,textarea):focus-visible{border-color:var(--ec-iris);outline:3px solid var(--ec-focus);outline-offset:1px}
 .role-teacher :is(input[type=checkbox],input[type=radio]){accent-color:var(--ec-iris)}
-.role-teacher :is(.back-link,.ta-back,.tl-back,.tl-text-button,.tc-back-link,.tc-back-link-btn){color:var(--ec-iris)}
+.role-teacher :is(.back-link,.ta-back,.tl-back,.tl-text-button,.tc-back-link,.tc-back-link-btn){display:inline-flex;align-items:center;min-height:44px;color:var(--ec-iris)}
 .role-teacher .tc-section-title{color:var(--ec-ink)}
 .role-teacher .tc-section-title h2{color:var(--ec-ink)}
 .role-teacher .tc-section-title span{color:var(--ec-text-secondary)}
 .role-teacher :is(.ta-primary,.tl-main-button,.tw-search button){min-height:44px;border-color:var(--ec-iris);border-radius:var(--ec-radius-pill);background:var(--ec-iris);color:#fff;font-size:13px;font-weight:600}
 .role-teacher .ta-primary{background:var(--ec-iris)}
 .role-teacher :is(.ta-primary,.tl-main-button,.tw-search button):hover{background:var(--ec-primary-hover)}
-.role-teacher :is(.ta-secondary,.tl-secondary-button,.tl-actions button){min-height:40px;border-color:var(--ec-border);border-radius:var(--ec-radius-input);background:var(--ec-surface);color:var(--ec-iris);font-size:13px;font-weight:600}
+.role-teacher :is(.ta-secondary,.tl-secondary-button,.tl-actions button,.tl-actions>a,.tl-material-record .tl-material-action,.ts-pagination button,.tc-ticket-actions .ti-button){min-height:44px;border-color:var(--ec-border);border-radius:var(--ec-radius-input);background:var(--ec-surface);color:var(--ec-iris);font-size:13px;font-weight:600}
 .role-teacher :is(.ta-secondary,.tl-secondary-button,.tl-actions button):hover{border-color:var(--ec-iris);background:var(--ec-lavender)}
 .role-teacher :is(.ta-primary,.ta-secondary,.tl-main-button,.tl-secondary-button,.tl-actions button,.tw-search button):focus-visible{outline:3px solid var(--ec-focus);outline-offset:2px}
 .role-teacher :is(.ta-primary,.ta-secondary,.tl-main-button,.tl-secondary-button,.tl-actions button):disabled{cursor:not-allowed;opacity:.52}
@@ -136,8 +137,13 @@
 .role-teacher .tw-api-panel .page-heading h2{margin:0 0 8px;color:var(--ec-ink);font-size:24px;font-weight:700}
 .role-teacher .tw-api-panel .page-heading p{color:var(--ec-text-secondary)}
 .role-teacher .tw-search{display:grid;grid-template-columns:minmax(240px,420px) auto;align-items:end;width:fit-content;max-width:100%;margin:0;padding:14px;border:1px solid var(--ec-border);border-radius:var(--ec-radius-panel);background:var(--ec-surface-muted)}
-.role-teacher .tw-search label{display:grid;gap:7px;color:var(--ec-ink);font-size:13px;font-weight:600}
-.role-teacher .tw-search input{width:100%;min-height:44px;border-color:var(--ec-input-border);border-radius:var(--ec-radius-input);color:var(--ec-ink)}
+.role-teacher .tw-search label{display:grid;gap:7px;color:var(--ec-ink);font-size:14px;font-weight:600}
+.role-teacher .tw-search input{width:100%;height:44px;min-height:44px;border-color:var(--ec-input-border);border-radius:var(--ec-radius-input);color:var(--ec-ink)}
+.role-teacher .tw-search button{min-height:44px;padding:0 18px;border-radius:var(--ec-radius-pill);background:var(--ec-iris);color:#fff;font-weight:700}
+.role-teacher .tw-search button:hover{background:var(--ec-primary-hover)}
+.role-teacher .tc-confirm-copy{padding:24px}
+.role-teacher .tc-confirm-copy p{margin:0;color:var(--ec-ink);font-size:16px;line-height:1.6}
+.role-teacher .tl-modal-close{width:44px;height:44px;border-color:var(--ec-border);border-radius:10px;color:var(--ec-ink)}
 .role-teacher .tw-students{display:grid;width:100%;margin:0;padding:0;border:1px solid var(--ec-border);border-radius:var(--ec-radius-panel);background:var(--ec-surface);overflow:clip}
 .role-teacher .tw-students li{min-width:0;margin:0}
 .role-teacher .tw-students li+li{border-color:var(--ec-border)}
@@ -154,12 +160,12 @@
 .role-teacher .tn-section legend{padding:0 8px;color:var(--ec-ink);font-size:15px;font-weight:700}
 .role-teacher :is(.tn-help,.tn-empty,.tn-evidence-note){color:var(--ec-text-secondary);line-height:1.55}
 .role-teacher .tn-file-picker{min-height:44px;border:1px dashed var(--ec-iris);border-radius:var(--ec-radius-input);background:var(--ec-lavender);color:var(--ec-iris)}
-.role-teacher .tn-ai-action{justify-self:start;border-color:var(--ec-lavender);background:var(--ec-surface);color:var(--ec-iris)}
-.role-teacher .tn-ai-action img{width:20px;height:20px}
+.role-teacher .tn-ai-action{justify-self:start;min-height:44px;display:inline-flex;align-items:center;gap:8px;border-color:var(--ec-iris);background:var(--ec-lavender);color:var(--ec-ink);font-weight:700}
+.role-teacher .tn-ai-action:hover:not(:disabled){background:color-mix(in srgb,var(--ec-lavender) 75%,var(--ec-iris))}
 .role-teacher .tn-criterion-row{grid-template-columns:32px minmax(0,1fr) auto;gap:10px}
 .role-teacher .tn-criterion-row>span{display:grid;width:32px;height:32px;place-items:center;padding:0;border-radius:50%;background:var(--ec-lavender);color:var(--ec-iris)}
 .role-teacher .tn-criterion-row textarea{border-color:var(--ec-input-border);border-radius:var(--ec-radius-input);background:var(--ec-surface);color:var(--ec-ink)}
-.role-teacher .tn-criterion-actions button{width:34px;height:34px;border-color:var(--ec-border);border-radius:10px;background:var(--ec-surface);color:var(--ec-iris)}
+.role-teacher .tn-criterion-actions button{min-width:36px;min-height:36px;border-color:var(--ec-border);border-radius:10px;background:var(--ec-surface);color:var(--ec-iris)}
 .role-teacher .tn-file-list,.role-teacher .tn-criteria-readonly{color:var(--ec-ink)}
 .role-teacher .ai-badge-class{background:var(--ec-lavender);color:var(--ec-ink)}
 .role-teacher .ta-lesson-picker legend{color:var(--ec-ink)}
@@ -173,3 +179,8 @@
   .role-teacher .tw-tabs{overflow-x:auto;scrollbar-width:none}
   .role-teacher .tw-tabs::-webkit-scrollbar{display:none}
 }
+
+/* Smooth reveal motion for emerging pages, panels, notices, and dialogs */
+.role-teacher :is(.page-heading,.tc-toolbar,.tl-toolbar,.tw-search,.tw-api-panel,.tc-class-card,.tc-class-card-detail,.tl-folder-card,.tl-preview,.tl-success-banner,.tl-error,.tc-archive-notice,.ta-activity-row,.ta-activity-detail,.ta-editor,.ta-ai-box,.ta-ai-preview,.ta-question,.ta-criterion,.tn-review-panel,.tn-result-row,.ts-stats>div,.ts-detail,.ts-detail-empty,.ts-state,.tc-calendar-panel,.tc-day-spotlight,.tc-event-ticket,.ti-error,.ti-empty,.teacher-empty-state){animation:ecRiseIn var(--ec-motion-normal) var(--ec-motion-ease) backwards}
+.role-teacher :is(.tl-modal-overlay,.tc-modal-overlay){animation:ecFadeIn var(--ec-motion-fast) ease-out backwards}
+.role-teacher :is(.tl-modal-window,.tc-modal-window){animation:ecDialogEnter var(--ec-motion-slow) var(--ec-motion-ease) backwards}

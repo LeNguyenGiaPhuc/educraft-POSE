@@ -856,3 +856,178 @@
 		justify-content: start;
 	}
 }
+
+/* Quiz and written work: source, questions, then publication. */
+.role-teacher .ta-editor.ta-activity-collection{width:100%;max-width:none;padding:0;overflow:visible;border:1px solid var(--ec-border);border-radius:20px;background:var(--ec-surface)}
+.role-teacher .ta-collection-heading{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:24px 28px;border-radius:19px 19px 34px 19px;background:var(--ec-lavender);color:var(--ec-ink)}
+.role-teacher .ta-collection-heading>div:first-child{flex:1 1 300px;min-width:0}
+.role-teacher .ta-collection-heading h2{margin:0 0 5px;color:var(--ec-ink);font-size:clamp(24px,2.8vw,34px);letter-spacing:-.025em}
+.role-teacher .ta-collection-heading p{margin:0;color:var(--ec-ink);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.role-teacher .ta-collection-count{display:inline-flex;align-items:baseline;gap:6px;padding:9px 12px;border-radius:11px;background:var(--ec-butter);color:var(--ec-ink);font-size:13px;font-weight:700;white-space:nowrap}
+.role-teacher .ta-collection-count strong{font-size:23px;font-variant-numeric:tabular-nums}
+.role-teacher .ta-collection-heading .ta-create-picker{flex:none;margin:0}
+.role-teacher .ta-collection-heading .ta-create-picker>summary{min-height:44px}
+.role-teacher .ta-collection-heading .ta-create-picker-menu{right:0;left:auto}
+@media(max-width:760px){.role-teacher .ta-collection-heading .ta-create-picker{flex:1 1 100%;width:100%}.role-teacher .ta-collection-heading .ta-create-picker-menu{position:static;width:100%;grid-template-columns:1fr}}
+.role-teacher .ta-activity-collection .ta-history-filters{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(150px,.7fr));gap:14px;margin:22px 24px 24px;padding:0;background:none}
+.role-teacher .ta-activity-collection .ta-history-filters label{min-width:0;color:var(--ec-ink);font-size:14px}
+.role-teacher .ta-activity-collection .ta-history-filters :is(input,select){width:100%;min-height:44px;border:1px solid var(--ec-border);border-radius:10px;padding:9px 12px;color:var(--ec-ink);background:var(--ec-surface-muted);font:inherit}
+.role-teacher .ta-activity-collection .ta-activity-list{gap:10px;margin:0;padding:0 24px 24px}
+.role-teacher .ta-activity-collection .ta-activity-row{display:grid;grid-template-columns:102px minmax(0,1fr) auto 120px;align-items:center;gap:16px;min-height:92px;padding:16px 20px;border-radius:14px}
+.role-teacher .ta-activity-collection .ta-activity-row:hover{transform:none;background:var(--ec-surface-muted)}
+.role-teacher .ta-activity-collection .ta-activity-row:focus-visible{outline:3px solid var(--ec-focus);outline-offset:2px}
+.role-teacher .ta-activity-collection .ta-activity-type{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;width:102px;height:62px;padding:9px 12px;border-radius:12px 12px 24px 12px;font-size:13px;line-height:1}
+.role-teacher .ta-activity-collection .ta-activity-row.is-written .ta-activity-type{background:var(--ec-butter)}
+.role-teacher .ta-activity-copy{display:grid;gap:7px;min-width:0}
+.role-teacher .ta-activity-row .ta-activity-copy>strong{font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.role-teacher .ta-activity-meta{display:flex;flex-wrap:wrap;gap:5px 14px;color:var(--ec-text-secondary);font-size:13px;line-height:1.4}
+.role-teacher .ta-activity-meta span{display:inline-flex;align-items:center;gap:5px}
+.role-teacher .ta-activity-row .ta-status{justify-self:start;font-size:12px}
+.role-teacher .ta-status.draft{background:var(--ec-lavender);color:var(--ec-ink)}
+.role-teacher .ta-row-action{display:inline-flex;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;white-space:nowrap}
+.role-teacher .ta-activity-collection>.teacher-empty-state{margin:0 24px 24px}
+
+.role-teacher .ta-editor.ta-exercise-builder,.role-teacher .ta-editor.ta-activity-detail{width:100%;max-width:none;padding:0;overflow:hidden;border:1px solid var(--ec-border);border-radius:20px;background:var(--ec-surface)}
+.role-teacher .ta-exercise-builder .ta-editor-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin:0;padding:28px 30px;background:var(--ec-lavender)}
+.role-teacher .ta-exercise-builder.is-written .ta-editor-head{background:var(--ec-butter)}
+.role-teacher .ta-exercise-builder .ta-editor-head h2{margin:0 0 6px;font-size:clamp(29px,3vw,38px);line-height:1.15}
+.role-teacher .ta-exercise-builder .ta-editor-head p{max-width:57ch;margin:0;color:var(--ec-ink);font-size:14px}
+.role-teacher .ta-builder-context{flex:none;max-width:180px;padding:10px 12px;border-radius:11px;background:var(--ec-surface);color:var(--ec-ink);font-size:13px;font-weight:700;line-height:1.5;text-align:right;overflow-wrap:anywhere}
+.role-teacher .ta-exercise-builder .ta-api-form{gap:25px;padding:24px 30px 30px}
+.role-teacher .ta-exercise-builder .ta-connected-stepper{margin:0;gap:7px}
+.role-teacher .ta-exercise-builder .ta-connected-stepper li,.role-teacher .ta-exercise-builder .ta-connected-stepper li:first-child,.role-teacher .ta-exercise-builder .ta-connected-stepper li:last-child{min-height:58px;border-radius:11px;padding:11px 16px}
+.role-teacher .ta-exercise-builder .ta-connected-stepper li+li::before{display:none}
+.role-teacher .ta-exercise-builder .ta-connected-stepper li>span{width:31px;height:31px;flex-basis:31px;border-radius:9px}
+.role-teacher .ta-exercise-builder .ta-builder-panel{gap:20px;min-width:0}
+.role-teacher .ta-exercise-builder .ta-builder-panel-heading{padding:0 0 12px;border-bottom:1px solid var(--ec-border)}
+.role-teacher .ta-exercise-builder .ta-builder-panel-heading h3{margin:0 0 5px;font-size:24px}
+.role-teacher .ta-exercise-builder .ta-builder-panel-heading p{font-size:14px;line-height:1.5}
+.role-teacher .ta-exercise-builder .ta-form-grid{gap:18px}
+.role-teacher .ta-exercise-builder .ta-api-form label{color:var(--ec-ink);font-size:14px;font-weight:700}
+.role-teacher .ta-exercise-builder .ta-api-form :is(input,select,textarea){min-height:44px;border-color:var(--ec-border);border-radius:10px;color:var(--ec-ink);background:var(--ec-surface);font-size:15px;line-height:1.5}
+.role-teacher .ta-exercise-builder .ta-api-form :is(input,select,textarea):focus-visible{outline:3px solid var(--ec-focus);outline-offset:2px}
+.role-teacher .ta-exercise-builder .ta-api-source-list{gap:9px;padding:17px 20px 19px;border-color:var(--ec-border);border-radius:13px;background:var(--ec-surface-muted)}
+.role-teacher .ta-exercise-builder .ta-api-source-list legend{color:var(--ec-ink);font-size:15px}
+.role-teacher .ta-exercise-builder .ta-api-source-list label{min-height:44px;padding:7px 10px;border-radius:9px;background:var(--ec-surface);font-size:14px;overflow-wrap:anywhere}
+.role-teacher .ta-exercise-builder .ta-api-source-list input{width:18px;height:18px;min-height:0;flex:none}
+.role-teacher .ta-exercise-builder .ta-ai-panel{gap:18px;margin:0;padding:22px;border:0;border-radius:14px;background:var(--ec-lavender)}
+.role-teacher .ta-ai-panel-heading{display:flex;align-items:flex-start;gap:13px}
+.role-teacher .ta-ai-panel-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:var(--ec-ink);color:var(--ec-butter)}
+.role-teacher .ta-ai-panel-heading strong{display:block;color:var(--ec-ink);font-size:19px}
+.role-teacher .ta-ai-panel-heading p{margin:4px 0 0;color:var(--ec-ink);font-size:14px;line-height:1.5}
+.role-teacher .ta-ai-panel-controls{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:12px;align-items:end}
+.role-teacher .ta-ai-panel-controls label{min-width:0;font-size:14px}
+.role-teacher .ta-ai-panel-controls textarea{min-height:72px}
+.role-teacher .ta-ai-panel-controls .ta-secondary{min-height:44px;white-space:nowrap}
+.role-teacher .ta-ai-ready{margin:0;padding:12px 14px;border-radius:10px;background:var(--ec-surface);color:var(--ec-ink);font-size:14px}
+.role-teacher .ta-exercise-builder .ta-api-question-heading{align-items:center}
+.role-teacher .ta-exercise-builder .ta-api-question-heading h3{display:flex;align-items:center;gap:8px;font-size:21px}
+.role-teacher .ta-api-question-heading h3 span{display:grid;place-items:center;min-width:29px;height:29px;border-radius:9px;background:var(--ec-matcha);color:var(--ec-ink);font-size:14px}
+.role-teacher .ta-exercise-builder .ta-api-question{gap:15px;padding:20px;border-color:var(--ec-border);border-radius:14px}
+.role-teacher .ta-exercise-builder .ta-api-question legend{padding:0 7px;font-size:17px}
+.role-teacher .ta-exercise-builder .ta-api-remove{min-width:44px;min-height:44px;top:6px;right:10px;font-size:13px}
+.role-teacher .ta-exercise-builder .ta-builder-review dl{grid-template-columns:repeat(3,minmax(0,1fr))}
+.role-teacher .ta-exercise-builder .ta-builder-review dl>div{min-width:0;padding:15px;border-radius:12px;background:var(--ec-surface-muted);overflow-wrap:anywhere}
+.role-teacher .ta-exercise-builder .ta-builder-review dt{font-size:13px}
+.role-teacher .ta-exercise-builder .ta-builder-review dd{font-size:15px;line-height:1.5}
+.role-teacher .ta-exercise-builder .ta-builder-review dl>div:last-child{background:var(--ec-butter)}
+.role-teacher .ta-exercise-builder .ta-builder-question-summary article{min-height:58px;padding:13px 15px;border-radius:10px}
+.role-teacher .ta-exercise-builder .ta-builder-question-summary strong{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.role-teacher .ta-exercise-builder .ta-builder-question-summary :is(span,small){font-size:13px}
+.role-teacher .ta-exercise-builder .ta-confirm-actions{justify-content:flex-end;padding-top:17px;border-top:1px solid var(--ec-border)}
+.role-teacher .ta-exercise-builder .ta-confirm-actions button{min-height:44px}
+
+.role-teacher .ta-activity-detail .ta-detail-heading{margin:0;padding:26px 30px;background:var(--ec-ink);color:#fff}
+.role-teacher .ta-activity-detail .ta-detail-title-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.role-teacher .ta-activity-detail .ta-detail-heading h2{max-width:25ch;margin:0;color:#fff;font-size:clamp(27px,3vw,37px);line-height:1.2;overflow-wrap:anywhere}
+.role-teacher .ta-detail-type{padding:8px 11px;border-radius:9px;background:var(--ec-butter);color:var(--ec-ink);font-size:13px;font-weight:800}
+.role-teacher .ta-activity-detail .ta-detail-heading p{margin:10px 0 0;color:#fff;font-size:15px;line-height:1.5}
+.role-teacher .ta-detail-facts{display:flex;align-items:center;flex-wrap:wrap;gap:9px 20px;margin-top:18px;font-size:13px}
+.role-teacher .ta-detail-facts>span:not(.ta-status){color:var(--ec-lavender)}
+.role-teacher .ta-activity-detail>.ta-actions{margin:0;padding:18px 30px;border-bottom:1px solid var(--ec-border)}
+.role-teacher .ta-activity-detail>.ta-secondary{display:inline-flex;margin:18px 30px 0}
+.role-teacher .ta-activity-detail>.ta-inline-note{margin:18px 30px 0}
+.role-teacher .ta-activity-detail>:is(.ta-ai-box,.ta-ai-preview){margin:20px 30px;padding:18px}
+.role-teacher .ta-activity-detail>.ta-ai-box{background:var(--ec-lavender)}
+.role-teacher .ta-activity-detail>.ta-ai-preview{background:var(--ec-surface-muted)}
+.role-teacher .ta-activity-detail>.ta-api-question-list{gap:14px;margin:22px 30px 30px}
+.role-teacher .ta-activity-detail .ta-api-question{padding:20px;border-color:var(--ec-border);border-radius:14px}
+.role-teacher .ta-activity-detail .ta-api-question h3{font-size:16px}
+.role-teacher .ta-activity-detail .ta-api-question p{font-size:15px;line-height:1.5}
+.role-teacher .ta-activity-detail .ta-api-question ol{margin:0;padding-left:25px;line-height:1.6}
+.role-teacher .ta-activity-detail>.ta-empty{margin:22px 30px 30px}
+@media(max-width:900px){.role-teacher .ta-activity-collection .ta-activity-row{grid-template-columns:90px minmax(0,1fr) auto}.role-teacher .ta-activity-collection .ta-activity-type{width:90px}.role-teacher .ta-activity-collection .ta-row-action{display:none}.role-teacher .ta-ai-panel-controls{grid-template-columns:minmax(0,1fr) 110px}.role-teacher .ta-ai-panel-controls .ta-secondary{grid-column:1/-1;justify-self:start}}
+@media(max-width:700px){.role-teacher .ta-collection-heading{padding:22px}.role-teacher .ta-activity-collection .ta-history-filters{grid-template-columns:1fr 1fr;margin:20px}.role-teacher .ta-activity-collection .ta-history-filters label:first-child{grid-column:1/-1}.role-teacher .ta-activity-collection .ta-activity-list{padding:0 20px 20px}.role-teacher .ta-exercise-builder .ta-editor-head{align-items:flex-start;flex-direction:column;padding:24px}.role-teacher .ta-builder-context{text-align:left}.role-teacher .ta-exercise-builder .ta-api-form{padding:22px}.role-teacher .ta-exercise-builder .ta-connected-stepper,.role-teacher .ta-exercise-builder .ta-form-grid,.role-teacher .ta-exercise-builder .ta-api-options,.role-teacher .ta-exercise-builder .ta-builder-review dl{grid-template-columns:1fr}.role-teacher .ta-activity-detail .ta-detail-heading{padding:24px}.role-teacher .ta-activity-detail>:is(.ta-ai-box,.ta-ai-preview),.role-teacher .ta-activity-detail>.ta-api-question-list{margin:20px 22px}}
+@media(max-width:520px){.role-teacher .ta-collection-count{order:3}.role-teacher .ta-collection-heading .ta-create-picker{flex:1 1 100%}.role-teacher .ta-collection-heading .ta-create-picker>summary{width:100%}.role-teacher .ta-activity-collection .ta-history-filters{grid-template-columns:1fr}.role-teacher .ta-activity-collection .ta-history-filters label:first-child{grid-column:auto}.role-teacher .ta-activity-collection .ta-activity-row{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:16px}.role-teacher .ta-activity-collection .ta-activity-type{grid-column:1;width:auto;height:auto;flex-direction:row;justify-self:start;align-items:center}.role-teacher .ta-activity-collection .ta-activity-copy{grid-column:1/-1;grid-row:2}.role-teacher .ta-activity-collection .ta-status{grid-column:2;grid-row:1}.role-teacher .ta-ai-panel-controls{grid-template-columns:1fr}.role-teacher .ta-ai-panel-controls .ta-secondary{grid-column:1;width:100%}.role-teacher .ta-exercise-builder .ta-api-question-heading{display:flex;flex-wrap:wrap}.role-teacher .ta-exercise-builder .ta-api-question-heading .ta-secondary{width:100%}.role-teacher .ta-exercise-builder .ta-builder-question-summary article{grid-template-columns:1fr}}
+
+/* Notebook checks and review desk */
+.role-teacher .tn-panel{gap:22px;padding:0;overflow:hidden;border-radius:22px;background:var(--ec-surface)}
+.role-teacher .tn-panel>:not(.tn-panel-heading):not(.ta-editor-head){margin-left:28px;margin-right:28px}
+.role-teacher .tn-panel>.ta-back{justify-self:start;margin-top:22px;margin-bottom:-8px}
+.role-teacher .tn-panel>.ta-editor-head{margin:0;padding:0 28px}
+.role-teacher .tn-panel>.tn-panel-heading{margin:0;border-radius:0;padding:30px 32px;background:var(--ec-matcha)}
+.role-teacher .tn-panel-heading h2{font-size:clamp(25px,3vw,37px);line-height:1.16;letter-spacing:-.03em;color:var(--ec-ink)}
+.role-teacher .tn-panel-heading p{max-width:65ch;color:var(--ec-ink);font-size:14px;line-height:1.5}
+.role-teacher .tn-panel-heading .ta-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.role-teacher .tn-panel-heading .ta-actions button,.role-teacher .tn-panel-heading .ta-actions a{min-height:44px}
+.role-teacher .tn-panel>.ta-history-filters{margin-top:0;padding:0;background:none}
+.role-teacher .tn-panel>.ta-history-filters label{color:var(--ec-ink);font-size:14px}
+.role-teacher .tn-panel>.ta-history-filters :is(input,select){min-height:46px;border:1px solid var(--ec-border);border-radius:11px;background:var(--ec-surface-muted);color:var(--ec-ink);font:inherit}
+.role-teacher .tn-list{gap:10px;margin-bottom:28px}
+.role-teacher .tn-list-row{min-height:94px;padding:16px 20px;border-radius:14px;background:var(--ec-surface);transition:background .18s,border-color .18s}
+.role-teacher .tn-list-row:hover{background:var(--ec-surface-muted);border-color:var(--ec-iris)}
+.role-teacher .tn-list-row::before{width:7px;border-radius:7px;background:var(--ec-matcha)}
+.role-teacher .tn-list-copy{gap:7px}
+.role-teacher .tn-list-copy strong{font-size:17px;line-height:1.35}
+.role-teacher .tn-list-copy small{font-size:13px;line-height:1.4}
+.role-teacher .tn-list-action{min-height:44px;padding:0 10px;color:var(--ec-iris);font-size:13px}
+.role-teacher .tn-section{gap:14px;padding:22px;border:1px solid var(--ec-border);border-radius:15px;background:var(--ec-surface-muted)}
+.role-teacher .tn-section h3{font-size:19px;color:var(--ec-ink)}
+.role-teacher .tn-section-heading{align-items:center}
+.role-teacher .tn-section-heading>strong{min-width:40px;padding:7px 10px;border-radius:9px;background:var(--ec-lavender);color:var(--ec-ink);font-size:13px;text-align:center}
+.role-teacher .tn-help,.role-teacher .tn-empty{font-size:14px;line-height:1.5;color:var(--ec-text-secondary)}
+.role-teacher .tn-criteria-readonly{font-size:14px;line-height:1.6;color:var(--ec-ink)}
+.role-teacher .tn-criteria-readonly li+li{margin-top:8px}
+.role-teacher .tn-file-list{font-size:14px;line-height:1.5;color:var(--ec-ink)}
+.role-teacher .tn-file-list li{min-height:46px}
+.role-teacher .tn-period-row,.role-teacher .tn-submission-row{min-height:66px;padding:12px 16px;border:1px solid var(--ec-border);border-radius:11px;background:var(--ec-surface)}
+.role-teacher .tn-period-row.is-selected,.role-teacher .tn-submission-row.is-selected{border-color:var(--ec-iris);background:var(--ec-lavender)}
+.role-teacher .tn-submission-row strong,.role-teacher .tn-period-row strong{font-size:15px;color:var(--ec-ink)}
+.role-teacher .tn-submission-row small,.role-teacher .tn-period-row span{font-size:13px;line-height:1.45;color:var(--ec-text-secondary)}
+.role-teacher .tn-form{gap:22px;margin-bottom:28px}
+.role-teacher .tn-form .tn-section{background:var(--ec-surface-muted)}
+.role-teacher .tn-form .tn-section legend{font-size:17px;color:var(--ec-ink)}
+.role-teacher .tn-criterion-row{gap:12px}
+.role-teacher .tn-criterion-row>span{font-size:15px;color:var(--ec-ink)}
+.role-teacher .tn-criterion-row textarea,.role-teacher .tn-result-row textarea{min-height:64px;border:1px solid var(--ec-border);border-radius:10px;background:var(--ec-surface);color:var(--ec-ink);font-size:15px;line-height:1.5}
+.role-teacher .tn-criterion-actions button{min-width:32px;min-height:32px;border-color:var(--ec-border);color:var(--ec-ink)}
+.role-teacher .tn-review{gap:18px;margin-bottom:28px;padding-top:26px;border-top:2px solid var(--ec-ink)}
+.role-teacher .tn-review-header{align-items:center;padding:20px 23px;border-radius:15px;background:var(--ec-ink);color:#fff}
+.role-teacher .tn-review-period{color:var(--ec-butter);font-size:13px;font-weight:800}
+.role-teacher .tn-review-header h3{margin:5px 0;color:#fff;font-size:25px}
+.role-teacher .tn-review-header p{color:#e8e5fa;font-size:13px}
+.role-teacher .tn-review-state{padding:9px 12px;border-radius:9px;background:var(--ec-butter);color:var(--ec-ink);font-size:13px;white-space:nowrap}
+.role-teacher .tn-review-state.is-finalized{background:var(--ec-matcha)}
+.role-teacher .tn-review-desk{grid-template-columns:minmax(0,48fr) minmax(0,52fr);gap:18px}
+.role-teacher .tn-review-evidence{top:90px;gap:15px;border:1px solid var(--ec-border);border-radius:15px;padding:20px;background:var(--ec-surface-muted)}
+.role-teacher .tn-review-files h4,.role-teacher .tn-assessment-heading h4{margin:0;color:var(--ec-ink);font-size:19px}
+.role-teacher .tn-file-button{min-height:42px;border-color:var(--ec-border);border-radius:9px;color:var(--ec-ink);font-size:14px}
+.role-teacher .tn-ai-review{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;border:1px solid color-mix(in srgb,var(--ec-iris) 22%,var(--ec-border));border-left:4px solid var(--ec-iris);border-radius:12px;background:var(--ec-lavender)}
+.role-teacher .tn-ai-review-label{display:inline-flex;align-items:center;margin-bottom:4px;padding:3px 9px;border-radius:999px;background:var(--ec-surface);color:var(--ec-iris);font-size:13px;font-weight:700}
+.role-teacher .tn-ai-review strong,.role-teacher .tn-ai-review p{color:var(--ec-ink)}
+.role-teacher .tn-ai-review p{margin:4px 0 0;font-size:14px;line-height:1.5}
+.role-teacher .tn-ocr{border-color:var(--ec-border);border-radius:10px;color:var(--ec-ink)}
+.role-teacher .tn-assessment-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
+.role-teacher .tn-assessment-heading span{color:var(--ec-text-secondary);font-size:13px}
+.role-teacher .tn-result-list{gap:15px}
+.role-teacher .tn-result-row{gap:12px;border:1px solid var(--ec-border);border-radius:12px;padding:18px;background:var(--ec-surface)}
+.role-teacher .tn-result-row legend{padding:0 5px;color:var(--ec-ink);font-size:15px;line-height:1.5}
+.role-teacher .tn-result-row label,.role-teacher .tn-comment{color:var(--ec-ink);font-size:14px}
+.role-teacher .tn-result-row select,.role-teacher .tn-comment textarea{min-height:44px;border-color:var(--ec-border);border-radius:9px;color:var(--ec-ink);font-size:15px}
+.role-teacher .tn-ai-suggestion{border-color:var(--ec-iris);border-radius:0 9px 9px 0;background:var(--ec-lavender);color:var(--ec-ink);font-size:13px;line-height:1.5}
+.role-teacher .tn-comment{margin-top:5px}
+.role-teacher .tn-review-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:16px;border-top:1px solid var(--ec-border)}
+.role-teacher .tn-review-actions span{color:var(--ec-text-secondary);font-size:13px}
+.role-teacher .tn-review-actions button{min-height:44px}
+@media(max-width:1100px){.role-teacher .tn-review-desk{grid-template-columns:1fr}.role-teacher .tn-review-evidence{position:static}}
+@media(max-width:620px){.role-teacher .tn-panel>.tn-panel-heading{padding:24px}.role-teacher .tn-panel>:not(.tn-panel-heading):not(.ta-editor-head){margin-left:18px;margin-right:18px}.role-teacher .tn-panel>.ta-editor-head{padding:0 18px}.role-teacher .tn-panel-heading .ta-actions{justify-content:flex-start}.role-teacher .tn-list-row{grid-template-columns:7px minmax(0,1fr) auto;padding:14px}.role-teacher .tn-list-row .ta-status{grid-column:2;grid-row:2}.role-teacher .tn-list-action{grid-column:3;grid-row:1/3}.role-teacher .tn-review-header{align-items:flex-start}.role-teacher .tn-review-state{white-space:normal}.role-teacher .tn-section{padding:17px}.role-teacher .tn-review-actions button{width:100%}}

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import classroomIllustration from '../../../assets/educraft/illustrations/classroom.svg'
 import calendarIllustration from '../../../assets/educraft/illustrations/calendar.svg'
 import notebookIllustration from '../../../assets/educraft/illustrations/notebook.svg'
+import teacherIllustration from '../../../assets/educraft/illustrations/teacher-overview.webp'
 import type { TeacherDashboardSummary } from '../../../lib/api/teacher/dashboard'
 
 export function TeacherDashboardContent({ summary }: { summary: TeacherDashboardSummary }) {
@@ -13,8 +14,12 @@ export function TeacherDashboardContent({ summary }: { summary: TeacherDashboard
   return (
     <div className="td-dashboard-content">
       <header className="td-dashboard-heading">
-        <h1>Không gian giảng dạy.</h1>
-        <p>Theo dõi công việc từ các lớp và môn bạn đang phụ trách.</p>
+        <div className="td-dashboard-heading-copy">
+          <h1>Không gian giảng dạy</h1>
+          <p>Theo dõi công việc từ các lớp và môn bạn đang phụ trách.</p>
+          <Link to="/teacher/classes">Vào lớp của tôi <ArrowRight size={18} aria-hidden="true" /></Link>
+        </div>
+        <img src={teacherIllustration} alt="" aria-hidden="true" fetchPriority="high" />
       </header>
 
       <section className="td-bento" aria-label="Tổng quan công việc giảng dạy">
