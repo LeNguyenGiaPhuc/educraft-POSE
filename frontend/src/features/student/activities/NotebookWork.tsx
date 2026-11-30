@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from 'react'
-import type { StudentActivity } from '../../../api/client'
-import { studentApi } from '../../../api/client'
+import type { StudentActivity } from '../../../lib/api/student'
+import { studentApi } from '../../../lib/api/student'
+import { formatVietnamDateTime } from '../../../lib/date/format'
 
 type NotebookSubmission = NonNullable<NonNullable<StudentActivity['notebookCheck']>['periods'][number]['submissions'][number]>
 
@@ -69,10 +70,10 @@ export function NotebookWork({ readOnly, activity }: { readOnly: boolean; activi
   return <section className="panel sa-work">
     <h2>{activity.title}</h2>
     <p>Giáo viên chỉ hiển thị kết quả theo từng tiêu chí sau khi chốt; kiểm tra vở không có điểm tổng.</p>
-    <div className="student-notice"><strong>Thời hạn:</strong> {period ? new Date(period.due_at).toLocaleString('vi-VN') : 'Chưa mở kỳ nộp'}<br /><strong>Tiêu chí đã chốt:</strong>{criteria.length ? <ul>{criteria.map((criterion) => <li key={criterion.id}>{criterion.content}</li>)}</ul> : ' Chưa có tiêu chí.'}</div>
+    <div className="student-notice"><strong>Thời hạn:</strong> {period ? formatVietnamDateTime(period.due_at) : 'Chưa mở kỳ nộp'}<br /><strong>Tiêu chí đã chốt:</strong>{criteria.length ? <ul>{criteria.map((criterion) => <li key={criterion.id}>{criterion.content}</li>)}</ul> : ' Chưa có tiêu chí.'}</div>
     {readOnly && <p className="student-notice">Lớp đã học chỉ được xem lại. Không thể nộp hoặc sửa ảnh.</p>}
     {!periodOpen && <p className="student-notice">Kỳ nộp đã đóng hoặc hết hạn. Bài nộp hiện tại chỉ xem được.</p>}
-    {submission && <><div className="sa-image-list"><h3>{submission.status === 'CURRENT' ? 'Bài nộp hiện tại' : 'Bài nộp đã khóa'}</h3><p>Đã nộp {new Date(submission.submitted_at).toLocaleString('vi-VN')} · {submission.status}</p><ul>{submission.files.map((file) => <li key={file.id}><a href={`/api/v1/student/notebook-submissions/${submission.id}/files/${file.id}`} target="_blank" rel="noreferrer">Ảnh {file.sort_order} · {file.mime_type}</a></li>)}</ul></div>{submission.assessment && <section className="student-notice"><strong>Giáo viên đã chốt kết quả</strong><ul>{submission.assessment.results.map((result) => <li key={result.criterion.content}>{result.criterion.content}: {result.status}{result.note ? ` · ${result.note}` : ''}</li>)}</ul></section>}</>}
+    {submission && <><div className="sa-image-list"><h3>{submission.status === 'CURRENT' ? 'Bài nộp hiện tại' : 'Bài nộp đã khóa'}</h3><p>Đã nộp {formatVietnamDateTime(submission.submitted_at)} · {submission.status}</p><ul>{submission.files.map((file) => <li key={file.id}><a href={`/api/v1/student/notebook-submissions/${submission.id}/files/${file.id}`} target="_blank" rel="noreferrer">Ảnh {file.sort_order} · {file.mime_type}</a></li>)}</ul></div>{submission.assessment && <section className="student-notice"><strong>Giáo viên đã chốt kết quả</strong><ul>{submission.assessment.results.map((result) => <li key={result.criterion.content}>{result.criterion.content}: {result.status}{result.note ? ` · ${result.note}` : ''}</li>)}</ul></section>}</>}
     {!submission && <p className="student-notice">Chưa có bài nộp trong kỳ này.</p>}
     {editable && <div className="student-stack"><label className="student-field">{submission ? 'Chọn ảnh để thêm hoặc thay ảnh hiện tại' : 'Chọn ảnh vở'}<input type="file" accept="image/jpeg,image/png" multiple onChange={selectFiles} /></label>{submission && <label className="student-field">Thao tác<select value={mode} onChange={(event) => setMode(event.target.value as 'append' | 'replace')}><option value="append">Thêm ảnh vào bài hiện tại</option><option value="replace">Thay toàn bộ ảnh hiện tại</option></select></label>}{files.length > 0 && <p>{files.length} ảnh sẽ được {submission && mode === 'append' ? 'thêm vào' : 'dùng để thay thế'} trong hệ thống.</p>}<div className="student-toolbar"><button type="button" className="student-action" onClick={saveImages} disabled={loading || !files.length}>{loading ? 'Đang lưu…' : 'Lưu bài nộp'}</button>{submission && <button type="button" className="student-action secondary" onClick={deleteSubmission} disabled={loading}>Xóa bài nộp hiện tại</button>}</div><p className="student-muted">Tối đa 5 ảnh JPEG/PNG, mỗi ảnh không quá 10MB.</p></div>}
     {message && <p className="student-notice" role="status">{message}</p>}

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../../../../../../backend/src/lib/prisma.js';
-import { resultsRepository } from '../../../../../../backend/src/modules/teacher/results/results.repository.js';
+import { resultsAnalyticsRepository } from '../../../../../../backend/src/modules/teacher/results/results-analytics.repository.js';
 
 describe('Teacher prompt topic repository', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -34,7 +34,7 @@ describe('Teacher prompt topic repository', () => {
       },
     ] as never);
 
-    const result = await resultsRepository.findPromptTopics('subject-1', { studentId: 'student-1' });
+    const result = await resultsAnalyticsRepository.findPromptTopics('subject-1', { studentId: 'student-1' });
 
     expect(prisma.aIMessage.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({
@@ -74,7 +74,7 @@ describe('Teacher prompt topic repository', () => {
       turn: { conversation: { student: { id: 'student-1', username: 'student', full_name: 'Học sinh Một' } } },
     }] as never);
 
-    const result = await resultsRepository.findPromptTopics('subject-1', { studentId: 'student-1' });
+    const result = await resultsAnalyticsRepository.findPromptTopics('subject-1', { studentId: 'student-1' });
 
     expect(result).toHaveLength(1);
     expect(result[0]?.id).toBe('summary-1');

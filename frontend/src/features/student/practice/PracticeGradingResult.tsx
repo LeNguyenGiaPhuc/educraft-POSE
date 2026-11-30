@@ -1,5 +1,5 @@
 import { BookOpen, RefreshCw, Sparkles } from 'lucide-react'
-import type { StudentPracticeSessionView } from '../../../api/client'
+import type { StudentPracticeSessionView } from '../../../lib/api/student'
 
 export function PracticeGradingResult({ session, onRetry }: { session: StudentPracticeSessionView; onRetry: () => void }) {
   const waiting = session.status === 'PENDING' || session.status === 'PROCESSING'

@@ -1,7 +1,8 @@
 import { useSearchParams } from 'react-router'
-import type { StudentScenario } from './fixtures'
-import { useApiData } from '../../api/useApiData'
-import type { StudentWorkspace } from '../../api/client'
+import { useApiData } from '../../lib/api/useApiData'
+import type { StudentWorkspace } from '../../lib/api/student'
+
+export type StudentScenario = 'current' | 'unassigned' | 'history-only'
 
 export function useStudentScenario() {
   const [params, setParams] = useSearchParams()

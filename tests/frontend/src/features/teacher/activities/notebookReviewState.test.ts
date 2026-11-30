@@ -46,25 +46,41 @@ describe('notebook review integrity', () => {
     },
   } as any
 
-  it('keeps AI suggestions advisory instead of treating them as teacher decisions', () => {
+  it('prefills editable criterion status and note from AI suggestions', () => {
     expect(buildTeacherReviewDraft(review)).toEqual({
       comment: '',
       results: {
-        'criterion-1': { status: 'UNDETERMINED', note: '' },
+        'criterion-1': { status: 'RECORDED', note: 'AI nhận thấy nội dung này.' },
         'criterion-2': { status: 'UNDETERMINED', note: '' },
       },
     })
   })
 
-  it('preserves unsaved teacher edits when AI analysis is refreshed', () => {
+  it('fills a late AI suggestion without overwriting criteria edited by the teacher', () => {
     const draft = {
       comment: 'Nhận xét giáo viên chưa lưu',
       results: {
         'criterion-1': { status: 'NEEDS_SUPPLEMENTATION' as const, note: 'Cần bổ sung ngày tháng.' },
+        'criterion-2': { status: 'UNDETERMINED' as const, note: '' },
+      },
+    }
+    const refreshedReview = {
+      ...review,
+      aiDraft: {
+        suggestions: [
+          { criterionId: 'criterion-1', status: 'RECORDED', note: 'AI ghi chú khác.' },
+          { criterionId: 'criterion-2', status: 'RECORDED', note: 'AI đã kiểm tra tiêu chí 2.' },
+        ],
       },
     }
 
-    expect(buildTeacherReviewDraft(review, draft)).toEqual(draft)
+    expect(buildTeacherReviewDraft(refreshedReview, draft, new Set(['criterion-1']))).toEqual({
+      comment: 'Nhận xét giáo viên chưa lưu',
+      results: {
+        'criterion-1': { status: 'NEEDS_SUPPLEMENTATION', note: 'Cần bổ sung ngày tháng.' },
+        'criterion-2': { status: 'RECORDED', note: 'AI đã kiểm tra tiêu chí 2.' },
+      },
+    })
   })
 
   it('uses a saved assessment as the official review state', () => {
@@ -72,14 +88,14 @@ describe('notebook review integrity', () => {
       ...review,
       assessment: {
         teacherComment: 'Đã kiểm tra',
-        results: [{ criterionId: 'criterion-1', status: 'RECORDED', note: 'Đủ nội dung' }],
+        results: [{ criterionId: 'criterion-1', status: 'NEEDS_SUPPLEMENTATION', note: 'Giáo viên đã sửa' }],
       },
     }
 
     expect(buildTeacherReviewDraft(saved)).toEqual({
       comment: 'Đã kiểm tra',
       results: {
-        'criterion-1': { status: 'RECORDED', note: 'Đủ nội dung' },
+        'criterion-1': { status: 'NEEDS_SUPPLEMENTATION', note: 'Giáo viên đã sửa' },
         'criterion-2': { status: 'UNDETERMINED', note: '' },
       },
     })

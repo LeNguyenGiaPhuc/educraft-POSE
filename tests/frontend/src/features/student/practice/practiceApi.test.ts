@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { studentApi } from '../../../../../../frontend/src/api/client';
+import { studentApi } from '../../../../../../frontend/src/lib/api/student';
 
 describe('student practice grading API', () => {
   afterEach(() => vi.restoreAllMocks());

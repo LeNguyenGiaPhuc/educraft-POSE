@@ -6,6 +6,7 @@ import {
   type AiDraftResult,
 } from './activity-ai-draft.provider.js';
 import { activityRepository } from './activity.repository.js';
+import { activityReadRepository } from './activity-read.repository.js';
 import { validateExerciseQuestionShape } from './activity-validation.js';
 import type {
   AiDraftInput,
@@ -20,11 +21,11 @@ import type {
 export const activityService = {
   async listActivities(actorId: string, classroomSubjectId: string) {
     await requireAssignedSubject(actorId, classroomSubjectId);
-    return activityRepository.listActivities(classroomSubjectId);
+    return activityReadRepository.listActivities(classroomSubjectId);
   },
 
   async getActivityDetail(actorId: string, activityId: string) {
-    const activity = await activityRepository.findActivityById(activityId);
+    const activity = await activityReadRepository.findActivityById(activityId);
     if (!activity) {
       throw new NotFoundError('Không tìm thấy hoạt động');
     }
@@ -66,7 +67,7 @@ export const activityService = {
     activityId: string,
     input: AiDraftInput
   ): Promise<AiDraftResult> {
-    const activity = await activityRepository.findActivityById(activityId);
+    const activity = await activityReadRepository.findActivityById(activityId);
     if (!activity?.exercise) {
       throw new NotFoundError('Không tìm thấy hoạt động bài tập');
     }
@@ -86,7 +87,7 @@ export const activityService = {
       throw new BadRequestError('Một hoặc nhiều bài học làm nguồn không thuộc môn học này');
     }
 
-    const segments = await activityRepository.findEligibleSegments(
+    const segments = await activityReadRepository.findEligibleSegments(
       activity.classroom_subject_id,
       input.lessonIds
     );
@@ -128,7 +129,7 @@ export const activityService = {
       throw new BadRequestError('Bài học phải thuộc môn học này và đã được công bố.');
     }
 
-    const segments = await activityRepository.findEligibleSegments(classroomSubjectId, input.lessonIds);
+    const segments = await activityReadRepository.findEligibleSegments(classroomSubjectId, input.lessonIds);
     const formattedSegments = segments.map((segment) => ({
       id: segment.id,
       content: segment.content,
@@ -151,7 +152,7 @@ export const activityService = {
     activityId: string,
     input: PutQuestionsInput
   ) {
-    const activity = await activityRepository.findActivityById(activityId);
+    const activity = await activityReadRepository.findActivityById(activityId);
     if (!activity?.exercise) {
       throw new NotFoundError('Không tìm thấy hoạt động bài tập');
     }
@@ -212,7 +213,7 @@ export const activityService = {
 
     if (allSegmentIds.length > 0) {
       const uniqueSegmentIds = Array.from(new Set(allSegmentIds));
-      const validSegments = await activityRepository.findEligibleSegments(
+      const validSegments = await activityReadRepository.findEligibleSegments(
         activity.classroom_subject_id,
         questionLessonIds
       );
@@ -247,12 +248,12 @@ export const activityService = {
   },
 
   async getSubmissions(actorId: string, activityId: string) {
-    const activity = await activityRepository.findActivityById(activityId);
+    const activity = await activityReadRepository.findActivityById(activityId);
     if (!activity) {
       throw new NotFoundError('Không tìm thấy hoạt động');
     }
 
     await requireAssignedSubject(actorId, activity.classroom_subject_id);
-    return activityRepository.findSubmissions(activityId);
+    return activityReadRepository.findSubmissions(activityId);
   },
 };

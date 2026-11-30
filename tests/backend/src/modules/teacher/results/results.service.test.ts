@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BadRequestError, NotFoundError } from '../../../../../../backend/src/shared/errors/app-error.js';
 import * as teacherSubjectPolicy from '../../../../../../backend/src/modules/teacher/access/teacher-subject.policy.js';
 import { resultsRepository } from '../../../../../../backend/src/modules/teacher/results/results.repository.js';
+import { resultsAnalyticsRepository } from '../../../../../../backend/src/modules/teacher/results/results-analytics.repository.js';
 import { resultsService } from '../../../../../../backend/src/modules/teacher/results/results.service.js';
 import { studentSummaryRepository } from '../../../../../../backend/src/modules/teacher/ai-summary/student-summary.repository.js';
 
@@ -24,7 +25,7 @@ describe('ResultsService', () => {
 
   it('returns statistics in the assigned subject scope', async () => {
     vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
-    vi.spyOn(resultsRepository, 'findStatistics').mockResolvedValue({
+    vi.spyOn(resultsAnalyticsRepository, 'findStatistics').mockResolvedValue({
       studentCount: 2,
       exercise: {
         activityCount: 1,
@@ -53,13 +54,13 @@ describe('ResultsService', () => {
 
     expect(result.classroomSubject.id).toBe('cs-1');
     expect(result.studentCount).toBe(2);
-    expect(resultsRepository.findStatistics).toHaveBeenCalledWith('class-1', 'cs-1', {});
+    expect(resultsAnalyticsRepository.findStatistics).toHaveBeenCalledWith('class-1', 'cs-1', {});
   });
 
   it('rejects a foreign statistics activity before loading aggregate data', async () => {
     vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
-    vi.spyOn(resultsRepository, 'findStatisticsActivityScope').mockResolvedValue(null);
-    const statisticsSpy = vi.spyOn(resultsRepository, 'findStatistics');
+    vi.spyOn(resultsAnalyticsRepository, 'findStatisticsActivityScope').mockResolvedValue(null);
+    const statisticsSpy = vi.spyOn(resultsAnalyticsRepository, 'findStatistics');
 
     await expect(
       resultsService.getStatistics('teacher-1', 'cs-1', { activityId: 'foreign-activity' })
@@ -70,7 +71,7 @@ describe('ResultsService', () => {
 
   it('rejects a period filter for an exercise activity', async () => {
     vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
-    vi.spyOn(resultsRepository, 'findStatisticsActivityScope').mockResolvedValue({
+    vi.spyOn(resultsAnalyticsRepository, 'findStatisticsActivityScope').mockResolvedValue({
       id: 'exercise-1',
       kind: 'EXERCISE',
       status: 'PUBLISHED',
@@ -87,7 +88,7 @@ describe('ResultsService', () => {
 
   it('rejects a period that does not belong to the selected notebook activity', async () => {
     vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
-    vi.spyOn(resultsRepository, 'findStatisticsActivityScope').mockResolvedValue({
+    vi.spyOn(resultsAnalyticsRepository, 'findStatisticsActivityScope').mockResolvedValue({
       id: 'notebook-1',
       kind: 'NOTEBOOK_CHECK',
       status: 'PUBLISHED',
@@ -104,7 +105,7 @@ describe('ResultsService', () => {
 
   it('groups assigned progress by lesson and keeps difficulty state', async () => {
     vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
-    vi.spyOn(resultsRepository, 'findStudentInClassroom').mockResolvedValue({
+    vi.spyOn(resultsAnalyticsRepository, 'findStudentInClassroom').mockResolvedValue({
       student: {
         id: 'student-1',
         username: 'student',
@@ -112,7 +113,7 @@ describe('ResultsService', () => {
         status: 'ACTIVE',
       },
     } as any);
-    vi.spyOn(resultsRepository, 'findProgress').mockResolvedValue({
+    vi.spyOn(resultsAnalyticsRepository, 'findProgress').mockResolvedValue({
       scoreResults: [
         {
           id: 'score-1',
@@ -147,12 +148,12 @@ describe('ResultsService', () => {
       ...context,
       classroomStatus: 'ARCHIVED',
     });
-    vi.spyOn(resultsRepository, 'findPromptTopics');
+    vi.spyOn(resultsAnalyticsRepository, 'findPromptTopics');
 
     await expect(resultsService.getPromptTopics('teacher-1', 'cs-1', {})).rejects.toThrow(
       BadRequestError
     );
-    expect(resultsRepository.findPromptTopics).not.toHaveBeenCalled();
+    expect(resultsAnalyticsRepository.findPromptTopics).not.toHaveBeenCalled();
   });
 
   it('does not expose prompt topics for an active class from an old academic year', async () => {
@@ -160,28 +161,28 @@ describe('ResultsService', () => {
       ...context,
       academicYear: '2025-2026',
     });
-    vi.spyOn(resultsRepository, 'findPromptTopics');
+    vi.spyOn(resultsAnalyticsRepository, 'findPromptTopics');
 
     await expect(resultsService.getPromptTopics('teacher-1', 'cs-1', {})).rejects.toThrow(
       NotFoundError
     );
-    expect(resultsRepository.findPromptTopics).not.toHaveBeenCalled();
+    expect(resultsAnalyticsRepository.findPromptTopics).not.toHaveBeenCalled();
   });
 
   it('rejects a student outside the assigned classroom', async () => {
     vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
-    vi.spyOn(resultsRepository, 'findStudentInClassroom').mockResolvedValue(null);
-    vi.spyOn(resultsRepository, 'findProgress');
+    vi.spyOn(resultsAnalyticsRepository, 'findStudentInClassroom').mockResolvedValue(null);
+    vi.spyOn(resultsAnalyticsRepository, 'findProgress');
 
     await expect(
       resultsService.getStudentProgress('teacher-1', 'cs-1', 'student-outside')
     ).rejects.toThrow(NotFoundError);
-    expect(resultsRepository.findProgress).not.toHaveBeenCalled();
+    expect(resultsAnalyticsRepository.findProgress).not.toHaveBeenCalled();
   });
 
   it('returns only the rolling summary for a student in the assigned classroom', async () => {
     vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
-    vi.spyOn(resultsRepository, 'findStudentInClassroom').mockResolvedValue({
+    vi.spyOn(resultsAnalyticsRepository, 'findStudentInClassroom').mockResolvedValue({
       student: { id: 'student-1', username: 'student', full_name: 'Nguyễn Văn A', status: 'ACTIVE' },
     } as any);
     vi.spyOn(studentSummaryRepository, 'find').mockResolvedValue({
@@ -199,7 +200,7 @@ describe('ResultsService', () => {
 
   it('retries only a failed summary after assigned-subject authorization', async () => {
     vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
-    vi.spyOn(resultsRepository, 'findStudentInClassroom').mockResolvedValue({ student: { id: 'student-1' } } as any);
+    vi.spyOn(resultsAnalyticsRepository, 'findStudentInClassroom').mockResolvedValue({ student: { id: 'student-1' } } as any);
     const retry = vi.spyOn(studentSummaryRepository, 'retryFailed').mockResolvedValue({
       status: 'PENDING', requestedVersion: 3,
     });

@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
-import { studentApi } from '../../../api/client'
-import type { AssignedExercise } from './activities.mock'
+import { studentApi } from '../../../lib/api/student'
+import type { AssignedExercise } from './activityTypes'
 
 export function ExerciseWork({ activity, readOnly }: { activity: AssignedExercise; readOnly: boolean }) {
   const { search } = useLocation()
+  const resultQuery = new URLSearchParams(search)
+  resultQuery.set('view', 'results')
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [submittedAnswers, setSubmittedAnswers] = useState<Record<string, string>>(activity.submittedAnswers ?? {})
   const [message, setMessage] = useState('')
@@ -51,7 +53,7 @@ export function ExerciseWork({ activity, readOnly }: { activity: AssignedExercis
     {activity.questions.map((question) => <div className="sa-answer" key={question.id}><strong>{question.prompt}</strong><p>{submittedAnswers[question.id] ?? 'Chưa có câu trả lời được lưu.'}</p></div>)}
     <p className="student-notice">{gradingStatus === 'GRADED' ? 'Đã chấm thành công. Xem điểm và giải thích trong mục Kết quả.' : gradingStatus === 'FAILED' ? 'Chấm bài gặp lỗi. Bài làm được giữ lại để xử lý tiếp; chưa có điểm.' : 'Đang chấm bài. Bài làm đã được giữ lại; chưa có điểm.'}</p>
     {message && <p className="student-notice" role="status">{message}</p>}
-    <Link className="student-action" to={`/student/results${search}`}>Xem kết quả</Link>
+    <Link className="student-action" to={`/student/activities?${resultQuery}`}>Xem kết quả</Link>
   </section>
 
   return <section className="panel sa-work"><h2>{activity.title}</h2><p>{activity.kind === 'QUIZ' ? 'Quiz' : 'Tự luận ngắn'} · {activity.questions.length} câu hỏi · {activity.state === 'OPEN' ? 'Đang mở' : 'Đã đóng'}</p>

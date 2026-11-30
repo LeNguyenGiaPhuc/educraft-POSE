@@ -455,7 +455,7 @@ test('Teacher UI spacing, card padding, and AI prompt summary cleanup stay intac
   const roleCss = readFileSync(join(frontendRoot, 'src', 'role-refinement.css'), 'utf8')
   const lessonsCss = readFileSync(join(frontendRoot, 'src', 'features', 'teacher', 'lessons', 'lessons.css'), 'utf8')
   const lessonsPanel = readFileSync(join(frontendRoot, 'src', 'features', 'teacher', 'lessons', 'TeacherLessonsPanel.tsx'), 'utf8')
-  const activitiesCss = readFileSync(join(frontendRoot, 'src', 'features', 'teacher', 'activities', 'activities.css'), 'utf8')
+  const activitiesCss = readFileSync(join(frontendRoot, 'src', 'features', 'teacher', 'activities', 'activities-studio.css'), 'utf8')
   const promptSummary = readFileSync(join(frontendRoot, 'src', 'features', 'teacher', 'ai-summary', 'PromptSummaryPage.tsx'), 'utf8')
   const schedulePage = readFileSync(join(frontendRoot, 'src', 'features', 'teacher', 'schedule', 'SchedulePage.tsx'), 'utf8')
 
@@ -466,7 +466,7 @@ test('Teacher UI spacing, card padding, and AI prompt summary cleanup stay intac
   assert.match(roleCss, /\.role-teacher \.ta-activity-row\{padding:16px 20px\}/)
   assert.match(lessonsCss, /\.role-teacher \.tl-material-list li\{[^}]*padding:18px 20px/)
   assert.match(lessonsPanel, /className="tl-material-main"/)
-  assert.match(activitiesCss, /\.role-teacher \.ta-activity-row\{[^}]*padding:16px 20px/)
+  assert.match(activitiesCss, /\.role-teacher \.ta-activity-row\s*\{[^}]*padding:\s*16px 20px/)
   assert.doesNotMatch(promptSummary, /Danh sách chủ đề tổng hợp theo môn và lớp bạn đang giảng dạy/)
   assert.doesNotMatch(promptSummary, /Danh sách chỉ gồm các lớp và môn bạn đang phụ trách/)
   assert.doesNotMatch(promptSummary, /InfoNotice/)

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, Archive, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Clock3, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { ApiError } from '../../../lib/api/client'
+import { formatVietnamWeekdayDateTime as eventDateLabel } from '../../../lib/date/format'
 import { teacherActivitiesApi } from '../../../lib/api/teacher/activities'
 import { teacherCalendarApi, type TeacherCalendarEvent, type TeacherCalendarEventInput } from '../../../lib/api/teacher/calendar'
 import { teacherLessonsApi } from '../../../lib/api/teacher/lessons'
@@ -28,19 +29,6 @@ type DialogState = {
 
 function monthLabel(month: string): string {
   return new Date(`${month}-01T12:00:00`).toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })
-}
-
-const eventDateFormatter = new Intl.DateTimeFormat('vi-VN', {
-  weekday: 'long',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
-function eventDateLabel(value: string): string {
-  return eventDateFormatter.format(new Date(value))
 }
 
 function errorMessage(error: unknown): string {

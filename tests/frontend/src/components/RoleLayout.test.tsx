@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { RoleLayout } from '../../../../frontend/src/components/RoleLayout'
-import { demoUsers } from '../../../../frontend/src/data/demo'
+import { demoAccounts } from '../../../../frontend/src/data/demoAccounts'
 
 function renderRole(role: 'admin' | 'teacher' | 'student') {
-  const user = demoUsers.find((entry) => entry.role === role)!
+  const user = demoAccounts.find((entry) => entry.role === role)!
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[`/${role}`]}>
       <Routes>

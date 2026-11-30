@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { activityService } from '../../../../../../backend/src/modules/teacher/activities/activity.service.js';
 import { activityRepository } from '../../../../../../backend/src/modules/teacher/activities/activity.repository.js';
+import { activityReadRepository } from '../../../../../../backend/src/modules/teacher/activities/activity-read.repository.js';
 import {
   setAiDraftProvider,
   type ActivityAiDraftProvider,
@@ -19,7 +20,7 @@ describe('ActivityService', () => {
   describe('listActivities', () => {
     it('verifies assignment and returns activities', async () => {
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
-      vi.spyOn(activityRepository, 'listActivities').mockResolvedValue([
+      vi.spyOn(activityReadRepository, 'listActivities').mockResolvedValue([
         {
           id: 'act-1',
           title: 'Bài tập 1',
@@ -36,7 +37,7 @@ describe('ActivityService', () => {
 
   describe('getActivityDetail', () => {
     it('returns detail if activity found and teacher assigned', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
         title: 'Chi tiết bài tập',
@@ -49,7 +50,7 @@ describe('ActivityService', () => {
     });
 
     it('throws NotFoundError if activity not found', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue(null);
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue(null);
 
       await expect(
         activityService.getActivityDetail('tea-1', 'act-missing')
@@ -59,7 +60,7 @@ describe('ActivityService', () => {
 
   describe('generateAiDraft', () => {
     it('throws NotFoundError if activity not found', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue(null);
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue(null);
 
       await expect(
         activityService.generateAiDraft('tea-1', 'act-missing', {
@@ -71,7 +72,7 @@ describe('ActivityService', () => {
     });
 
     it('throws BadRequestError if any lesson does not belong to classroom subject', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
         exercise: { exercise_type: 'QUIZ' },
@@ -89,7 +90,7 @@ describe('ActivityService', () => {
     });
 
     it('returns draft result from provider with eligible segments', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
         exercise: { exercise_type: 'QUIZ' },
@@ -97,7 +98,7 @@ describe('ActivityService', () => {
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
       vi.spyOn(prisma.lesson, 'findMany').mockResolvedValue([{ id: 'les-1' }] as any);
 
-      vi.spyOn(activityRepository, 'findEligibleSegments').mockResolvedValue([
+      vi.spyOn(activityReadRepository, 'findEligibleSegments').mockResolvedValue([
         {
           id: 'seg-1',
           content: 'Nội dung lịch sử thời Lý',
@@ -142,14 +143,14 @@ describe('ActivityService', () => {
     });
 
     it('returns UNAVAILABLE from default provider if segments exist', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
         exercise: { exercise_type: 'QUIZ' },
       } as any);
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
       vi.spyOn(prisma.lesson, 'findMany').mockResolvedValue([{ id: 'les-1' }] as any);
-      vi.spyOn(activityRepository, 'findEligibleSegments').mockResolvedValue([
+      vi.spyOn(activityReadRepository, 'findEligibleSegments').mockResolvedValue([
         {
           id: 'seg-1',
           content: 'Nội dung tư liệu',
@@ -174,7 +175,7 @@ describe('ActivityService', () => {
     it('generates a draft from published lessons without creating an activity', async () => {
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
       vi.spyOn(prisma.lesson, 'findMany').mockResolvedValue([{ id: 'les-1', status: 'PUBLISHED' }] as any);
-      vi.spyOn(activityRepository, 'findEligibleSegments').mockResolvedValue([
+      vi.spyOn(activityReadRepository, 'findEligibleSegments').mockResolvedValue([
         {
           id: 'seg-1',
           content: 'Nội dung đã xử lý',
@@ -264,7 +265,7 @@ describe('ActivityService', () => {
 
   describe('putQuestions', () => {
     it('validates QUIZ question requires >= 2 options', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
         exercise: { exercise_type: 'QUIZ' },
@@ -289,7 +290,7 @@ describe('ActivityService', () => {
     });
 
     it('validates QUIZ question answerKey must be within options', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
         exercise: { exercise_type: 'QUIZ' },
@@ -314,7 +315,7 @@ describe('ActivityService', () => {
     });
 
     it('allows a WRITTEN question without marking criteria for manual Teacher grading', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
         exercise: { exercise_type: 'WRITTEN' },
@@ -342,7 +343,7 @@ describe('ActivityService', () => {
     });
 
     it('rejects if question references a lesson not in this classroom subject', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
         exercise: { exercise_type: 'QUIZ' },
@@ -368,7 +369,7 @@ describe('ActivityService', () => {
     });
 
     it('rejects if citation segment is invalid or not PROCESSED in this subject', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
         exercise: { exercise_type: 'QUIZ' },
@@ -395,7 +396,7 @@ describe('ActivityService', () => {
     });
 
     it('successfully calls repository when question data is valid', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
         exercise: { exercise_type: 'QUIZ' },
@@ -475,12 +476,12 @@ describe('ActivityService', () => {
     });
 
     it('returns submissions for authorized teacher', async () => {
-      vi.spyOn(activityRepository, 'findActivityById').mockResolvedValue({
+      vi.spyOn(activityReadRepository, 'findActivityById').mockResolvedValue({
         id: 'act-1',
         classroom_subject_id: 'cs-1',
       } as any);
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
-      vi.spyOn(activityRepository, 'findSubmissions').mockResolvedValue([
+      vi.spyOn(activityReadRepository, 'findSubmissions').mockResolvedValue([
         {
           id: 'sub-1',
           student: { full_name: 'Nguyễn Văn A' },

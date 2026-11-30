@@ -3,7 +3,7 @@ import {
   GraduationCap, LayoutDashboard, School,
   Sparkles, Users, type LucideIcon,
 } from 'lucide-react'
-import type { Role } from './demo'
+import type { Role } from '../lib/auth/app-session'
 
 export type NavItem = { path: string; label: string; description: string; icon: LucideIcon }
 

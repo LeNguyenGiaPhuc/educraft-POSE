@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '../../../index.css'
 import '../../../design-system/foundation.css'
 import './activities.css'
+import './activities-studio.css'
 import { NotebookSubmissionReviewPanel } from './NotebookSubmissionReviewPanel'
 
 const fixture = {
@@ -71,7 +72,7 @@ export function Preview() {
   return (
     <main className="role-teacher page-content ta-page tn-review-preview">
       <p className="tn-review-preview-label">Development fixture · Review Desk · dữ liệu mô phỏng</p>
-      <NotebookSubmissionReviewPanel submissionId="fixture-submission" readOnly={false} />
+      <NotebookSubmissionReviewPanel submissionId="fixture-submission" readOnly={false} periodClosed={false} />
     </main>
   )
 }

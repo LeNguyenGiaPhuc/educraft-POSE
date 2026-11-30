@@ -2,7 +2,7 @@ import { AutomationHandlerError, type AutomationHandler } from '../automation-ha
 import {
   materialProcessingPayloadSchema,
   type MaterialProcessingPayload,
-} from '../payloads/material-processing.payload.js';
+} from '../automation-job.payloads.js';
 import { defaultStorageProvider } from '../../storage/storage-factory.js';
 import { defaultAiProcessingProvider } from '../../teacher/materials/ai-processing.provider.js';
 import { materialRepository } from '../../teacher/materials/material.repository.js';

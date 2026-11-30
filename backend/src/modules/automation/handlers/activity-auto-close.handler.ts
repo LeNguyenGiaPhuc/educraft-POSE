@@ -1,6 +1,6 @@
 import { activityRepository } from '../../teacher/activities/activity.repository.js';
 import { AutomationHandlerError, type AutomationHandler } from '../automation-handler.js';
-import { deadlinePayloadSchema, type DeadlinePayload } from '../payloads/deadline.payload.js';
+import { deadlinePayloadSchema, type DeadlinePayload } from '../automation-job.payloads.js';
 
 export const activityAutoCloseHandler: AutomationHandler<DeadlinePayload> = {
   schema: deadlinePayloadSchema,

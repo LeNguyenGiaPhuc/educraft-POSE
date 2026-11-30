@@ -1,6 +1,6 @@
 import { useStudentScenario } from './useStudentScenario'
-import { useApiData } from '../../api/useApiData'
-import type { StudentWorkspace } from '../../api/client'
+import { useApiData } from '../../lib/api/useApiData'
+import type { StudentWorkspace } from '../../lib/api/student'
 import './scenario.css'
 
 export function StudentScenarioControl() {

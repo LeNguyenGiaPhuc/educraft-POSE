@@ -1,7 +1,8 @@
 import { BookOpen, ClipboardCheck, Sparkles } from 'lucide-react'
 import { Link } from 'react-router'
-import type { StudentProfile, StudentWorkspace } from '../../../api/client'
-import { useApiData } from '../../../api/useApiData'
+import type { StudentProfile, StudentWorkspace } from '../../../lib/api/student'
+import { useApiData } from '../../../lib/api/useApiData'
+import { formatVietnamDate } from '../../../lib/date/format'
 import { StudentScenarioControl } from '../ScenarioControl'
 import { useStudentScenario } from '../useStudentScenario'
 import '../student.css'
@@ -36,7 +37,7 @@ export function ProfilePage() {
           const Icon = stream.icon
           return <section className={`profile-stream ${stream.id === 'SELF_PRACTICE' ? 'profile-private' : ''}`} key={stream.id}><h3><Icon size={15} /> {stream.label}</h3>{entries.length === 0 ? <p className="profile-no-data">Chưa có kết quả đã chấm trong luồng này.</p> : <><ol className="profile-bars">{entries.map((point) => {
             const score = Math.round(Number(point.earned_points) / Number(point.max_points) * 100)
-            return <li key={point.id}><div className="profile-point-label">{point.lesson.title}<small>{new Date(point.occurred_at).toLocaleDateString('vi-VN')}</small></div><div className="profile-bar-track" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, score))}%` }} /></div><strong>{score}%</strong></li>
+            return <li key={point.id}><div className="profile-point-label">{point.lesson.title}<small>{formatVietnamDate(point.occurred_at)}</small></div><div className="profile-bar-track" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, score))}%` }} /></div><strong>{score}%</strong></li>
           })}</ol><ul className="profile-indicators">{[...new Set(entries.map((point) => point.lesson_id))].map((lessonId) => {
             const indicator = data.progress.find((item) => item.lesson_id === lessonId && item.stream === stream.id)
             const lesson = entries.find((point) => point.lesson_id === lessonId)?.lesson

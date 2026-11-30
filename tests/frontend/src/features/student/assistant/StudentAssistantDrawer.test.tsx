@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { studentApi, type StudentChatTimeline } from '../../../../../../frontend/src/api/client'
+import { studentApi, type StudentChatTimeline } from '../../../../../../frontend/src/lib/api/student'
 import { StudentAssistantDrawerView } from '../../../../../../frontend/src/features/student/assistant/StudentAssistantDrawer'
 
 describe('Student assistant drawer', () => {
@@ -12,7 +12,7 @@ describe('Student assistant drawer', () => {
       hasMore: false,
       nextCursor: null,
     }
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: timeline }), { status: 200 }))
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: timeline }), { status: 200, headers: { 'content-type': 'application/json' } }))
     vi.stubGlobal('fetch', fetchMock)
 
     await expect(studentApi.chat()).resolves.toEqual(timeline)

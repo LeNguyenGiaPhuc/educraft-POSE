@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowRight, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router'
-import type { DemoUser } from '../data/demo'
+import type { AppUser } from '../lib/auth/app-session'
 import { teacherWorkspaceApi } from '../lib/api/teacher/workspace'
 import type { TeacherClassroomSubjectContext } from '../lib/api/teacher/types'
 import { navigation, roleNames } from '../data/navigation'
@@ -10,7 +10,7 @@ import logomark from '../assets/educraft/brand/logomark.svg'
 import { StudentNotificationBell } from '../features/student/notifications/StudentNotificationBell'
 import { StudentAssistantDrawer } from '../features/student/assistant/StudentAssistantDrawer'
 
-type Props = { user: DemoUser; onSignOut: () => void }
+type Props = { user: AppUser; onSignOut: () => void }
 
 export function RoleLayout({ user, onSignOut }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)

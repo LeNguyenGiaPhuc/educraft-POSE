@@ -2,7 +2,7 @@ import { AutomationHandlerError, type AutomationHandler } from '../automation-ha
 import {
   selfPracticeWrittenGradingPayloadSchema,
   type SelfPracticeWrittenGradingPayload,
-} from '../payloads/self-practice-written-grading.payload.js';
+} from '../automation-job.payloads.js';
 import { evaluateSelfPracticeWrittenEligibility } from '../../student/self-practice-written-grading.eligibility.js';
 import {
   selfPracticeWrittenGradingRepository,

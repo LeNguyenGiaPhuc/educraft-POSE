@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, BookOpen, ClipboardList, MessageCircle, Sparkles } from 'lucide-react'
 import { Link, Navigate, useParams } from 'react-router'
-import type { StudentWorkspace } from '../../../api/client'
-import { useApiData } from '../../../api/useApiData'
+import type { StudentWorkspace } from '../../../lib/api/student'
+import { useApiData } from '../../../lib/api/useApiData'
 import '../student.css'
 import './subjects.css'
 

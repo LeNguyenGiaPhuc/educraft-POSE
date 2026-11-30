@@ -1,7 +1,8 @@
 import { useEffect, useRef, type FormEvent } from 'react'
 import { ArrowDown, BookOpen, LoaderCircle, MessageCircle, Send, X } from 'lucide-react'
 import { useSearchParams } from 'react-router'
-import type { StudentChatMessage, StudentChatSubject } from '../../../api/client'
+import type { StudentChatMessage, StudentChatSubject } from '../../../lib/api/student'
+import { formatVietnamDateTime as messageTime } from '../../../lib/date/format'
 import { AssistantSubjectSelector } from './AssistantSubjectSelector'
 import { useStudentChat } from './useStudentChat'
 import './assistant.css'
@@ -25,10 +26,6 @@ export type StudentAssistantDrawerViewProps = {
   onDraftChange: (value: string) => void
   onSend: (event: FormEvent<HTMLFormElement>) => void
   onLoadOlder: () => void
-}
-
-function messageTime(value: string) {
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value))
 }
 
 export function StudentAssistantDrawerView({

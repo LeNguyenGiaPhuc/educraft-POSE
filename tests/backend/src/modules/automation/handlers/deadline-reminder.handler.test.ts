@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../../../../../../backend/src/lib/prisma.js';
 import { deadlineReminderHandler } from '../../../../../../backend/src/modules/automation/handlers/deadline-reminder.handler.js';
 import { activityRepository } from '../../../../../../backend/src/modules/teacher/activities/activity.repository.js';
+import { activityReadRepository } from '../../../../../../backend/src/modules/teacher/activities/activity-read.repository.js';
 
 const now = new Date('2026-11-29T12:00:00.000Z');
 const payload = {
@@ -18,7 +19,7 @@ describe('deadlineReminderHandler', () => {
   });
 
   it('notifies only active enrolled students who have not submitted', async () => {
-    vi.spyOn(activityRepository, 'findReminderContext').mockResolvedValue({
+    vi.spyOn(activityReadRepository, 'findReminderContext').mockResolvedValue({
       title: 'Bài tập khí hậu',
       classroomId: 'class-1',
       classroomStatus: 'ACTIVE',
@@ -49,7 +50,7 @@ describe('deadlineReminderHandler', () => {
     [{ classroomStatus: 'ACTIVE', isOpen: false, deadlineVersion: 2 }],
     [{ classroomStatus: 'ACTIVE', isOpen: true, deadlineVersion: 1 }],
   ])('does not notify when current resource state invalidates the reminder', async (state) => {
-    vi.spyOn(activityRepository, 'findReminderContext').mockResolvedValue({
+    vi.spyOn(activityReadRepository, 'findReminderContext').mockResolvedValue({
       title: 'Bài tập',
       classroomId: 'class-1',
       deadline: new Date(payload.expectedDeadline),
@@ -64,7 +65,7 @@ describe('deadlineReminderHandler', () => {
   });
 
   it('succeeds without creating notifications when everyone submitted', async () => {
-    vi.spyOn(activityRepository, 'findReminderContext').mockResolvedValue({
+    vi.spyOn(activityReadRepository, 'findReminderContext').mockResolvedValue({
       title: 'Bài tập',
       classroomId: 'class-1',
       classroomStatus: 'ACTIVE',

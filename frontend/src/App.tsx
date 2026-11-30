@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { RoleLayout } from './components/RoleLayout'
-import { saveDemoSession, type DemoUser, type Role } from './data/demo'
 import { navigation } from './data/navigation'
 import { authApi } from './lib/api/auth'
-import { loginWithBackend, resolveInitialSession } from './lib/auth/app-session'
+import { loginWithBackend, resolveInitialSession, type AppUser, type Role } from './lib/auth/app-session'
 import { AdminOverviewPage } from './features/admin/overview/AdminOverviewPage'
 import { TeacherOverviewPage } from './features/teacher/overview/TeacherOverviewPage'
 import { teacherRouteElements } from './features/teacher/routes'
@@ -14,7 +13,7 @@ import { LoginPage } from './pages/LoginPage'
 import { SectionPage } from './pages/SectionPage'
 
 function App() {
-  const [user, setUser] = useState<DemoUser | null>(null)
+  const [user, setUser] = useState<AppUser | null>(null)
   const [sessionReady, setSessionReady] = useState(false)
 
   useEffect(() => {
@@ -39,7 +38,6 @@ function App() {
 
   async function signOut() {
     await authApi.logout().catch(() => undefined)
-    saveDemoSession(null)
     setUser(null)
   }
 

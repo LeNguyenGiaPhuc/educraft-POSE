@@ -4,6 +4,7 @@ import { normalizeAcademicYear } from '../../../shared/academic-year.js';
 import { requireAssignedSubject } from '../access/teacher-subject.policy.js';
 import type { AssignedSubjectContext } from '../access/teacher-subject.policy.js';
 import { resultsRepository } from './results.repository.js';
+import { resultsAnalyticsRepository } from './results-analytics.repository.js';
 import { studentSummaryRepository } from '../ai-summary/student-summary.repository.js';
 import type { PromptTopicsQuery, StatisticsQuery, SubmissionQuery } from './results.schemas.js';
 
@@ -274,7 +275,7 @@ export const resultsService = {
     const context = await requireAssignedSubject(actorId, classroomSubjectId);
 
     if (query.activityId) {
-      const activity = await resultsRepository.findStatisticsActivityScope(
+      const activity = await resultsAnalyticsRepository.findStatisticsActivityScope(
         context.classroomSubjectId,
         query.activityId
       );
@@ -292,7 +293,7 @@ export const resultsService = {
       }
     }
 
-    const statistics = await resultsRepository.findStatistics(
+    const statistics = await resultsAnalyticsRepository.findStatistics(
       context.classroomId,
       context.classroomSubjectId,
       query
@@ -306,7 +307,7 @@ export const resultsService = {
 
   async getStudentProgress(actorId: string, classroomSubjectId: string, studentId: string) {
     const context = await requireAssignedSubject(actorId, classroomSubjectId);
-    const enrollment = await resultsRepository.findStudentInClassroom(
+    const enrollment = await resultsAnalyticsRepository.findStudentInClassroom(
       context.classroomId,
       studentId
     );
@@ -315,7 +316,7 @@ export const resultsService = {
       throw new NotFoundError('Không tìm thấy học sinh trong lớp được phân công');
     }
 
-    const progress = await resultsRepository.findProgress(context.classroomSubjectId, studentId);
+    const progress = await resultsAnalyticsRepository.findProgress(context.classroomSubjectId, studentId);
     const lessons = new Map<
       string,
       {
@@ -397,7 +398,7 @@ export const resultsService = {
     }
 
     if (query.studentId) {
-      const enrollment = await resultsRepository.findStudentInClassroom(
+      const enrollment = await resultsAnalyticsRepository.findStudentInClassroom(
         context.classroomId,
         query.studentId
       );
@@ -406,7 +407,7 @@ export const resultsService = {
       }
     }
 
-    const topics = await resultsRepository.findPromptTopics(
+    const topics = await resultsAnalyticsRepository.findPromptTopics(
       context.classroomSubjectId,
       query
     );
@@ -431,7 +432,7 @@ export const resultsService = {
 
   async getStudentAiSummary(actorId: string, classroomSubjectId: string, studentId: string) {
     const context = await requireAssignedSubject(actorId, classroomSubjectId);
-    const enrollment = await resultsRepository.findStudentInClassroom(context.classroomId, studentId);
+    const enrollment = await resultsAnalyticsRepository.findStudentInClassroom(context.classroomId, studentId);
     if (!enrollment) throw new NotFoundError('Không tìm thấy học sinh trong lớp được phân công');
     const record = await studentSummaryRepository.find(studentId, context.classroomSubjectId);
     if (!record) {
@@ -456,7 +457,7 @@ export const resultsService = {
 
   async retryStudentAiSummary(actorId: string, classroomSubjectId: string, studentId: string) {
     const context = await requireAssignedSubject(actorId, classroomSubjectId);
-    const enrollment = await resultsRepository.findStudentInClassroom(context.classroomId, studentId);
+    const enrollment = await resultsAnalyticsRepository.findStudentInClassroom(context.classroomId, studentId);
     if (!enrollment) throw new NotFoundError('Không tìm thấy học sinh trong lớp được phân công');
     const result = await studentSummaryRepository.retryFailed(studentId, context.classroomSubjectId, new Date());
     if (!result) throw new NotFoundError('Chưa có bản tổng hợp AI cho học sinh này');

@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { ApiError } from '../../../lib/api/client'
 import { teacherLessonsApi, type TeacherLessonSummary } from '../../../lib/api/teacher/lessons'
 import { teacherWorkspacePath } from '../../../lib/api/teacher/workspace'
+import { formatVietnamDate } from '../../../lib/date/format'
 import type { TeacherClassroomSubjectContext } from '../../../lib/api/teacher/types'
 import { processingLabels, publicationLabels, getMaterialProcessingClass } from './lessonRules'
 import { TeacherEmptyState } from '../components/TeacherEmptyState'
@@ -144,7 +145,7 @@ function LessonRow({ lesson, context }: { lesson: TeacherLessonSummary; context:
         <div className="tl-file-icon"><FileText size={20} /></div>
         <div>
           <h2><Link to={path}>{lesson.title}</Link></h2>
-          <p>{lesson.materials.length} học liệu · {lesson.publishedAt ? `Công bố ${new Date(lesson.publishedAt).toLocaleDateString('vi-VN')}` : 'Chưa công bố'}</p>
+          <p>{lesson.materials.length} học liệu · {lesson.publishedAt ? `Công bố ${formatVietnamDate(lesson.publishedAt)}` : 'Chưa công bố'}</p>
         </div>
         <span className={`tl-tag ${lesson.status.toLowerCase()}`}>{publicationLabels[lesson.status]}</span>
       </div>

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   isRetryableAiProviderError,
+  textFromGeminiResponse,
   normalizeAiMaxRetries,
   waitForAiRetry,
 } from '../../../shared/ai-provider-retry.js';
@@ -90,22 +91,6 @@ function normalizeInput(input: Parameters<WrittenGradingProvider['grade']>[0]) {
   };
 }
 
-function textFromResponse(value: unknown): string {
-  if (!value || typeof value !== 'object') return '';
-  const candidates = (value as { candidates?: unknown[] }).candidates;
-  if (!Array.isArray(candidates)) return '';
-  return candidates.flatMap((candidate) => {
-    if (!candidate || typeof candidate !== 'object') return [];
-    const content = (candidate as { content?: { parts?: unknown[] } }).content;
-    if (!Array.isArray(content?.parts)) return [];
-    return content.parts.flatMap((part) =>
-      part && typeof part === 'object' && typeof (part as { text?: unknown }).text === 'string'
-        ? [(part as { text: string }).text]
-        : []
-    );
-  }).join('').trim();
-}
-
 function invalidResponse(_cause?: unknown): AppError {
   return new AppError('Gemini trả về bản nháp chấm không hợp lệ.', 502, 'AI_PROVIDER_INVALID_RESPONSE');
 }
@@ -156,7 +141,7 @@ export function createGeminiWrittenGradingProvider(options: Options): WrittenGra
           );
         }
 
-        const text = textFromResponse(await response.json());
+        const text = textFromGeminiResponse(await response.json());
         if (!text) throw invalidResponse();
         let parsed: z.infer<typeof responseSchema>;
         try {

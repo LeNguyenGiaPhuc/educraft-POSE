@@ -1,6 +1,8 @@
 import { AppError } from '../../../shared/errors/app-error.js';
 import {
   isRetryableAiProviderError,
+  textFromGeminiResponse,
+  parseGeminiObject,
   normalizeAiMaxRetries,
   waitForAiRetry,
 } from '../../../shared/ai-provider-retry.js';
@@ -39,34 +41,6 @@ const criteriaSchema: JsonSchema = {
   },
   required: ['criteria'],
 };
-
-function textFromResponse(value: unknown): string {
-  if (!value || typeof value !== 'object') return '';
-  const candidates = (value as { candidates?: unknown[] }).candidates;
-  if (!Array.isArray(candidates)) return '';
-  return candidates.flatMap((candidate) => {
-    if (!candidate || typeof candidate !== 'object') return [];
-    const content = (candidate as { content?: unknown }).content;
-    if (!content || typeof content !== 'object') return [];
-    const parts = (content as { parts?: unknown[] }).parts;
-    if (!Array.isArray(parts)) return [];
-    return parts.flatMap((part) => {
-      if (!part || typeof part !== 'object') return [];
-      const text = (part as { text?: unknown }).text;
-      return typeof text === 'string' ? [text] : [];
-    });
-  }).join('').trim();
-}
-
-function parseJson(text: string): Record<string, unknown> {
-  try {
-    const value: unknown = JSON.parse(text);
-    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Not an object');
-    return value as Record<string, unknown>;
-  } catch {
-    throw new AppError('Gemini trả về dữ liệu không hợp lệ.', 502, 'AI_PROVIDER_INVALID_RESPONSE');
-  }
-}
 
 function safeText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -154,9 +128,9 @@ export function createGeminiNotebookCriteriaProvider(
           const retryable = response.status === 429 || response.status >= 500;
           throw new AppError('Gemini không thể xử lý yêu cầu hiện tại.', 502, retryable ? 'AI_PROVIDER_RETRYABLE' : 'AI_PROVIDER_FAILED');
         }
-        const text = textFromResponse(await response.json());
+        const text = textFromGeminiResponse(await response.json());
         if (!text) throw new AppError('Gemini trả về phản hồi rỗng.', 502, 'AI_PROVIDER_INVALID_RESPONSE');
-        return mapResponse(parseJson(text));
+        return mapResponse(parseGeminiObject(text));
       } catch (error) {
         if (error instanceof AppError) {
           if (isRetryableAiProviderError(error) && attempt < maxRetries) {

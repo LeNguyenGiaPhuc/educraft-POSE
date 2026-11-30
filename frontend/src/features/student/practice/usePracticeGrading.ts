@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { studentApi, type StudentPracticeSessionView } from '../../../api/client'
+import { studentApi, type StudentPracticeSessionView } from '../../../lib/api/student'
 import { isCurrentPracticeRequest, practicePollingDelay, shouldRefreshPracticeOnVisibilityChange } from './practiceGradingState'
 
 export function usePracticeGrading(sessionId: string | null) {

@@ -3,6 +3,7 @@ import { AutomationHandlerError } from '../../../../../../backend/src/modules/au
 import { notebookAnalysisHandler } from '../../../../../../backend/src/modules/automation/handlers/notebook-analysis.handler.js';
 import { defaultStorageProvider } from '../../../../../../backend/src/modules/storage/storage-factory.js';
 import { notebookCheckRepository } from '../../../../../../backend/src/modules/teacher/notebook-checks/notebook-check.repository.js';
+import { notebookSubmissionRepository } from '../../../../../../backend/src/modules/teacher/notebook-checks/notebook-submission.repository.js';
 import { notebookAiProvider } from '../../../../../../backend/src/modules/teacher/notebook-checks/notebook-ai-analysis.provider.js';
 
 const payload = {
@@ -37,10 +38,10 @@ describe('notebook analysis automation handler', () => {
   });
 
   it('stores a ready draft for the exact current analysis version', async () => {
-    vi.spyOn(notebookCheckRepository, 'findSubmissionForAutomation').mockResolvedValue(
+    vi.spyOn(notebookSubmissionRepository, 'findSubmissionForAutomation').mockResolvedValue(
       submission as never
     );
-    vi.spyOn(notebookCheckRepository, 'claimSubmissionAnalysis').mockResolvedValue('attempt-1');
+    vi.spyOn(notebookSubmissionRepository, 'claimSubmissionAnalysis').mockResolvedValue('attempt-1');
     vi.spyOn(defaultStorageProvider, 'open').mockResolvedValue(Buffer.from('image'));
     vi.spyOn(notebookAiProvider, 'analyzeSubmission').mockResolvedValue({
       status: 'READY',
@@ -48,7 +49,7 @@ describe('notebook analysis automation handler', () => {
       suggestions: [{ criterionId: 'criterion-1', status: 'RECORDED' }],
     });
     const save = vi
-      .spyOn(notebookCheckRepository, 'saveAiDraftForAutomation')
+      .spyOn(notebookSubmissionRepository, 'saveAiDraftForAutomation')
       .mockResolvedValue({ applied: true });
 
     await expect(notebookAnalysisHandler.run(payload, context)).resolves.toBeUndefined();
@@ -69,7 +70,7 @@ describe('notebook analysis automation handler', () => {
     ['stale version', { ...submission, analysis_version: 3 }],
     ['finalized submission', { ...submission, status: 'FINALIZED' }],
   ])('discards a %s without calling the provider', async (_label, current) => {
-    vi.spyOn(notebookCheckRepository, 'findSubmissionForAutomation').mockResolvedValue(
+    vi.spyOn(notebookSubmissionRepository, 'findSubmissionForAutomation').mockResolvedValue(
       current as never
     );
     const analyze = vi.spyOn(notebookAiProvider, 'analyzeSubmission');
@@ -79,14 +80,14 @@ describe('notebook analysis automation handler', () => {
   });
 
   it('keeps the submission pending while an automatic provider retry remains', async () => {
-    vi.spyOn(notebookCheckRepository, 'findSubmissionForAutomation').mockResolvedValue(
+    vi.spyOn(notebookSubmissionRepository, 'findSubmissionForAutomation').mockResolvedValue(
       submission as never
     );
-    vi.spyOn(notebookCheckRepository, 'claimSubmissionAnalysis').mockResolvedValue('attempt-1');
+    vi.spyOn(notebookSubmissionRepository, 'claimSubmissionAnalysis').mockResolvedValue('attempt-1');
     vi.spyOn(defaultStorageProvider, 'open').mockResolvedValue(Buffer.from('image'));
     vi.spyOn(notebookAiProvider, 'analyzeSubmission').mockResolvedValue({ status: 'FAILED' });
     const fail = vi
-      .spyOn(notebookCheckRepository, 'finishSubmissionAnalysisFailure')
+      .spyOn(notebookSubmissionRepository, 'finishSubmissionAnalysisFailure')
       .mockResolvedValue({ applied: true });
 
     await expect(notebookAnalysisHandler.run(payload, context)).rejects.toMatchObject({
@@ -97,14 +98,14 @@ describe('notebook analysis automation handler', () => {
   });
 
   it('marks the latest version failed after the automatic retry budget is exhausted', async () => {
-    vi.spyOn(notebookCheckRepository, 'findSubmissionForAutomation').mockResolvedValue(
+    vi.spyOn(notebookSubmissionRepository, 'findSubmissionForAutomation').mockResolvedValue(
       submission as never
     );
-    vi.spyOn(notebookCheckRepository, 'claimSubmissionAnalysis').mockResolvedValue('attempt-3');
+    vi.spyOn(notebookSubmissionRepository, 'claimSubmissionAnalysis').mockResolvedValue('attempt-3');
     vi.spyOn(defaultStorageProvider, 'open').mockResolvedValue(Buffer.from('image'));
     vi.spyOn(notebookAiProvider, 'analyzeSubmission').mockResolvedValue({ status: 'FAILED' });
     const fail = vi
-      .spyOn(notebookCheckRepository, 'finishSubmissionAnalysisFailure')
+      .spyOn(notebookSubmissionRepository, 'finishSubmissionAnalysisFailure')
       .mockResolvedValue({ applied: true });
 
     await expect(
@@ -114,12 +115,12 @@ describe('notebook analysis automation handler', () => {
   });
 
   it('fails permanently when the current submission has no image', async () => {
-    vi.spyOn(notebookCheckRepository, 'findSubmissionForAutomation').mockResolvedValue({
+    vi.spyOn(notebookSubmissionRepository, 'findSubmissionForAutomation').mockResolvedValue({
       ...submission,
       files: [],
     } as never);
     const fail = vi
-      .spyOn(notebookCheckRepository, 'failUnclaimableSubmissionAnalysis')
+      .spyOn(notebookSubmissionRepository, 'failUnclaimableSubmissionAnalysis')
       .mockResolvedValue({ applied: true });
 
     await expect(notebookAnalysisHandler.run(payload, context)).rejects.toMatchObject({
@@ -130,16 +131,16 @@ describe('notebook analysis automation handler', () => {
   });
 
   it('rejects suggestions that cite an unknown criterion', async () => {
-    vi.spyOn(notebookCheckRepository, 'findSubmissionForAutomation').mockResolvedValue(
+    vi.spyOn(notebookSubmissionRepository, 'findSubmissionForAutomation').mockResolvedValue(
       submission as never
     );
-    vi.spyOn(notebookCheckRepository, 'claimSubmissionAnalysis').mockResolvedValue('attempt-1');
+    vi.spyOn(notebookSubmissionRepository, 'claimSubmissionAnalysis').mockResolvedValue('attempt-1');
     vi.spyOn(defaultStorageProvider, 'open').mockResolvedValue(Buffer.from('image'));
     vi.spyOn(notebookAiProvider, 'analyzeSubmission').mockResolvedValue({
       status: 'READY',
       suggestions: [{ criterionId: 'unknown', status: 'RECORDED' }],
     });
-    vi.spyOn(notebookCheckRepository, 'finishSubmissionAnalysisFailure').mockResolvedValue({
+    vi.spyOn(notebookSubmissionRepository, 'finishSubmissionAnalysisFailure').mockResolvedValue({
       applied: true,
     });
 

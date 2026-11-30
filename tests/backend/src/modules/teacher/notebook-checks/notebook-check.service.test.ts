@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { notebookCheckService } from '../../../../../../backend/src/modules/teacher/notebook-checks/notebook-check.service.js';
 import { notebookCheckRepository } from '../../../../../../backend/src/modules/teacher/notebook-checks/notebook-check.repository.js';
+import { notebookSubmissionRepository } from '../../../../../../backend/src/modules/teacher/notebook-checks/notebook-submission.repository.js';
 import * as teacherSubjectPolicy from '../../../../../../backend/src/modules/teacher/access/teacher-subject.policy.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../../../../backend/src/shared/errors/app-error.js';
 import type { StorageProvider } from '../../../../../../backend/src/modules/storage/storage-provider.js';
@@ -427,7 +428,7 @@ describe('NotebookCheckService', () => {
 
   describe('Provisional AI Analysis', () => {
     it('requeues only the latest failed analysis version', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
+      vi.spyOn(notebookSubmissionRepository, 'findSubmissionForReview').mockResolvedValue({
         id: 'sub-1',
         status: 'LOCKED',
         processing_status: 'FAILED',
@@ -442,7 +443,7 @@ describe('NotebookCheckService', () => {
       } as any);
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
       const retry = vi
-        .spyOn(notebookCheckRepository, 'retryFailedSubmissionAnalysis')
+        .spyOn(notebookSubmissionRepository, 'retryFailedSubmissionAnalysis')
         .mockResolvedValue({ processing_status: 'PENDING', analysis_version: 3 } as any);
 
       await expect(
@@ -454,7 +455,7 @@ describe('NotebookCheckService', () => {
     it.each(['PENDING', 'PROCESSING'] as const)(
       'returns current %s state without creating a duplicate retry job',
       async (processingStatus) => {
-        vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
+        vi.spyOn(notebookSubmissionRepository, 'findSubmissionForReview').mockResolvedValue({
           id: 'sub-1',
           status: 'LOCKED',
           processing_status: processingStatus,
@@ -462,7 +463,7 @@ describe('NotebookCheckService', () => {
           period: { activity: { activity: { classroom_subject_id: 'cs-1' } } },
         } as any);
         vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
-        const retry = vi.spyOn(notebookCheckRepository, 'retryFailedSubmissionAnalysis');
+        const retry = vi.spyOn(notebookSubmissionRepository, 'retryFailedSubmissionAnalysis');
 
         await expect(
           notebookCheckService.retrySubmissionAnalysis('tea-1', 'sub-1')
@@ -472,7 +473,7 @@ describe('NotebookCheckService', () => {
     );
 
     it('lazily ensures a missing job when an authorized Teacher opens a pending legacy review', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
+      vi.spyOn(notebookSubmissionRepository, 'findSubmissionForReview').mockResolvedValue({
         id: 'sub-1',
         status: 'LOCKED',
         processing_status: 'PENDING',
@@ -490,7 +491,7 @@ describe('NotebookCheckService', () => {
       } as any);
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
       const ensure = vi
-        .spyOn(notebookCheckRepository, 'ensurePendingAnalysisJob')
+        .spyOn(notebookSubmissionRepository, 'ensurePendingAnalysisJob')
         .mockResolvedValue();
 
       await notebookCheckService.getSubmissionReview('tea-1', 'sub-1');
@@ -499,7 +500,7 @@ describe('NotebookCheckService', () => {
     });
 
     it('getSubmissionReview removes private storage keys from file metadata', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
+      vi.spyOn(notebookSubmissionRepository, 'findSubmissionForReview').mockResolvedValue({
         id: 'sub-1',
         status: 'LOCKED',
         period: {
@@ -559,7 +560,7 @@ describe('NotebookCheckService', () => {
 
   describe('Review & Finalization', () => {
     it('finalizeSubmission rejects submission that is still CURRENT (not LOCKED)', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
+      vi.spyOn(notebookSubmissionRepository, 'findSubmissionForReview').mockResolvedValue({
         id: 'sub-1',
         status: 'CURRENT', // not locked
         period: {
@@ -579,7 +580,7 @@ describe('NotebookCheckService', () => {
     });
 
     it('finalizeSubmission rejects if criteria count or IDs do not match activity criteria', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
+      vi.spyOn(notebookSubmissionRepository, 'findSubmissionForReview').mockResolvedValue({
         id: 'sub-1',
         status: 'LOCKED',
         period: {
@@ -600,7 +601,7 @@ describe('NotebookCheckService', () => {
     });
 
     it('finalizeSubmission rejects duplicate criterion IDs', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
+      vi.spyOn(notebookSubmissionRepository, 'findSubmissionForReview').mockResolvedValue({
         id: 'sub-1',
         status: 'LOCKED',
         period: {
@@ -623,7 +624,7 @@ describe('NotebookCheckService', () => {
     });
 
     it('finalizeSubmission finalizes atomically when valid', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
+      vi.spyOn(notebookSubmissionRepository, 'findSubmissionForReview').mockResolvedValue({
         id: 'sub-1',
         status: 'LOCKED',
         assessment: null,
@@ -635,7 +636,7 @@ describe('NotebookCheckService', () => {
         },
       } as any);
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
-      vi.spyOn(notebookCheckRepository, 'finalizeSubmissionAtomically').mockResolvedValue({
+      vi.spyOn(notebookSubmissionRepository, 'finalizeSubmissionAtomically').mockResolvedValue({
         id: 'ass-1',
         submission_id: 'sub-1',
         results: [{ criterion_id: 'crit-1', status: 'RECORDED' }],
@@ -646,11 +647,11 @@ describe('NotebookCheckService', () => {
         teacherComment: 'Làm tốt lắm',
       });
       expect(res?.id).toBe('ass-1');
-      expect(notebookCheckRepository.finalizeSubmissionAtomically).toHaveBeenCalled();
+      expect(notebookSubmissionRepository.finalizeSubmissionAtomically).toHaveBeenCalled();
     });
 
     it('finalizeSubmission idempotent retry returns existing assessment for same payload', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
+      vi.spyOn(notebookSubmissionRepository, 'findSubmissionForReview').mockResolvedValue({
         id: 'sub-1',
         status: 'FINALIZED',
         period: {
@@ -675,7 +676,7 @@ describe('NotebookCheckService', () => {
     });
 
     it('finalizeSubmission rejects different payload on already finalized submission with ConflictError', async () => {
-      vi.spyOn(notebookCheckRepository, 'findSubmissionForReview').mockResolvedValue({
+      vi.spyOn(notebookSubmissionRepository, 'findSubmissionForReview').mockResolvedValue({
         id: 'sub-1',
         status: 'FINALIZED',
         period: {

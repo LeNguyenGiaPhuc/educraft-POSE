@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
-import type { Role } from '../data/demo'
+import type { Role } from '../lib/auth/app-session'
 import type { NavItem } from '../data/navigation'
 import { sectionPages } from '../features/sectionRegistry'
 

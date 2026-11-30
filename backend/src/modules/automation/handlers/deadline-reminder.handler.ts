@@ -1,11 +1,11 @@
 import { prisma } from '../../../lib/prisma.js';
-import { activityRepository } from '../../teacher/activities/activity.repository.js';
+import { activityReadRepository } from '../../teacher/activities/activity-read.repository.js';
 import { notebookCheckRepository } from '../../teacher/notebook-checks/notebook-check.repository.js';
 import type { AutomationHandler } from '../automation-handler.js';
 import {
   deadlineReminderPayloadSchema,
   type DeadlineReminderPayload,
-} from '../payloads/deadline-reminder.payload.js';
+} from '../automation-job.payloads.js';
 
 export const deadlineReminderHandler: AutomationHandler<DeadlineReminderPayload> = {
   schema: deadlineReminderPayloadSchema,
@@ -14,7 +14,7 @@ export const deadlineReminderHandler: AutomationHandler<DeadlineReminderPayload>
     if (expectedDeadline.getTime() <= context.now.getTime()) return;
 
     const resource = payload.resourceKind === 'EXERCISE'
-      ? await activityRepository.findReminderContext(payload.resourceId)
+      ? await activityReadRepository.findReminderContext(payload.resourceId)
       : await notebookCheckRepository.findPeriodReminderContext(payload.resourceId);
     if (!resource) return;
     if (resource.classroomStatus !== 'ACTIVE' || !resource.isOpen) return;

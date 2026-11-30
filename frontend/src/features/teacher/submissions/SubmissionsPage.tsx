@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, Archive, FileCheck2, FileText, RotateCcw } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { ApiError } from '../../../lib/api/client'
+import { formatVietnamDateTime as formatDate } from '../../../lib/date/format'
 import { teacherActivitiesApi } from '../../../lib/api/teacher/activities'
 import {
   teacherResultsApi,
@@ -44,10 +45,6 @@ function errorMessage(error: unknown): string {
     return error.message
   }
   return 'Không thể tải bài nộp. Hãy thử lại.'
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleString('vi-VN')
 }
 
 function getStatusOptions(kind: TeacherSubmissionKind | '', hasActivity: boolean): TeacherSubmissionStatus[] {

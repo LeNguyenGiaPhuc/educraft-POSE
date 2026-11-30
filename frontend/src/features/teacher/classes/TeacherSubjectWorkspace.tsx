@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { AlertCircle, Archive, ArrowLeft, ArrowRight, BookOpen, RotateCcw, School, Users } from 'lucide-react'
 import { ApiError } from '../../../lib/api/client'
+import { formatVietnamDate as formatDate } from '../../../lib/date/format'
 import { teacherWorkspaceApi, teacherWorkspacePath } from '../../../lib/api/teacher/workspace'
 import type { TeacherClassroomStudent, TeacherClassroomSubjectContext } from '../../../lib/api/teacher/types'
 import { TeacherLessonsPanel } from '../lessons/TeacherLessonsPanel'
@@ -19,12 +20,6 @@ const tabs: { id: WorkspaceTab; label: string }[] = [
   { id: 'students', label: 'Học sinh' },
   { id: 'statistics', label: 'Thống kê' },
 ]
-
-const dateFormatter = new Intl.DateTimeFormat('vi-VN', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-})
 
 function isWorkspaceTab(value: string | null): value is WorkspaceTab {
   return tabs.some((tab) => tab.id === value)
@@ -223,8 +218,4 @@ function StudentRow({ student, archived, studentPath }: { student: TeacherClassr
       </Link>
     </li>
   )
-}
-
-function formatDate(value: string): string {
-  return dateFormatter.format(new Date(value))
 }

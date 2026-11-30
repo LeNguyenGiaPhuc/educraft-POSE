@@ -1,6 +1,12 @@
 # educraft-POSE
 EduCraft - AI-supported learning system
 
-## Chạy giao diện xem trước
+## Chạy ứng dụng
 
-Xem [hướng dẫn frontend](frontend/README.md). Từ thư mục `frontend`, chạy `npm install` rồi `npm run dev`. Giao diện hiện dùng tài khoản và dữ liệu mẫu; backend chưa được kết nối.
+Xem [hướng dẫn backend](backend/README.md) để cấu hình PostgreSQL, migration và API; xem [hướng dẫn frontend](frontend/README.md) để chạy Vite. Cả Admin, Teacher và Student đều dùng API và phiên đăng nhập do backend xác thực. Tài khoản mẫu trên màn hình đăng nhập chỉ điền sẵn biểu mẫu.
+
+## Tìm code theo luồng
+
+- Frontend: `frontend/src/features/<vai trò>/<nghiệp vụ>/` chứa màn hình và CSS; `frontend/src/lib/api/` chứa một HTTP client chung và API theo vai trò; `frontend/src/lib/date/` chứa định dạng ngày giờ hiển thị.
+- Backend: `backend/src/modules/<nghiệp vụ>/` chứa route → controller → service → repository; `backend/src/modules/automation/` chứa job chạy nền và payload; `backend/scripts/` chứa lệnh CLI, không chạy trong request.
+- Test: `tests/frontend/` và `tests/backend/`. Chạy lint, typecheck, build, test từ từng package trước khi gộp thay đổi.

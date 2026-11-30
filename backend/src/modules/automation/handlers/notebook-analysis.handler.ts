@@ -4,9 +4,9 @@ import { AutomationHandlerError, type AutomationHandler } from '../automation-ha
 import {
   notebookAnalysisPayloadSchema,
   type NotebookAnalysisPayload,
-} from '../payloads/notebook-analysis.payload.js';
+} from '../automation-job.payloads.js';
 import { defaultStorageProvider } from '../../storage/storage-factory.js';
-import { notebookCheckRepository } from '../../teacher/notebook-checks/notebook-check.repository.js';
+import { notebookSubmissionRepository } from '../../teacher/notebook-checks/notebook-submission.repository.js';
 import { notebookAiProvider } from '../../teacher/notebook-checks/notebook-ai-analysis.provider.js';
 import { registerAutomationHandler } from '../automation-registry.js';
 
@@ -25,7 +25,7 @@ export const notebookAnalysisHandler: AutomationHandler<NotebookAnalysisPayload>
   schema: notebookAnalysisPayloadSchema,
 
   async run(payload, context) {
-    const submission = await notebookCheckRepository.findSubmissionForAutomation(
+    const submission = await notebookSubmissionRepository.findSubmissionForAutomation(
       payload.submissionId
     );
     if (!submission) return;
@@ -37,7 +37,7 @@ export const notebookAnalysisHandler: AutomationHandler<NotebookAnalysisPayload>
     }
 
     if (submission.files.length === 0) {
-      await notebookCheckRepository.failUnclaimableSubmissionAnalysis({
+      await notebookSubmissionRepository.failUnclaimableSubmissionAnalysis({
         submissionId: payload.submissionId,
         analysisVersion: payload.analysisVersion,
         completedAt: context.now,
@@ -46,7 +46,7 @@ export const notebookAnalysisHandler: AutomationHandler<NotebookAnalysisPayload>
     }
 
     const attemptId = randomUUID();
-    const claimed = await notebookCheckRepository.claimSubmissionAnalysis(
+    const claimed = await notebookSubmissionRepository.claimSubmissionAnalysis(
       payload.submissionId,
       payload.analysisVersion,
       attemptId,
@@ -58,7 +58,7 @@ export const notebookAnalysisHandler: AutomationHandler<NotebookAnalysisPayload>
 
     const terminalFailure = context.attemptCount >= AUTOMATIC_ATTEMPT_BUDGET;
     const fail = async (code: string, retryable: boolean) => {
-      await notebookCheckRepository.finishSubmissionAnalysisFailure({
+      await notebookSubmissionRepository.finishSubmissionAnalysisFailure({
         submissionId: payload.submissionId,
         analysisVersion: payload.analysisVersion,
         attemptId: claimed,
@@ -100,7 +100,7 @@ export const notebookAnalysisHandler: AutomationHandler<NotebookAnalysisPayload>
         await fail('NOTEBOOK_ANALYSIS_INVALID_OUTPUT', false);
       }
 
-      const saved = await notebookCheckRepository.saveAiDraftForAutomation({
+      const saved = await notebookSubmissionRepository.saveAiDraftForAutomation({
         submissionId: payload.submissionId,
         analysisVersion: payload.analysisVersion,
         attemptId: claimed,

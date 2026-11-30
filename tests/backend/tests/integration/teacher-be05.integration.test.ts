@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { prisma } from '../../../../backend/src/lib/prisma.js';
 import { activityRepository } from '../../../../backend/src/modules/teacher/activities/activity.repository.js';
+import { activityReadRepository } from '../../../../backend/src/modules/teacher/activities/activity-read.repository.js';
 import { activityService } from '../../../../backend/src/modules/teacher/activities/activity.service.js';
 import { calendarRepository } from '../../../../backend/src/modules/teacher/calendar/calendar.repository.js';
 import { ConflictError } from '../../../../backend/src/shared/errors/app-error.js';
@@ -866,7 +867,7 @@ describe('BE-05 teacher calendar & activities database constraints (real Postgre
       },
     });
 
-    const eligibleSegments = await activityRepository.findEligibleSegments(
+    const eligibleSegments = await activityReadRepository.findEligibleSegments(
       classroomSubject.id,
       [publishedLesson.id, draftLesson.id]
     );

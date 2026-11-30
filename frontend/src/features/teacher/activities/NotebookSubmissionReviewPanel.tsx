@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink, FileImage, RotateCcw } from 'lucide-react'
 import craftSpark from '../../../assets/educraft/brand/craft-spark.svg'
 import { ApiError } from '../../../lib/api/client'
+import { formatVietnamDateTime } from '../../../lib/date/format'
 import {
   teacherNotebookChecksApi,
   type TeacherCriterionStatus,
@@ -12,6 +13,7 @@ import { buildTeacherReviewDraft, isCurrentReviewRequest, submissionStatusLabel 
 type Props = {
   submissionId: string
   readOnly: boolean
+  periodClosed: boolean
   onFinalized?: () => void
 }
 
@@ -26,7 +28,7 @@ function statusLabel(status: TeacherCriterionStatus): string {
   return 'Chưa xác định'
 }
 
-export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinalized }: Props) {
+export function NotebookSubmissionReviewPanel({ submissionId, readOnly, periodClosed, onFinalized }: Props) {
   const [review, setReview] = useState<TeacherNotebookSubmissionReview | null>(null)
   const [results, setResults] = useState<Record<string, { status: TeacherCriterionStatus; note: string }>>({})
   const [comment, setComment] = useState('')
@@ -40,6 +42,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
   const [isPreviewLoading, setIsPreviewLoading] = useState(false)
   const submissionIdRef = useRef(submissionId)
   const reviewRequestRef = useRef({ requestId: 0, submissionId })
+  const editedCriterionIdsRef = useRef(new Set<string>())
   const previewUrlRef = useRef('')
 
   const replacePreviewUrl = useCallback((nextUrl: string) => {
@@ -61,6 +64,13 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
         const draft = buildTeacherReviewDraft(nextReview)
         setComment(draft.comment)
         setResults(draft.results)
+      } else {
+        setResults((current) => buildTeacherReviewDraft(
+          nextReview,
+          { comment: '', results: current },
+          editedCriterionIdsRef.current,
+        ).results)
+        if (nextReview.assessment) setComment(nextReview.assessment.teacherComment ?? '')
       }
     } catch (loadError) {
       if (isCurrentReviewRequest(reviewRequestRef.current, requestId, submissionId)) {
@@ -77,6 +87,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
     submissionIdRef.current = submissionId
     setReview(null)
     setResults({})
+    editedCriterionIdsRef.current = new Set()
     setComment('')
     setIsAnalyzing(false)
     setIsSaving(false)
@@ -102,12 +113,16 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
   }, [review])
 
   useEffect(() => {
-    if (!review || isFinalized || !['PENDING', 'PROCESSING'].includes(review.processingStatus)) {
-      return
-    }
-    const timer = window.setTimeout(() => void loadReview(true, true), 2_000)
+    if (!review || isFinalized) return
+    const waitingForAi = review.processingStatus === 'PENDING' || review.processingStatus === 'PROCESSING'
+    if (!waitingForAi && review.status !== 'CURRENT') return
+    const timer = window.setTimeout(() => void loadReview(true, true), waitingForAi ? 2_000 : 8_000)
     return () => window.clearTimeout(timer)
   }, [isFinalized, loadReview, review])
+
+  useEffect(() => {
+    if (periodClosed && review?.status === 'CURRENT') void loadReview(true, true)
+  }, [loadReview, periodClosed, review?.status])
 
   async function openFile(fileId: string) {
     try {
@@ -162,6 +177,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
   }
 
   function updateResult(criterionId: string, patch: Partial<{ status: TeacherCriterionStatus; note: string }>) {
+    editedCriterionIdsRef.current.add(criterionId)
     setResults((current) => ({
       ...current,
       [criterionId]: { ...current[criterionId], ...patch },
@@ -203,7 +219,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
         <div>
           <span className="ta-step">BÀI NỘP · ĐỢT {review.periodNo}</span>
           <h3 id="tn-review-title">{review.studentName}</h3>
-          <p>{review.username} · Nộp lúc {new Date(review.submittedAt).toLocaleString('vi-VN')}</p>
+          <p>{review.username} · Nộp lúc {formatVietnamDateTime(review.submittedAt)}</p>
         </div>
         <strong>{submissionStatusLabel(review.status)}</strong>
       </header>
@@ -225,6 +241,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
             <div><strong><img src={craftSpark} alt="" /> Gợi ý Gemini</strong><p>{statusText}</p></div>
             {!readOnly && !isFinalized && review.processingStatus === 'FAILED' && <button type="button" className="ta-secondary" disabled={isAnalyzing || review.status !== 'LOCKED'} onClick={() => void runAnalysis()}>{isAnalyzing ? 'Đang xếp hàng...' : 'Thử lại Gemini'}</button>}
           </div>
+          {!readOnly && review.status === 'CURRENT' && review.processingStatus === 'FAILED' && <p className="tn-help">Có thể chấm thủ công ngay; muốn phân tích lại bằng AI thì cần đóng đợt nộp trước.</p>}
           {review.aiDraft?.ocrText && <details className="tn-ocr"><summary>Xem bản chép AI</summary><pre>{review.aiDraft.ocrText}</pre></details>}
           {notice && <p className="ta-success" role="status">{notice}</p>}
           {error && <p className="ta-error" role="alert">{error}</p>}
@@ -248,6 +265,7 @@ export function NotebookSubmissionReviewPanel({ submissionId, readOnly, onFinali
       </div>
 
       <label className="tn-comment">Nhận xét chung<textarea rows={3} value={comment} disabled={readOnly || isFinalized} onChange={(event) => setComment(event.target.value)} /></label>
+      {!readOnly && review.status === 'CURRENT' && <p className="tn-help" role="status">Đợt nộp vẫn đang mở. Cần <a href="#tn-periods">đóng đợt nộp</a> để khóa bài của học sinh trước khi chốt kết quả.</p>}
       {!readOnly && !isFinalized && <button type="button" className="ta-primary" disabled={isSaving || review.status !== 'LOCKED'} onClick={() => void finalize()}>{isSaving ? 'Đang chốt...' : 'Chốt kết quả'}</button>}
         </div>
       </div>

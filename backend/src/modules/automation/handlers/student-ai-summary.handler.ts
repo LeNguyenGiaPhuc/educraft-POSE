@@ -3,7 +3,7 @@ import { registerAutomationHandler } from '../automation-registry.js';
 import {
   studentAiSummaryPayloadSchema,
   type StudentAiSummaryPayload,
-} from '../payloads/student-ai-summary.payload.js';
+} from '../automation-job.payloads.js';
 import { studentSummaryProvider } from '../../teacher/ai-summary/student-summary.provider.js';
 import { studentSummaryRepository } from '../../teacher/ai-summary/student-summary.repository.js';
 

@@ -1,4 +1,4 @@
-import type { StudentPracticeSessionStatus } from '../../../api/client'
+import type { StudentPracticeSessionStatus } from '../../../lib/api/student'
 
 export function practicePollingDelay(
   status: StudentPracticeSessionStatus | null,

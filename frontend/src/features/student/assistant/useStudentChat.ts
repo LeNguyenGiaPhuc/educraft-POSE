@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { studentApi, type StudentChatMessage, type StudentChatTimeline } from '../../../api/client'
+import { studentApi, type StudentChatMessage, type StudentChatTimeline } from '../../../lib/api/student'
 
 const emptyTimeline: StudentChatTimeline = {
   messages: [],

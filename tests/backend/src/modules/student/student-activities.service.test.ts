@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../../../../../backend/src/lib/prisma.js';
 import { studentService } from '../../../../../backend/src/modules/student/student.service.js';
+import { studentNotebookService } from '../../../../../backend/src/modules/student/student-notebook.service.js';
 import { defaultStorageProvider } from '../../../../../backend/src/modules/storage/storage-factory.js';
 
 describe('Student activities response', () => {
@@ -68,7 +69,7 @@ describe('Student activities response', () => {
       automationJob: { createMany: jobUpsert },
     }));
 
-    await studentService.saveNotebookImages('student-1', 'activity-1', [{
+    await studentNotebookService.saveNotebookImages('student-1', 'activity-1', [{
       originalname: 'notebook.png',
       mimetype: 'image/png',
       size: 8,
@@ -127,7 +128,7 @@ describe('Student activities response', () => {
       automationJob: { createMany: jobUpsert },
     }));
 
-    await studentService.saveNotebookImages('student-1', 'activity-1', [{
+    await studentNotebookService.saveNotebookImages('student-1', 'activity-1', [{
       originalname: 'replacement.png',
       mimetype: 'image/png',
       size: 8,

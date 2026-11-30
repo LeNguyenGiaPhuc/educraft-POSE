@@ -1,14 +1,14 @@
 import { BookCheck, FileText } from 'lucide-react'
 import { Link } from 'react-router'
-import type { StudentResults, StudentWorkspace } from '../../../api/client'
-import { useApiData } from '../../../api/useApiData'
+import type { StudentResults, StudentWorkspace } from '../../../lib/api/student'
+import { formatVietnamDateTime as date } from '../../../lib/date/format'
+import { useApiData } from '../../../lib/api/useApiData'
 import { StudentScenarioControl } from '../ScenarioControl'
 import { useStudentScenario } from '../useStudentScenario'
 import '../student.css'
 import './results.css'
 
 const statusLabel: Record<string, string> = { RECORDED: 'Đã ghi nhận', NEEDS_SUPPLEMENTATION: 'Cần bổ sung', UNDETERMINED: 'Chưa xác định' }
-const date = (value: string) => new Date(value).toLocaleString('vi-VN')
 
 export function ResultsPage() {
   const { scenario } = useStudentScenario()

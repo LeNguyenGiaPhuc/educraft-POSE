@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import type { Role } from '../data/demo'
+import type { Role } from '../lib/auth/app-session'
 import { adminPages } from './admin/routes'
 import { studentPages } from './student/routes'
 

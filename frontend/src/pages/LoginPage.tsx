@@ -4,7 +4,8 @@ import { LoginStory } from '../components/auth/LoginStory'
 import { ConnectedAction } from '../design-system/ConnectedAction'
 import { Feedback } from '../design-system/Feedback'
 import { Field } from '../design-system/Field'
-import { demoUsers, type DemoUser } from '../data/demo'
+import { demoAccounts } from '../data/demoAccounts'
+import type { AppUser } from '../lib/auth/app-session'
 import { roleNames } from '../data/navigation'
 import { ApiError } from '../lib/api/client'
 import { validateLoginCredentials, type LoginValidationErrors } from '../lib/auth/loginValidation'
@@ -26,7 +27,7 @@ export function LoginPage({ onApiSignIn }: Props) {
     setFormError('')
   }
 
-  function selectDemoAccount(user: DemoUser) {
+  function selectDemoAccount(user: AppUser) {
     setUsername(user.email)
     setPassword('demo123')
     setFieldErrors({})
@@ -123,7 +124,7 @@ export function LoginPage({ onApiSignIn }: Props) {
             <span>Tài khoản mẫu được xác thực qua backend. Chọn tài khoản để điền sẵn thông tin rồi đăng nhập.</span>
           </div>
           <div className="auth-demo-accounts">
-            {demoUsers.map((user) => (
+            {demoAccounts.map((user) => (
               <button key={user.role} type="button" className="auth-demo-account" onClick={() => selectDemoAccount(user)}>
                 <span className={`auth-demo-avatar ${user.role}`}>{user.initials}</span>
                 <span className="auth-demo-copy"><strong>{roleNames[user.role]}</strong><small>{user.email}</small></span>

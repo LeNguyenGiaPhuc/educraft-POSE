@@ -4,6 +4,7 @@ import type { StorageProvider } from '../../storage/storage-provider.js';
 import { requireAssignedSubject } from '../access/teacher-subject.policy.js';
 import { notebookCriteriaSuggestionProvider } from './notebook-criteria-suggestion.provider.js';
 import { notebookCheckRepository } from './notebook-check.repository.js';
+import { notebookSubmissionRepository } from './notebook-submission.repository.js';
 import type {
   CreateNotebookCheckInput,
   CreateAndPublishNotebookCheckInput,
@@ -14,7 +15,7 @@ import type {
 } from './notebook-check.schemas.js';
 
 type NotebookCheckDetail = Awaited<ReturnType<typeof notebookCheckRepository.findNotebookCheckById>>;
-type SubmissionReview = Awaited<ReturnType<typeof notebookCheckRepository.findSubmissionForReview>>;
+type SubmissionReview = Awaited<ReturnType<typeof notebookSubmissionRepository.findSubmissionForReview>>;
 
 function toPublicNotebookCheck(activity: NonNullable<NotebookCheckDetail>) {
   if (!activity.notebookCheck) {
@@ -454,7 +455,7 @@ export const notebookCheckService = {
   },
 
   async getSubmissionReview(actorId: string, submissionId: string) {
-    const submission = await notebookCheckRepository.findSubmissionForReview(submissionId);
+    const submission = await notebookSubmissionRepository.findSubmissionForReview(submissionId);
     if (!submission) {
       throw new NotFoundError('Không tìm thấy bài nộp');
     }
@@ -465,7 +466,7 @@ export const notebookCheckService = {
     );
 
     if (submission.processing_status === 'PENDING' && submission.status !== 'FINALIZED') {
-      await notebookCheckRepository.ensurePendingAnalysisJob(
+      await notebookSubmissionRepository.ensurePendingAnalysisJob(
         submission.id,
         submission.analysis_version
       );
@@ -475,7 +476,7 @@ export const notebookCheckService = {
   },
 
   async retrySubmissionAnalysis(actorId: string, submissionId: string) {
-    const submission = await notebookCheckRepository.findSubmissionForReview(submissionId);
+    const submission = await notebookSubmissionRepository.findSubmissionForReview(submissionId);
     if (!submission) {
       throw new NotFoundError('Không tìm thấy bài nộp');
     }
@@ -498,7 +499,7 @@ export const notebookCheckService = {
       };
     }
 
-    const retried = await notebookCheckRepository.retryFailedSubmissionAnalysis(
+    const retried = await notebookSubmissionRepository.retryFailedSubmissionAnalysis(
       submissionId,
       submission.analysis_version
     );
@@ -514,7 +515,7 @@ export const notebookCheckService = {
     fileId: string,
     storage: StorageProvider
   ) {
-    const file = await notebookCheckRepository.findSubmissionFileForDownload(
+    const file = await notebookSubmissionRepository.findSubmissionFileForDownload(
       submissionId,
       fileId
     );
@@ -538,7 +539,7 @@ export const notebookCheckService = {
     submissionId: string,
     input: FinalizeSubmissionInput
   ) {
-    const submission = await notebookCheckRepository.findSubmissionForReview(submissionId);
+    const submission = await notebookSubmissionRepository.findSubmissionForReview(submissionId);
     if (!submission) {
       throw new NotFoundError('Không tìm thấy bài nộp');
     }
@@ -609,7 +610,7 @@ export const notebookCheckService = {
       }
     }
 
-    return notebookCheckRepository.finalizeSubmissionAtomically(
+    return notebookSubmissionRepository.finalizeSubmissionAtomically(
       actorId,
       submissionId,
       input

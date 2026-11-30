@@ -1,7 +1,15 @@
 import { authApi, type ApiUser } from '../api/auth'
-import { saveDemoSession, type DemoUser, type Role } from '../../data/demo'
+export type Role = 'admin' | 'teacher' | 'student'
 
-function toDemoUser(apiUser: ApiUser): DemoUser {
+export type AppUser = {
+  role: Role
+  email: string
+  name: string
+  initials: string
+  context: string
+}
+
+function toAppUser(apiUser: ApiUser): AppUser {
   const initials = apiUser.fullName
     .trim()
     .split(/\s+/)
@@ -19,18 +27,16 @@ function toDemoUser(apiUser: ApiUser): DemoUser {
   }
 }
 
-export async function resolveInitialSession(): Promise<DemoUser | null> {
+export async function resolveInitialSession(): Promise<AppUser | null> {
   try {
     const apiUser = await authApi.me()
-    return toDemoUser(apiUser)
+    return toAppUser(apiUser)
   } catch {
-    saveDemoSession(null)
     return null
   }
 }
 
-export async function loginWithBackend(username: string, password: string): Promise<DemoUser> {
+export async function loginWithBackend(username: string, password: string): Promise<AppUser> {
   const apiUser = await authApi.login(username, password)
-  saveDemoSession(null)
-  return toDemoUser(apiUser)
+  return toAppUser(apiUser)
 }

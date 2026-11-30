@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, Check, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { studentApi, type StudentNotifications } from '../../../api/client'
+import { studentApi, type StudentNotifications } from '../../../lib/api/student'
+import { formatVietnamDateTime } from '../../../lib/date/format'
 import './notifications.css'
-
-const dateFormatter = new Intl.DateTimeFormat('vi-VN', {
-  dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',
-})
 
 export function StudentNotificationBell() {
   const navigate = useNavigate()
@@ -74,7 +71,7 @@ export function StudentNotificationBell() {
       {!loading && !error && !data.items.length && <p role="status" className="student-notification-state">Chưa có thông báo mới.</p>}
       <ul>{data.items.map((item) => <li key={item.id} className={item.readAt ? '' : 'is-unread'}>
         <button type="button" onClick={() => void openItem(item)}>
-          <span className="notification-dot" /><span><strong>{item.title}</strong><small>{item.body}</small><time>{dateFormatter.format(new Date(item.createdAt))}</time></span>
+          <span className="notification-dot" /><span><strong>{item.title}</strong><small>{item.body}</small><time>{formatVietnamDateTime(item.createdAt)}</time></span>
         </button>
         {!item.readAt && <button type="button" className="notification-read" aria-label={`Đánh dấu đã đọc: ${item.title}`} onClick={() => void markRead(item.id)}><Check size={15} /></button>}
       </li>)}</ul>

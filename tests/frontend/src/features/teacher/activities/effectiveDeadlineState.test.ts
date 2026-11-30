@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { effectiveDeadlineState } from '../../../../../../frontend/src/features/teacher/activities/effectiveDeadlineState'
+import { effectiveDeadlineState } from '../../../../../../frontend/src/features/teacher/activities/activityLabels'
 
 const now = new Date('2026-11-29T12:00:00.000Z')
 
-describe('effectiveDeadlineState', () => {
+describe('activityLabels', () => {
   it('keeps a future published activity open', () => {
     expect(effectiveDeadlineState('PUBLISHED', '2026-11-29T12:01:00.000Z', now)).toBe('OPEN')
   })

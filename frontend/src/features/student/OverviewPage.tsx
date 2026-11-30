@@ -3,8 +3,8 @@ import { ArrowRight, BookOpen, CalendarDays, ClipboardList, Sparkles, type Lucid
 import { Link } from 'react-router'
 import { StudentScenarioControl } from './ScenarioControl'
 import { useStudentScenario } from './useStudentScenario'
-import { useApiData } from '../../api/useApiData'
-import type { StudentActivity, StudentWorkspace } from '../../api/client'
+import { useApiData } from '../../lib/api/useApiData'
+import type { StudentActivity, StudentWorkspace } from '../../lib/api/student'
 import './student.css'
 
 function QuickLink({ to, title, detail, icon: Icon }: { to: string; title: string; detail: string; icon: LucideIcon }) {

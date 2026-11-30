@@ -10,10 +10,19 @@ export function useApiData<T>(path: string) {
     let active = true
     setLoading(true)
     setError('')
-    apiRequest<T>(path)
-      .then((result) => { if (active) setData(result) })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Không tải được dữ liệu.') })
-      .finally(() => { if (active) setLoading(false) })
+
+    async function loadData() {
+      try {
+        const response = await apiRequest<T>(path)
+        if (active) setData(response.data)
+      } catch (reason) {
+        if (active) setError(reason instanceof Error ? reason.message : 'Không tải được dữ liệu.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void loadData()
     return () => { active = false }
   }, [path])
 

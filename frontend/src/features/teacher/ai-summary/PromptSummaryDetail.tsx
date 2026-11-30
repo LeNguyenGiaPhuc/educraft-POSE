@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AlertCircle, ArrowLeft, BookOpen, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react'
 import { Link } from 'react-router'
 import { teacherResultsApi, type TeacherStudentAiSummary } from '../../../lib/api/teacher/results'
+import { formatVietnamDateTime } from '../../../lib/date/format'
 import type { PromptSummaryStudent } from './promptSummaryTypes'
 
 type Props = {
@@ -105,7 +106,7 @@ export function PromptSummaryDetail({ student, summary: initialSummary, academic
         {error && <p className="ai-summary-state is-error" role="alert"><AlertCircle size={17} /> {error}</p>}
         {summary && !showSnapshot && (summary.status === 'PENDING' || summary.status === 'PROCESSING') && <p className="ai-summary-state" role="status"><LoaderCircle className="spin" size={18} /> Đang tổng hợp học tập…</p>}
         {summary?.status === 'FAILED' && !showSnapshot && <p className="ai-summary-state is-error" role="alert"><AlertCircle size={17} /> Chưa tạo được bản tổng hợp. Hãy thử lại.</p>}
-        {showSnapshot && summary?.summary && <section className="ai-summary-narrative"><div className="tc-section-title"><BookOpen size={18} /><h2>Tóm tắt học tập</h2></div><p>{summary.summary}</p><div className="ai-summary-meta"><span>{summary.promptCount} lượt trao đổi</span>{summary.generatedAt && <span>Cập nhật {new Date(summary.generatedAt).toLocaleString('vi-VN')}</span>}</div></section>}
+        {showSnapshot && summary?.summary && <section className="ai-summary-narrative"><div className="tc-section-title"><BookOpen size={18} /><h2>Tóm tắt học tập</h2></div><p>{summary.summary}</p><div className="ai-summary-meta"><span>{summary.promptCount} lượt trao đổi</span>{summary.generatedAt && <span>Cập nhật {formatVietnamDateTime(summary.generatedAt)}</span>}</div></section>}
         {showSnapshot && summary?.learningSignals.length ? <section className="ai-summary-signals"><h3>Tín hiệu cần lưu ý</h3><ul>{summary.learningSignals.map((signal) => <li key={signal}>{signal}</li>)}</ul></section> : null}
         {showSnapshot && <><div className="tc-section-title ai-topics-heading"><Sparkles size={18} /><h2>Chủ đề đã hỏi ({displayTopics.length})</h2></div>{displayTopics.length === 0 ? <div className="tc-empty ai-topic-empty"><h3>Chưa ghi nhận chủ đề nào</h3></div> : <div className="ai-topic-list">{displayTopics.map((topic) => <div key={`${topic.label}-${topic.count}`} className="ai-topic-card"><div className="ai-topic-header"><span className="ai-topic-badge">Chủ đề kiến thức</span>{summary?.generatedAt && <span className="ai-topic-date">Tổng hợp tự động</span>}</div><h3 className="ai-topic-title">{topic.label}</h3><div className="ai-topic-footer"><BookOpen size={14} /><span>{topic.count} lượt xuất hiện trong phạm vi môn đang phụ trách</span></div></div>)}</div>}</>}
       </section>

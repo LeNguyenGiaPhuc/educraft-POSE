@@ -4,7 +4,7 @@ import {
   DefaultActivityAiDraftProvider,
   setAiDraftProvider,
 } from '../../../../../backend/src/modules/teacher/activities/activity-ai-draft.provider.js';
-import { studentService } from '../../../../../backend/src/modules/student/student.service.js';
+import { studentPracticeService } from '../../../../../backend/src/modules/student/student-practice.service.js';
 
 describe('Student practice session creation', () => {
   afterEach(() => {
@@ -37,7 +37,7 @@ describe('Student practice session creation', () => {
     });
     const create = vi.spyOn(prisma.selfPracticeSession, 'create').mockResolvedValue({ id: 'session-1', questions: [] } as never);
 
-    await studentService.createPracticeSession('student-1', {
+    await studentPracticeService.createPracticeSession('student-1', {
       classroomSubjectId: 'subject-link-1',
       lessonIds: ['lesson-1'],
       exerciseType: 'QUIZ',

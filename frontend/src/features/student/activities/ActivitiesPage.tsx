@@ -1,15 +1,14 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, BookCheck, ClipboardCheck, ClipboardList } from 'lucide-react'
 import { useSearchParams } from 'react-router'
-import type { AssignedExercise, ExerciseQuestion } from './activities.mock'
-import type { StudentActivity, StudentWorkspace } from '../../../api/client'
-import { useApiData } from '../../../api/useApiData'
+import type { AssignedExercise, ExerciseQuestion } from './activityTypes'
+import type { StudentActivity, StudentWorkspace } from '../../../lib/api/student'
+import { useApiData } from '../../../lib/api/useApiData'
 import { useStudentScenario } from '../useStudentScenario'
 import { ExerciseWork } from './ExerciseWork'
 import { NotebookWork } from './NotebookWork'
 import { ResultsPage } from '../results/ResultsPage'
 import './activities.css'
-import './activities-list.css'
 
 function toExercise(activity: StudentActivity): AssignedExercise | null {
   if (!activity.exercise) return null

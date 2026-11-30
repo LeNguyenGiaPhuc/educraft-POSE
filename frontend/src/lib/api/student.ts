@@ -1,96 +1,49 @@
-export type ApiEnvelope<T> = { data: T; meta?: unknown }
+import { apiRequest, type RequestOptions } from './client'
 
-export class ApiError extends Error {
-  readonly status: number
-
-  constructor(message: string, status: number) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
-  }
-}
-
-export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api/v1${path}`, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      ...init.headers,
-    },
-  })
-  const body = await response.json().catch(() => null) as ApiEnvelope<T> | { error?: { message?: string } } | null
-  if (!response.ok) {
-    const message = body && 'error' in body ? body.error?.message : undefined
-    throw new ApiError(message ?? 'Không thể kết nối máy chủ. Vui lòng thử lại.', response.status)
-  }
-  if (!body || !('data' in body)) throw new ApiError('Máy chủ trả về dữ liệu không hợp lệ.', response.status)
-  return body.data
-}
-
-export type ApiUser = {
-  id: string
-  username: string
-  fullName: string
-  role: 'ADMIN' | 'TEACHER' | 'STUDENT'
-  contact?: string | null
-  mustChangePassword?: boolean
-}
-
-export const authApi = {
-  login: (username: string, password: string) => apiRequest<{ user: ApiUser }>('/auth/login', {
-    method: 'POST', body: JSON.stringify({ username, password }),
-  }),
-  me: () => apiRequest<{ user: ApiUser }>('/auth/me'),
-  logout: () => apiRequest<{ success: boolean }>('/auth/logout', { method: 'POST' }),
+async function requestStudent<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await apiRequest<T>(path, options)
+  return response.data
 }
 
 export const studentApi = {
-  workspace: () => apiRequest<StudentWorkspace>('/student/workspace'),
-  lesson: (id: string) => apiRequest<StudentLesson>(`/student/lessons/${encodeURIComponent(id)}`),
-  summarizeLesson: (id: string) => apiRequest<StudentLessonSummary>(`/student/lessons/${encodeURIComponent(id)}/summary`, { method: 'POST' }),
-  activities: () => apiRequest<StudentActivity[]>('/student/activities'),
-  results: () => apiRequest<StudentResults>('/student/results'),
-  profile: () => apiRequest<StudentProfile>('/student/profile'),
-  calendar: () => apiRequest<StudentCalendar>('/student/calendar'),
-  notifications: () => apiRequest<StudentNotifications>('/student/notifications'),
+  workspace: () => requestStudent<StudentWorkspace>('/student/workspace'),
+  lesson: (id: string) => requestStudent<StudentLesson>(`/student/lessons/${encodeURIComponent(id)}`),
+  summarizeLesson: (id: string) => requestStudent<StudentLessonSummary>(`/student/lessons/${encodeURIComponent(id)}/summary`, { method: 'POST' }),
+  activities: () => requestStudent<StudentActivity[]>('/student/activities'),
+  results: () => requestStudent<StudentResults>('/student/results'),
+  profile: () => requestStudent<StudentProfile>('/student/profile'),
+  calendar: () => requestStudent<StudentCalendar>('/student/calendar'),
+  notifications: () => requestStudent<StudentNotifications>('/student/notifications'),
   chat: (limit = 50, before?: string) => {
     const query = new URLSearchParams({ limit: String(limit) })
     if (before) query.set('before', before)
-    return apiRequest<StudentChatTimeline>(`/student/chat?${query.toString()}`)
+    return requestStudent<StudentChatTimeline>(`/student/chat?${query.toString()}`)
   },
-  sendGlobalChatTurn: (question: string, classroomSubjectId: string) => apiRequest<StudentChatTurnResult>('/student/chat/turns', {
-    method: 'POST', body: JSON.stringify({ question, classroomSubjectId }),
+  sendGlobalChatTurn: (question: string, classroomSubjectId: string) => requestStudent<StudentChatTurnResult>('/student/chat/turns', {
+    method: 'POST', body: { question, classroomSubjectId },
   }),
-  conversations: (refresh = 0) => apiRequest<StudentConversation[]>(`/student/conversations?refresh=${refresh}`),
-  createConversation: (classroomId: string) => apiRequest<{ id: string; classroom_id: string; created_at: string; updated_at: string }>('/student/conversations', {
-    method: 'POST', body: JSON.stringify({ classroomId }),
+  createPracticeSession: (input: { classroomSubjectId: string; lessonIds: string[]; exerciseType: 'QUIZ' | 'WRITTEN'; difficulty: 'BASIC' | 'INTERMEDIATE' | 'ADVANCED'; questionCount: number }) => requestStudent<StudentPracticeSession>('/student/practice-sessions', {
+    method: 'POST', body: input,
   }),
-  sendChatTurn: (conversationId: string, question: string, classroomSubjectId: string) => apiRequest<{ id: string; status: string; created_at: string; message: string }>(`/student/conversations/${encodeURIComponent(conversationId)}/turns`, {
-    method: 'POST', body: JSON.stringify({ question, classroomSubjectId }),
+  submitPracticeSession: (sessionId: string, answers: Array<{ questionId: string; answer: string }>) => requestStudent<{ id: string; status: string; totalScore: number | string | null; answers: number }>(`/student/practice-sessions/${encodeURIComponent(sessionId)}/submissions`, {
+    method: 'POST', body: { answers },
   }),
-  createPracticeSession: (input: { classroomSubjectId: string; lessonIds: string[]; exerciseType: 'QUIZ' | 'WRITTEN'; difficulty: 'BASIC' | 'INTERMEDIATE' | 'ADVANCED'; questionCount: number }) => apiRequest<StudentPracticeSession>('/student/practice-sessions', {
-    method: 'POST', body: JSON.stringify(input),
-  }),
-  submitPracticeSession: (sessionId: string, answers: Array<{ questionId: string; answer: string }>) => apiRequest<{ id: string; status: string; totalScore: number | string | null; answers: number }>(`/student/practice-sessions/${encodeURIComponent(sessionId)}/submissions`, {
-    method: 'POST', body: JSON.stringify({ answers }),
-  }),
-  practiceSession: (sessionId: string) => apiRequest<StudentPracticeSessionView>(`/student/practice-sessions/${encodeURIComponent(sessionId)}`),
-  retryPracticeGrading: (sessionId: string) => apiRequest<{ id: string; status: 'PENDING' }>(`/student/practice-sessions/${encodeURIComponent(sessionId)}/grading/retry`, {
+  practiceSession: (sessionId: string) => requestStudent<StudentPracticeSessionView>(`/student/practice-sessions/${encodeURIComponent(sessionId)}`),
+  retryPracticeGrading: (sessionId: string) => requestStudent<{ id: string; status: 'PENDING' }>(`/student/practice-sessions/${encodeURIComponent(sessionId)}/grading/retry`, {
     method: 'POST',
   }),
-  submitExercise: (activityId: string, answers: Array<{ questionId: string; answer: string }>) => apiRequest<{ id: string; submittedAt: string; gradingStatus: string; totalScore: number | null; message: string }>(`/student/activities/${encodeURIComponent(activityId)}/submissions`, {
-    method: 'POST', body: JSON.stringify({ answers }),
+  submitExercise: (activityId: string, answers: Array<{ questionId: string; answer: string }>) => requestStudent<{ id: string; submittedAt: string; gradingStatus: string; totalScore: number | null; message: string }>(`/student/activities/${encodeURIComponent(activityId)}/submissions`, {
+    method: 'POST', body: { answers },
   }),
   saveNotebookImages: async (activityId: string, files: File[], mode: 'append' | 'replace') => {
     const body = new FormData()
     body.set('mode', mode)
     files.forEach((file) => body.append('images', file))
-    return apiRequest<{ id: string; status: string; submittedAt: string; updatedAt: string; files: Array<{ id: string; mimeType: string; order: number }> }>(`/student/activities/${encodeURIComponent(activityId)}/notebook-submissions`, { method: 'POST', body })
+    return requestStudent<{ id: string; status: string; submittedAt: string; updatedAt: string; files: Array<{ id: string; mimeType: string; order: number }> }>(`/student/activities/${encodeURIComponent(activityId)}/notebook-submissions`, { method: 'POST', body })
   },
-  deleteNotebookSubmission: (id: string) => apiRequest<{ success: boolean }>(`/student/notebook-submissions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  markNotificationRead: (id: string, read: boolean) => apiRequest<{ id: string; read: boolean }>(`/student/notifications/${encodeURIComponent(id)}/read`, {
-    method: 'PATCH', body: JSON.stringify({ read }),
+  deleteNotebookSubmission: (id: string) => requestStudent<{ success: boolean }>(`/student/notebook-submissions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  markNotificationRead: (id: string, read: boolean) => requestStudent<{ id: string; read: boolean }>(`/student/notifications/${encodeURIComponent(id)}/read`, {
+    method: 'PATCH', body: { read },
   }),
 }
 
@@ -233,17 +186,6 @@ export type StudentChatTurnResult = {
   completedAt?: string
   message: string
   citations: Array<{ segmentId: string; excerpt: string; label?: string }>
-}
-export type StudentConversation = {
-  id: string; classroom_id: string; created_at: string; updated_at: string
-  classroom: { id: string; name: string }
-  turns: Array<{
-    id: string; status: string; created_at: string
-    messages: Array<{
-      id: string; role: 'USER' | 'ASSISTANT'; content: string; created_at: string
-      citations: Array<{ segment: { id: string; position_label: string } }>
-    }>
-  }>
 }
 export type StudentPracticeSession = {
   id: string; status: string; started_at: string; exercise_type: 'QUIZ' | 'WRITTEN'; difficulty: string; question_count: number

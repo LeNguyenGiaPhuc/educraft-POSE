@@ -3,7 +3,7 @@ import { AutomationHandlerError, type AutomationHandler } from '../automation-ha
 import {
   writtenGradingPayloadSchema,
   type WrittenGradingPayload,
-} from '../payloads/written-grading.payload.js';
+} from '../automation-job.payloads.js';
 import { evaluateWrittenEligibility } from '../../teacher/written-grading/written-grading-eligibility.js';
 import { writtenGradingRepository } from '../../teacher/written-grading/written-grading.repository.js';
 import { writtenGradingProvider } from '../../teacher/written-grading/written-grading.provider.js';

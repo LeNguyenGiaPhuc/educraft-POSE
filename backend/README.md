@@ -29,6 +29,15 @@ Nếu dùng Supabase PostgreSQL, thay `DATABASE_URL` bằng chuỗi kết nối 
 
 Để đăng nhập Student qua API và xem dữ liệu lớp mẫu, chạy `npm run db:seed:demo:student` trong thư mục `backend`. Lệnh này chỉ tạo/cập nhật `student@demo.educraft` cùng lớp `11A2 Demo` và môn Lịch sử; mật khẩu mẫu là `demo123`. Đây là dữ liệu phát triển, không dùng làm tài khoản triển khai thật.
 
+## Script CLI cho dữ liệu phát triển
+
+Các file trong `backend/scripts/` chỉ chạy khi gọi lệnh npm dưới đây, không phải route hoặc job tự động của server:
+
+- `npm run db:seed:demo`: tạo/cập nhật ba tài khoản mẫu và dữ liệu lớp mẫu.
+- `npm run db:seed:demo:student`: chuẩn bị riêng tài khoản và lớp Student mẫu.
+- `npm run db:backfill:exercise-calendar -- --dry-run`: xem trước số sự kiện lịch cần tạo cho bài tập đã công bố trước đây. Bỏ `--dry-run` khi chủ động áp dữ liệu bù.
+- `npm run test:integration`: chạy kiểm tra tích hợp theo cấu hình trong `scripts/run-integration-tests.mjs`.
+
 ## Những quyết định đã đưa vào schema
 
 - `classroom_enrollments` giữ nhiều lớp cũ và chỉ tối đa một lớp hiện tại mỗi học sinh. Lớp lưu trữ và kết quả cũ không bị xóa.

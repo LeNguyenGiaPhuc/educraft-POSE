@@ -41,6 +41,5 @@ export const studentRouteElements = <>
   <Route path="assistant" element={<LegacyStudentRedirect to="/student" openAssistant />} />
   <Route path="results" element={<LegacyStudentRedirect to="/student/activities" view="results" />} />
   <Route path="chat-history" element={<LegacyStudentRedirect to="/student" openAssistant />} />
-  <Route path="summary" element={<LegacyStudentRedirect to="/student/subjects/history-11a2" />} />
   <Route path="*" element={<Navigate to="/student" replace />} />
 </>

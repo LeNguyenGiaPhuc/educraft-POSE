@@ -1,16 +1,13 @@
 import { useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
-import type { StudentCalendar, StudentWorkspace } from '../../../api/client'
-import { useApiData } from '../../../api/useApiData'
+import type { StudentCalendar, StudentWorkspace } from '../../../lib/api/student'
+import { useApiData } from '../../../lib/api/useApiData'
+import { formatVietnamLongDateTime, formatVietnamTime } from '../../../lib/date/format'
 import { useStudentScenario } from '../useStudentScenario'
 import { studentCalendarDay } from './calendarDay'
 import './calendar.css'
-import './calendar-day.css'
 
-const dateFormatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
-const dateLabel = (value: string) => dateFormatter.format(new Date(value))
-const timeFormatter = new Intl.DateTimeFormat('vi-VN', { timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
 const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 
 export function CalendarPage() {
@@ -68,8 +65,8 @@ export function CalendarPage() {
         const events = monthEvents.filter((event) => Number(studentCalendarDay(event.starts_at).slice(8, 10)) === day)
         return <div className={`sc-day ${events.length ? 'has-events' : ''} ${selectedDay === day ? 'is-selected' : ''}`} key={day}><button className="sc-date-button" type="button" aria-label={`Xem ngày ${day}/${month.month + 1}/${month.year}`} aria-pressed={selectedDay === day} onClick={() => { setSelectedDay(day); setSelectedId('') }}>{day}</button>{events.map((event) => <button key={event.id} type="button" aria-label={`${day}/${month.month + 1}: ${event.title}`} aria-pressed={selectedId === event.id} onClick={() => { setSelectedDay(day); setSelectedId(event.id) }}><span className="sc-event-dot" /><span className="sc-event-title">{event.title}</span></button>)}</div>
       })}</div>
-      {selectedDay !== null && <section className="sc-day-summary" aria-label={`Sự kiện ngày ${selectedDay}/${month.month + 1}`}><h3>Ngày {selectedDay}/{month.month + 1}/{month.year}</h3>{selectedDayEvents.length ? <ul>{selectedDayEvents.map((event) => <li key={event.id}><button type="button" aria-pressed={selectedId === event.id} onClick={() => setSelectedId(event.id)}><strong>{event.title}</strong><span>{timeFormatter.format(new Date(event.starts_at))} · {event.classroomSubject.subject.name}</span></button></li>)}</ul> : <p>Ngày này chưa có sự kiện đã công bố.</p>}</section>}
+      {selectedDay !== null && <section className="sc-day-summary" aria-label={`Sự kiện ngày ${selectedDay}/${month.month + 1}`}><h3>Ngày {selectedDay}/{month.month + 1}/{month.year}</h3>{selectedDayEvents.length ? <ul>{selectedDayEvents.map((event) => <li key={event.id}><button type="button" aria-pressed={selectedId === event.id} onClick={() => setSelectedId(event.id)}><strong>{event.title}</strong><span>{formatVietnamTime(event.starts_at)} · {event.classroomSubject.subject.name}</span></button></li>)}</ul> : <p>Ngày này chưa có sự kiện đã công bố.</p>}</section>}
       {!monthEvents.length && <p className="sc-empty" role="status"><CalendarDays size={20} />Tháng này chưa có sự kiện đã công bố.</p>}
-    </section><section className="panel sc-detail" aria-label="Chi tiết sự kiện"><h2>Chi tiết sự kiện</h2>{selected ? <><span className="sc-badge">{selected.event_type}</span>{historical && <span className="sc-badge">Lớp đã học · chỉ xem</span>}<h3>{selected.title}</h3><dl><dt>Lớp · môn</dt><dd>{selected.classroomSubject.classroom.name} · {selected.classroomSubject.subject.name}</dd><dt>Thời gian</dt><dd>{dateLabel(selected.starts_at)}</dd><dt>Nội dung</dt><dd>{selected.details}</dd></dl>{eventPath(selected) && <Link className="student-action secondary" to={eventPath(selected)!}>Mở nội dung liên quan</Link>}</> : <div className="sc-detail-empty"><CalendarDays aria-hidden="true" size={26} /></div>}</section></div>
+    </section><section className="panel sc-detail" aria-label="Chi tiết sự kiện"><h2>Chi tiết sự kiện</h2>{selected ? <><span className="sc-badge">{selected.event_type}</span>{historical && <span className="sc-badge">Lớp đã học · chỉ xem</span>}<h3>{selected.title}</h3><dl><dt>Lớp · môn</dt><dd>{selected.classroomSubject.classroom.name} · {selected.classroomSubject.subject.name}</dd><dt>Thời gian</dt><dd>{formatVietnamLongDateTime(selected.starts_at)}</dd><dt>Nội dung</dt><dd>{selected.details}</dd></dl>{eventPath(selected) && <Link className="student-action secondary" to={eventPath(selected)!}>Mở nội dung liên quan</Link>}</> : <div className="sc-detail-empty"><CalendarDays aria-hidden="true" size={26} /></div>}</section></div>
   </div>
 }

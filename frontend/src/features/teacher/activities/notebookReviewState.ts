@@ -35,24 +35,36 @@ export function getNotebookSelection(
 }
 
 export function buildTeacherReviewDraft(
-  review: Pick<TeacherNotebookSubmissionReview, 'criteria' | 'assessment'>,
+  review: Pick<TeacherNotebookSubmissionReview, 'criteria' | 'assessment' | 'aiDraft'>,
   currentDraft?: TeacherReviewDraft,
+  editedCriterionIds?: ReadonlySet<string>,
 ): TeacherReviewDraft {
-  if (currentDraft) return currentDraft
-
   const savedResults = new Map((review.assessment?.results ?? []).map((item) => [item.criterionId, item]))
+  const suggestions = new Map((review.aiDraft?.suggestions ?? []).map((item) => [item.criterionId, item]))
   const results: TeacherReviewDraft['results'] = {}
 
   for (const criterion of review.criteria) {
     const saved = savedResults.get(criterion.id)
+    if (review.assessment) {
+      results[criterion.id] = { status: saved?.status ?? 'UNDETERMINED', note: saved?.note ?? '' }
+      continue
+    }
+
+    const current = currentDraft?.results[criterion.id]
+    if (current && editedCriterionIds?.has(criterion.id)) {
+      results[criterion.id] = current
+      continue
+    }
+
+    const suggestion = suggestions.get(criterion.id)
     results[criterion.id] = {
-      status: saved?.status ?? 'UNDETERMINED',
-      note: saved?.note ?? '',
+      status: suggestion?.status ?? current?.status ?? 'UNDETERMINED',
+      note: suggestion?.note ?? current?.note ?? '',
     }
   }
 
   return {
-    comment: review.assessment?.teacherComment ?? '',
+    comment: review.assessment?.teacherComment ?? currentDraft?.comment ?? '',
     results,
   }
 }

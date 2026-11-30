@@ -1,6 +1,6 @@
 # EduCraft frontend
 
-Admin và Teacher đăng nhập, lấy dữ liệu và thao tác qua backend API. Student hiện vẫn dùng bản mô phỏng bằng fixture để xem UI.
+Admin, Teacher và Student đều đăng nhập, lấy dữ liệu và thao tác qua backend API.
 
 ## Chạy trên máy
 
@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Mở địa chỉ Vite in ra trong terminal. Kiểm tra mã bằng `npm run lint` và `npm run build`.
+Mở địa chỉ Vite in ra trong terminal. Kiểm tra mã bằng `npm run lint`, `npx tsc -b --noEmit`, `npm run build` và `npm test`.
 
 ## Tài khoản xem trước
 
@@ -20,16 +20,18 @@ Mở địa chỉ Vite in ra trong terminal. Kiểm tra mã bằng `npm run lint
 | Teacher | `teacher@demo.educraft` |
 | Student | `student@demo.educraft` |
 
-Mật khẩu demo chung: `demo123`. Nút chọn tài khoản trên trang đăng nhập tự điền thông tin. Admin/Teacher dùng session backend; Student dùng phiên mô phỏng trong trình duyệt.
+Mật khẩu demo chung: `demo123`. Nút chọn tài khoản trên trang đăng nhập chỉ tự điền thông tin; cả ba vai trò đều dùng session backend.
 
 ## Cấu trúc chính
 
-- `src/data/demo.ts`: tài khoản và phiên mẫu.
+- `src/data/demoAccounts.ts`: tài khoản mẫu dùng để điền nhanh biểu mẫu đăng nhập; phiên đăng nhập luôn do backend xác thực.
 - `src/data/navigation.ts`: menu theo vai trò.
 - `src/lib/api/adminDashboard.ts`: API tổng quan Admin.
 - `src/lib/api/teacher/dashboard.ts`: API tổng quan Teacher.
 - `src/components/RoleLayout.tsx`: sidebar và thanh đầu trang dùng chung.
 - `src/pages/LoginPage.tsx`: màn hình đăng nhập.
-- `src/features/admin/overview/` và `src/features/teacher/overview/`: tổng quan dùng dữ liệu backend.
+- `src/features/admin/`, `src/features/teacher/`, `src/features/student/`: màn hình theo vai trò.
+- `src/lib/api/client.ts`: request, envelope và `ApiError` dùng chung; các file API theo vai trò nằm cùng thư mục.
+- `src/lib/date/format.ts`: định dạng giờ Việt Nam cho dữ liệu hiển thị.
 
 Không đưa mật khẩu thật hoặc khóa Gemini vào frontend. Khóa AI chỉ được cấu hình ở backend.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selfPracticeWrittenGradingPayloadSchema } from '../../../../../../backend/src/modules/automation/payloads/self-practice-written-grading.payload.js';
+import { selfPracticeWrittenGradingPayloadSchema } from '../../../../../../backend/src/modules/automation/automation-job.payloads.js';
 
 describe('self-practice written grading payload', () => {
   it('accepts the version-1 self-practice grading payload', () => {
