@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, ClipboardList, Download, FileText, MessageCircle, Sparkles } from 'lucide-react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
-import { studentApi, type StudentLesson, type StudentLessonSummary } from '../../../lib/api/student'
+import { studentApi, type StudentLesson, type StudentLessonSummary, type StudentWorkspace } from '../../../lib/api/student'
 import { useApiData } from '../../../lib/api/useApiData'
 import { useStudentScenario } from '../useStudentScenario'
 import '../student.css'
@@ -61,7 +61,8 @@ function LessonSummary({ lessonId, hasSources }: { lessonId: string; hasSources:
 
 export function LessonPage() {
   const { lessonId = '' } = useParams()
-  const { scenario } = useStudentScenario()
+  const { data: workspace } = useApiData<StudentWorkspace>('/student/workspace')
+  const { scenario } = useStudentScenario(workspace)
   const { data: lesson, loading, error } = useApiData<StudentLesson>(`/student/lessons/${encodeURIComponent(lessonId)}`)
   const [searchParams, setSearchParams] = useSearchParams()
   const [downloadingId, setDownloadingId] = useState<string | null>(null)

@@ -42,9 +42,9 @@ function activityKind(activity: StudentActivity) {
 }
 
 export function ActivitiesPage() {
-  const { scenario } = useStudentScenario()
   const [params, setParams] = useSearchParams()
   const { data: workspace } = useApiData<StudentWorkspace>('/student/workspace')
+  const { scenario } = useStudentScenario(workspace)
   const { data: activities, loading, error } = useApiData<StudentActivity[]>('/student/activities')
 
   const view = params.get('view') === 'results' ? 'results' : 'assigned'

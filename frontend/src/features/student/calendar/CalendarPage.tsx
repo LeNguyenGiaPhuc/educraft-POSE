@@ -11,8 +11,8 @@ import './calendar.css'
 const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 
 export function CalendarPage() {
-  const { scenario } = useStudentScenario()
   const { data: workspace, loading: workspaceLoading, error: workspaceError } = useApiData<StudentWorkspace>('/student/workspace')
+  const { scenario } = useStudentScenario(workspace)
   const { data, loading, error } = useApiData<StudentCalendar>('/student/calendar')
   const [today] = useState(() => new Date())
   const todayKey = studentCalendarDay(today.toISOString())

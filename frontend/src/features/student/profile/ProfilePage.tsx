@@ -11,8 +11,8 @@ import '../student.css'
 import './profile.css'
 
 export function ProfilePage() {
-  const { scenario } = useStudentScenario()
   const { data: workspace, loading: workspaceLoading, error: workspaceError } = useApiData<StudentWorkspace>('/student/workspace')
+  const { scenario, setScenario } = useStudentScenario(workspace)
   const { data, loading, error } = useApiData<StudentProfile>('/student/profile')
   const { data: results } = useApiData<StudentResults>('/student/results')
   const [subjectFilter, setSubjectFilter] = useState('all')
@@ -50,7 +50,7 @@ export function ProfilePage() {
           <p>Theo dõi kết quả bài được giao, tự ôn tập và nhận xét kiểm tra vở.</p>
         </div>
       </header>
-      <StudentScenarioControl />
+      <StudentScenarioControl workspace={workspace} scenario={scenario} onScenarioChange={setScenario} />
       {scenario === 'history-only' && <p className="student-notice">Đang xem dữ liệu lớp đã học ở chế độ chỉ đọc.</p>}
 
       {subjects.length === 0 ? (

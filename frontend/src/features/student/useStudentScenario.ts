@@ -1,12 +1,10 @@
 import { useSearchParams } from 'react-router'
-import { useApiData } from '../../lib/api/useApiData'
 import type { StudentWorkspace } from '../../lib/api/student'
 
 export type StudentScenario = 'current' | 'unassigned' | 'history-only'
 
-export function useStudentScenario() {
+export function useStudentScenario(data: StudentWorkspace | null) {
   const [params, setParams] = useSearchParams()
-  const { data } = useApiData<StudentWorkspace>('/student/workspace')
   const hasHistory = Boolean(data?.history.length)
   const requested = params.get('class') === 'history' || params.get('scenario') === 'history-only' ? 'history-only' : 'current'
   const scenario: StudentScenario = data?.current ? requested : hasHistory && requested === 'history-only' ? 'history-only' : 'unassigned'

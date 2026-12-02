@@ -13,9 +13,9 @@ import '../student.css'
 import './practice.css'
 
 export function PracticePage() {
-  const { scenario } = useStudentScenario()
   const [params, setSearchParams] = useSearchParams()
   const { data: workspace, loading, error } = useApiData<StudentWorkspace>('/student/workspace')
+  const { scenario, setScenario } = useStudentScenario(workspace)
   const [subjectId, setSubjectId] = useState(() => params.get('subject') ?? '')
   const [lessonIds, setLessonIds] = useState<string[]>(() => params.get('lesson') ? [params.get('lesson')!] : [])
   const [exerciseType, setExerciseType] = useState<'QUIZ' | 'WRITTEN'>('QUIZ')
@@ -85,7 +85,9 @@ export function PracticePage() {
     try {
       const result = await studentApi.submitPracticeSession(session.id, session.questions.map((question) => ({ questionId: question.id, answer: answers[question.id].trim() })))
       setHasSubmitted(true)
-      setMessage(result.status === 'GRADED' ? `Đã lưu và chấm bài tự ôn. Tổng điểm: ${result.totalScore ?? 0}.` : 'Câu trả lời đã được lưu và đang chờ chấm; chưa có điểm.')
+      // Written grading has a live status banner driven by the polled session.
+      // Keep a one-time result message only for quizzes, which do not use that banner.
+      setMessage(exerciseType === 'WRITTEN' ? '' : result.status === 'GRADED' ? `Đã lưu và chấm bài tự ôn. Tổng điểm: ${result.totalScore ?? 0}.` : 'Câu trả lời đã được lưu và đang chờ chấm; chưa có điểm.')
       if (exerciseType === 'WRITTEN') setSearchParams(withPracticeSessionParam(params, session.id))
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : 'Không thể nộp câu trả lời.')
@@ -96,14 +98,14 @@ export function PracticePage() {
 
   return <div className="page-content student-page practice-page">
     <header className="page-heading student-studio-hero student-studio-hero--page"><div><h1>Luyện tập độc lập</h1><p>Tự chọn bài học đã xử lý để luyện trắc nghiệm hoặc tự luận kèm nguồn trích dẫn.</p></div></header>
-    <StudentScenarioControl />
+    <StudentScenarioControl workspace={workspace} scenario={scenario} onScenarioChange={setScenario} />
     {scenario !== 'current' || !workspace.current ? <section className="panel student-empty"><LockKeyhole size={30} /><h2>Chưa thể tạo bài tự ôn</h2><p>{scenario === 'history-only' ? 'Lớp đã học chỉ cho phép xem lại.' : 'Em chưa được phân vào lớp hiện tại.'}</p></section> : <>
       {hasActiveSession && <section className="panel practice-active-summary" aria-label="Tóm tắt bài tự ôn">
         <div className="practice-summary-pills">
           <strong>{subject?.name ?? 'Bài tự ôn'}</strong>
-          <span>{session ? `${session.questions.length} câu` : `${questionCount} câu`}</span>
-          <span>{(session?.exercise_type ?? exerciseType) === 'QUIZ' ? 'Trắc nghiệm' : 'Tự luận ngắn'}</span>
-          <span>{difficultyLabels[(session?.difficulty as keyof typeof difficultyLabels) ?? difficulty] ?? difficultyLabels[difficulty]}</span>
+          <span>{session?.questions.length ?? grading.session?.questionCount ?? questionCount} câu</span>
+          <span>{(session?.exercise_type ?? grading.session?.exerciseType ?? exerciseType) === 'QUIZ' ? 'Trắc nghiệm' : 'Tự luận ngắn'}</span>
+          <span>{difficultyLabels[(session?.difficulty ?? grading.session?.difficulty ?? difficulty) as keyof typeof difficultyLabels] ?? difficultyLabels[difficulty]}</span>
         </div>
         <div className="practice-summary-actions">
           <button type="button" className="student-secondary-action" onClick={() => setShowConfig((value) => !value)}>

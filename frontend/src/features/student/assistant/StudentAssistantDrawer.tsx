@@ -32,7 +32,7 @@ export function StudentAssistantDrawerView({
   open, subjects, selectedSubjectId, messages, readOnly, loading, loadingOlder = false, sending, error, notice, draft,
   hasMore, onOpen, onClose, onSelectSubject, onDraftChange, onSend, onLoadOlder,
 }: StudentAssistantDrawerViewProps) {
-  const messagesRef = useRef<HTMLOListElement>(null)
+  const messagesRef = useRef<HTMLElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const lastFocusedRef = useRef<HTMLElement | null>(null)
   const wasOpenRef = useRef(false)
@@ -88,12 +88,12 @@ export function StudentAssistantDrawerView({
           <button ref={closeButtonRef} type="button" className="student-chat-close" aria-label="Đóng trợ lý học tập" data-chat-close onClick={onClose}><X size={19} /></button>
         </header>
         <div className="student-chat-subject-bar"><span>Môn học</span><strong>{selectedSubject ? `${selectedSubject.name} · ${selectedSubject.classroomName}` : 'Chọn môn học'}</strong></div>
-        <section className="student-chat-body" aria-label="Nội dung cuộc trò chuyện">
+        <section ref={messagesRef} className="student-chat-body" aria-label="Nội dung cuộc trò chuyện">
           {hasMore && <button type="button" className="student-chat-load-older" onClick={loadOlder} disabled={loadingOlder}>{loadingOlder ? <LoaderCircle className="spin" size={14} /> : <ArrowDown size={14} />} {loadingOlder ? 'Đang tải…' : 'Tải tin nhắn cũ hơn'}</button>}
           {loading && <p className="student-chat-state" role="status"><LoaderCircle className="spin" size={18} /> Đang tải cuộc trò chuyện…</p>}
           {error && <p className="student-chat-state is-error" role="alert">{error}</p>}
           {!loading && !error && !messages.length && <p className="student-chat-state"><BookOpen size={22} /> Chưa có câu hỏi nào. Hãy chọn môn học để bắt đầu.</p>}
-          <ol ref={messagesRef} className="student-chat-messages">
+          <ol className="student-chat-messages">
             {messages.map((message) => <li key={message.id} className={`student-chat-message ${message.role === 'USER' ? 'is-user' : 'is-assistant'}`}>
               <div className="student-chat-message-meta"><strong>{message.role === 'USER' ? 'Em' : 'Trợ lý EduCraft'}</strong><time>{messageTime(message.createdAt)}</time></div>
               <p>{message.content}</p>

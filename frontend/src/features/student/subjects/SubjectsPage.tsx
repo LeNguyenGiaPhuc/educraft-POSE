@@ -8,8 +8,8 @@ import '../student.css'
 import './subjects.css'
 
 export function SubjectsPage() {
-  const { scenario } = useStudentScenario()
   const { data, loading, error } = useApiData<StudentWorkspace>('/student/workspace')
+  const { scenario, setScenario } = useStudentScenario(data)
   const [params, setParams] = useSearchParams()
   const scope = scenario === 'history-only' || params.get('class') === 'history' ? 'history' : 'current'
   const membership = scope === 'history' ? data?.history[0] : data?.current
@@ -34,7 +34,7 @@ export function SubjectsPage() {
         </div>
       </header>
 
-      <StudentScenarioControl />
+      <StudentScenarioControl workspace={data} scenario={scenario} onScenarioChange={setScenario} />
 
       {scenario === 'unassigned' ? (
         <section className="panel student-empty">

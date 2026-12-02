@@ -34,9 +34,9 @@ function formatDeadlineLabel(activity: StudentActivity): string {
 }
 
 export function StudentOverviewPage() {
-  const { scenario } = useStudentScenario()
   const [now] = useState(() => Date.now())
   const { data: workspace, loading: workspaceLoading, error: workspaceError } = useApiData<StudentWorkspace>('/student/workspace')
+  const { scenario, setScenario } = useStudentScenario(workspace)
   const { data: activities, loading: activitiesLoading, error: activitiesError } = useApiData<StudentActivity[]>('/student/activities')
 
   if (workspaceLoading || activitiesLoading) {
@@ -105,7 +105,7 @@ export function StudentOverviewPage() {
                   : `${membership?.classroom.name} · Lớp đã học (chỉ xem)`}
               </span>
             )}
-            <StudentScenarioControl />
+            <StudentScenarioControl workspace={workspace} scenario={scenario} onScenarioChange={setScenario} />
           </div>
           <h1 id="student-overview-title">Chào {firstGivenName(workspace.student.name)}, hôm nay mình học gì?</h1>
           <p>

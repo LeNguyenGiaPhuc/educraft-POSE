@@ -51,6 +51,7 @@ const envSchema = z.object({
   AUTOMATION_INTERVAL_MS: z.coerce.number().int().min(250).max(60_000).default(2_000),
   AUTOMATION_BATCH_SIZE: z.coerce.number().int().min(1).max(100).default(10),
   AUTOMATION_LEASE_MS: z.coerce.number().int().min(5_000).max(15 * 60_000).default(30_000),
+  PERF_DIAGNOSTICS: optionalBoolean,
 });
 
 export function parseEnv(input: NodeJS.ProcessEnv | Record<string, string | undefined>) {
@@ -96,6 +97,7 @@ export function parseEnv(input: NodeJS.ProcessEnv | Record<string, string | unde
   return {
     ...parsed.data,
     AUTOMATION_ENABLED: parsed.data.AUTOMATION_ENABLED ?? parsed.data.NODE_ENV !== 'test',
+    PERF_DIAGNOSTICS: parsed.data.PERF_DIAGNOSTICS ?? false,
     SUPABASE_STORAGE_BUCKET: parsed.data.SUPABASE_STORAGE_BUCKET ?? 'educraft-private',
     CURRENT_ACADEMIC_YEAR: currentAcademicYear,
     frontendOriginsList: parsed.data.FRONTEND_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean),

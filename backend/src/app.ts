@@ -1,9 +1,10 @@
-import express, { type Express } from 'express';
+import express, { type Express, type Router } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
 import { requestIdMiddleware } from './middleware/request-id.js';
+import { createRequestTimingMiddleware } from './middleware/request-timing.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { sendSuccess } from './shared/http/response.js';
 import { authRouter } from './modules/auth/auth.routes.js';
@@ -49,6 +50,24 @@ import {
   setStudentSummaryProvider,
 } from './modules/teacher/ai-summary/student-summary.provider.js';
 import { createGeminiStudentSummaryProvider } from './modules/teacher/ai-summary/gemini-student-summary.provider.js';
+
+const mountedRouters: Array<{ path: string; router: Router }> = [
+  { path: '/api/v1/auth', router: authRouter },
+  { path: '/api/v1/admin/accounts', router: adminAccountRouter },
+  { path: '/api/v1/admin/subjects', router: adminSubjectRouter },
+  { path: '/api/v1/admin/classrooms', router: adminClassroomRouter },
+  { path: '/api/v1/admin/enrollments', router: adminEnrollmentRouter },
+  { path: '/api/v1/admin/dashboard', router: adminDashboardRouter },
+  { path: '/api/v1/teacher/dashboard', router: teacherDashboardRouter },
+  { path: '/api/v1/teacher', router: teacherWorkspaceRouter },
+  { path: '/api/v1/teacher', router: teacherLessonRouter },
+  { path: '/api/v1/teacher', router: teacherCalendarRouter },
+  { path: '/api/v1/teacher', router: teacherActivityRouter },
+  { path: '/api/v1/teacher', router: teacherNotebookCheckRouter },
+  { path: '/api/v1/teacher', router: teacherResultsRouter },
+  { path: '/api/v1/teacher', router: teacherWrittenGradingRouter },
+  { path: '/api/v1/student', router: studentRouter },
+];
 
 function configureStudentSummaryProvider(): void {
   if (env.AI_PROVIDER !== 'gemini') {
@@ -150,6 +169,12 @@ export function createApp(): Express {
   // 1. Security & request identification
   app.use(helmet());
   app.use(requestIdMiddleware);
+  if (env.PERF_DIAGNOSTICS) {
+    app.use(createRequestTimingMiddleware(
+      (metric) => console.info(JSON.stringify(metric)),
+      mountedRouters.map(({ path }) => path)
+    ));
+  }
 
   // 2. Exact-origin credentialed CORS
   app.use(
@@ -186,21 +211,9 @@ export function createApp(): Express {
   });
 
   // 5. Auth & Admin routes
-  app.use('/api/v1/auth', authRouter);
-  app.use('/api/v1/admin/accounts', adminAccountRouter);
-  app.use('/api/v1/admin/subjects', adminSubjectRouter);
-  app.use('/api/v1/admin/classrooms', adminClassroomRouter);
-  app.use('/api/v1/admin/enrollments', adminEnrollmentRouter);
-  app.use('/api/v1/admin/dashboard', adminDashboardRouter);
-  app.use('/api/v1/teacher/dashboard', teacherDashboardRouter);
-  app.use('/api/v1/teacher', teacherWorkspaceRouter);
-  app.use('/api/v1/teacher', teacherLessonRouter);
-  app.use('/api/v1/teacher', teacherCalendarRouter);
-  app.use('/api/v1/teacher', teacherActivityRouter);
-  app.use('/api/v1/teacher', teacherNotebookCheckRouter);
-  app.use('/api/v1/teacher', teacherResultsRouter);
-  app.use('/api/v1/teacher', teacherWrittenGradingRouter);
-  app.use('/api/v1/student', studentRouter);
+  for (const { path, router } of mountedRouters) {
+    app.use(path, router);
+  }
 
   // 6. 404 & Centralized error handler
   app.use(notFoundHandler);
