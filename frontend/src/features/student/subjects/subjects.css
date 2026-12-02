@@ -209,6 +209,24 @@
   gap: 14px;
 }
 
+.lesson-source-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lesson-source-row .student-source-btn {
+  flex: 1 1 240px;
+}
+
+.lesson-source-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
 .student-source-btn {
   display: flex;
   align-items: center;

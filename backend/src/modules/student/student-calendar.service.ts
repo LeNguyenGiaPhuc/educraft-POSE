@@ -1,5 +1,17 @@
 import { prisma } from '../../lib/prisma.js';
-import { NotFoundError } from '../../shared/errors/app-error.js';
+import { z } from 'zod';
+import type { Prisma } from '@prisma/client';
+import { BadRequestError, NotFoundError } from '../../shared/errors/app-error.js';
+
+const notificationCursorSchema = z.object({ createdAt: z.string().datetime(), id: z.string().uuid() });
+
+function readNotificationCursor(value: string) {
+  try {
+    return notificationCursorSchema.parse(JSON.parse(Buffer.from(value, 'base64url').toString('utf8')));
+  } catch {
+    throw new BadRequestError('Cursor thông báo không hợp lệ');
+  }
+}
 
 export const studentCalendarService = {
   async getCalendar(studentId: string) {
@@ -56,12 +68,21 @@ export const studentCalendarService = {
     return { events, notifications };
   },
 
-  async listNotifications(studentId: string) {
+  async listNotifications(studentId: string, input: { limit: number; before?: string } = { limit: 20 }) {
+    const cursor = input.before ? readNotificationCursor(input.before) : null;
+    const where: Prisma.NotificationWhereInput = { recipient_id: studentId };
+    if (cursor) {
+      const createdAt = new Date(cursor.createdAt);
+      where.OR = [
+        { created_at: { lt: createdAt } },
+        { created_at: createdAt, id: { lt: cursor.id } },
+      ];
+    }
     const [items, unreadCount] = await Promise.all([
       prisma.notification.findMany({
-        where: { recipient_id: studentId },
+        where,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        take: 20,
+        take: input.limit + 1,
         select: {
           id: true, title: true, body: true, created_at: true, read_at: true,
           scheduleEvent: { select: { id: true, lesson_id: true, activity_id: true, classroom_subject_id: true } },
@@ -70,8 +91,11 @@ export const studentCalendarService = {
       }),
       prisma.notification.count({ where: { recipient_id: studentId, read_at: null } }),
     ]);
+    const page = items.slice(0, input.limit);
+    const last = page.at(-1);
+    const hasMore = items.length > input.limit;
     return {
-      items: items.map((item) => {
+      items: page.map((item) => {
         const event = item.scheduleEvent;
         const activity = item.activity;
         const relatedPath = event?.lesson_id
@@ -91,6 +115,8 @@ export const studentCalendarService = {
         };
       }),
       unreadCount,
+      hasMore,
+      nextCursor: hasMore && last ? Buffer.from(JSON.stringify({ createdAt: last.created_at.toISOString(), id: last.id }), 'utf8').toString('base64url') : null,
     };
   },
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, ClipboardList, FileText, MessageCircle, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ClipboardList, Download, FileText, MessageCircle, Sparkles } from 'lucide-react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { studentApi, type StudentLesson, type StudentLessonSummary } from '../../../lib/api/student'
 import { useApiData } from '../../../lib/api/useApiData'
@@ -64,6 +64,8 @@ export function LessonPage() {
   const { scenario } = useStudentScenario()
   const { data: lesson, loading, error } = useApiData<StudentLesson>(`/student/lessons/${encodeURIComponent(lessonId)}`)
   const [searchParams, setSearchParams] = useSearchParams()
+  const [downloadingId, setDownloadingId] = useState<string | null>(null)
+  const [downloadError, setDownloadError] = useState('')
   if (loading) return <div className="page-content student-page"><p role="status">Đang tải bài học…</p></div>
   if (error) return <div className="page-content student-page"><section className="panel student-empty" role="alert"><h2>Không tải được bài học</h2><p>{error}</p></section></div>
   if (!lesson) return <Navigate to="/student/subjects" replace />
@@ -80,6 +82,25 @@ export function LessonPage() {
     if (lesson?.subject?.id) next.set('subject', lesson.subject.id)
     if (historic) next.set('class', 'history')
     setSearchParams(next)
+  }
+
+  async function downloadMaterial(materialId: string, fallbackName: string) {
+    if (downloadingId) return
+    setDownloadingId(materialId)
+    setDownloadError('')
+    try {
+      const file = await studentApi.downloadMaterial(lessonId, materialId)
+      const url = URL.createObjectURL(file.blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = file.fileName ?? fallbackName
+      anchor.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (cause) {
+      setDownloadError(cause instanceof Error ? cause.message : 'Không thể tải học liệu. Vui lòng thử lại.')
+    } finally {
+      setDownloadingId(null)
+    }
   }
 
   return (
@@ -105,7 +126,7 @@ export function LessonPage() {
                 const version = material.versions[0]
                 const ready = version?.processingStatus === 'PROCESSED'
                 return (
-                  <div key={material.id}>
+                  <div key={material.id} className="lesson-source-row">
                     <button
                       type="button"
                       className="student-source-btn"
@@ -120,10 +141,14 @@ export function LessonPage() {
                       <FileText aria-hidden="true" size={16} />
                       <span>{material.name}{version ? ` · v${version.number}` : ' · Chưa xử lý'}</span>
                     </button>
+                    {ready && <button type="button" className="student-action secondary lesson-source-download" disabled={downloadingId !== null} onClick={() => void downloadMaterial(material.id, material.name)}>
+                      <Download size={15} aria-hidden="true" /> {downloadingId === material.id ? 'Đang tải…' : 'Tải học liệu'}
+                    </button>}
                     {!ready && <small>Học liệu chưa xử lý xong.</small>}
                   </div>
                 )
               })}
+              {downloadError && <p role="alert" className="lesson-ai-summary-error">{downloadError}</p>}
             </div>
           ) : (
             <p className="student-notice">Bài học đã công bố nhưng chưa có học liệu được đính kèm.</p>

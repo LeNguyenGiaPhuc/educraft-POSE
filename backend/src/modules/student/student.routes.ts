@@ -9,6 +9,7 @@ const uploadNotebookImages = multer({ storage: multer.memoryStorage(), limits: {
 studentRouter.use(authenticate, requireRole('STUDENT'));
 studentRouter.get('/workspace', studentController.workspace);
 studentRouter.get('/lessons/:lessonId', studentController.lesson);
+studentRouter.get('/lessons/:lessonId/materials/:materialId/download', studentController.downloadMaterial);
 studentRouter.post('/lessons/:lessonId/summary', studentController.summarizeLesson);
 studentRouter.get('/activities', studentController.activities);
 studentRouter.get('/results', studentController.results);

@@ -34,8 +34,22 @@ export const studentController = {
   results: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.listResults(studentId(req))),
   profile: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.getProfile(studentId(req))),
   calendar: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentCalendarService.getCalendar(studentId(req))),
-  notifications: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentCalendarService.listNotifications(studentId(req))),
+  notifications: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => {
+    const input = z.object({ before: z.string().trim().min(1).max(500).optional() }).parse(req.query);
+    return studentCalendarService.listNotifications(studentId(req), { limit: 20, before: input.before });
+  }),
   lesson: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.getLesson(studentId(req), z.string().uuid().parse(req.params.lessonId))),
+  downloadMaterial: async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const file = await studentService.downloadMaterial(
+        studentId(req), z.string().uuid().parse(req.params.lessonId), z.string().uuid().parse(req.params.materialId)
+      );
+      res.setHeader('Content-Type', file.mimeType);
+      res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.send(file.buffer);
+    } catch (error) { next(error); }
+  },
   summarizeLesson: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentService.summarizeLesson(studentId(req), z.string().uuid().parse(req.params.lessonId))),
   markNotification: (req: Request, res: Response, next: NextFunction) => handle(res, next, async () => {
     const input = z.object({ read: z.boolean() }).parse(req.body);

@@ -29,6 +29,7 @@ describe('Student API (E2E)', () => {
   const questionId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   const subjectId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   const lessonId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const materialId = '11111111-1111-4111-8111-111111111111';
   const conversationId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
   const notificationId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
   const submissionId = '99999999-9999-4999-8999-999999999999';
@@ -56,9 +57,30 @@ describe('Student API (E2E)', () => {
     expect(response.status).toBe(403);
   });
 
+  it('limits original material downloads to Students', async () => {
+    vi.spyOn(sessionService, 'resolveSession').mockResolvedValue(teacher);
+    const response = await request(app)
+      .get(`/api/v1/student/lessons/${lessonId}/materials/${materialId}/download`)
+      .set('Cookie', ['educraft_session=mock_cookie']);
+    expect(response.status).toBe(403);
+  });
+
   describe('authenticated as STUDENT', () => {
     beforeEach(() => {
       vi.spyOn(sessionService, 'resolveSession').mockResolvedValue(student);
+    });
+
+    it('sends a private attachment with its Vietnamese filename', async () => {
+      vi.spyOn(studentService, 'downloadMaterial').mockResolvedValue({
+        buffer: Buffer.from('original file'), fileName: 'Đại Việt.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      });
+      const response = await request(app)
+        .get(`/api/v1/student/lessons/${lessonId}/materials/${materialId}/download`)
+        .set('Cookie', ['educraft_session=mock_cookie']);
+      expect(response.status).toBe(200);
+      expect(response.headers['content-disposition']).toContain('attachment; filename*=UTF-8');
+      expect(response.headers['cache-control']).toBe('private, no-store');
+      expect(Number(response.headers['content-length'])).toBe(Buffer.byteLength('original file'));
     });
 
     it('returns the authenticated student workspace from the backend service', async () => {
@@ -95,7 +117,7 @@ describe('Student API (E2E)', () => {
 
       expect(response.status).toBe(200);
       expect(response.body.data).toEqual(result);
-      expect(service).toHaveBeenCalledWith(student.id);
+      expect(service).toHaveBeenCalledWith(student.id, { limit: 20, before: undefined });
     });
 
     it('returns the merged chat timeline with validated pagination', async () => {

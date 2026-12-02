@@ -3,16 +3,15 @@ import { env } from '../../config/env.js';
 import { AppError, BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors/app-error.js';
 import { enqueueJob } from '../automation/automation-job.repository.js';
 import { recordLessonScoreAndRefreshProgress } from '../progress/lesson-progress.repository.js';
+import { defaultStorageProvider } from '../storage/storage-factory.js';
+import { normalizeUploadFileName } from '../storage/file-validation.js';
 import { studentTutorAiProvider } from './student-tutor-ai.provider.js';
 
 const publishedMaterialsInclude = {
   where: { status: 'PUBLISHED' as const },
   orderBy: { created_at: 'asc' as const },
   include: {
-    versions: {
-      where: { processing_status: 'PROCESSED' as const, published_at: { not: null } },
-      orderBy: { version_no: 'desc' as const },
-      take: 1,
+    activeVersion: {
       select: {
         id: true,
         version_no: true,
@@ -46,34 +45,37 @@ function shapeLesson(lesson: {
   materials: Array<{
     id: string;
     file_name: string;
-    versions: Array<{
+    activeVersion: {
       id: string;
       version_no: number;
       processing_status: string;
       published_at: Date | null;
       segments: Array<{ id: string; content: string; position_label: string }>;
-    }>;
+    } | null;
   }>;
 }) {
   return {
     id: lesson.id,
     title: lesson.title,
     publishedAt: lesson.published_at,
-    materials: lesson.materials.map((material) => ({
-      id: material.id,
-      name: material.file_name,
-      versions: material.versions.map((version) => ({
-        id: version.id,
-        number: version.version_no,
-        processingStatus: version.processing_status,
-        publishedAt: version.published_at,
-        sources: version.segments.map((segment) => ({
-          id: segment.id,
-          content: segment.content,
-          position: segment.position_label,
-        })),
-      })),
-    })),
+    materials: lesson.materials.map((material) => {
+      const version = material.activeVersion;
+      return {
+        id: material.id,
+        name: material.file_name,
+        versions: version?.processing_status === 'PROCESSED' && version.published_at ? [{
+          id: version.id,
+          number: version.version_no,
+          processingStatus: version.processing_status,
+          publishedAt: version.published_at,
+          sources: version.segments.map((segment) => ({
+            id: segment.id,
+            content: segment.content,
+            position: segment.position_label,
+          })),
+        }] : [],
+      };
+    }),
   };
 }
 
@@ -175,6 +177,32 @@ export const studentService = {
         status: lesson.classroomSubject.classroom.status,
       },
     };
+  },
+
+  async downloadMaterial(studentId: string, lessonId: string, materialId: string) {
+    const material = await prisma.learningMaterial.findFirst({
+      where: {
+        id: materialId,
+        lesson_id: lessonId,
+        status: 'PUBLISHED',
+        lesson: {
+          status: 'PUBLISHED',
+          classroomSubject: { classroom: { enrollments: { some: { student_id: studentId } } } },
+        },
+      },
+      select: {
+        file_name: true,
+        activeVersion: {
+          select: { processing_status: true, published_at: true, storage_key: true, mime_type: true },
+        },
+      },
+    });
+    const version = material?.activeVersion;
+    if (!material || version?.processing_status !== 'PROCESSED' || !version.published_at) {
+      throw new NotFoundError('Không tìm thấy tệp học liệu đã công bố');
+    }
+    const buffer = await defaultStorageProvider.open(version.storage_key);
+    return { buffer, fileName: normalizeUploadFileName(material.file_name), mimeType: version.mime_type };
   },
 
   async summarizeLesson(studentId: string, lessonId: string) {

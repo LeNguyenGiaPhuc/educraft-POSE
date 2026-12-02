@@ -1,4 +1,4 @@
-import { apiRequest, type RequestOptions } from './client'
+import { apiDownload, apiRequest, type RequestOptions } from './client'
 
 async function requestStudent<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await apiRequest<T>(path, options)
@@ -8,12 +8,13 @@ async function requestStudent<T>(path: string, options: RequestOptions = {}): Pr
 export const studentApi = {
   workspace: () => requestStudent<StudentWorkspace>('/student/workspace'),
   lesson: (id: string) => requestStudent<StudentLesson>(`/student/lessons/${encodeURIComponent(id)}`),
+  downloadMaterial: (lessonId: string, materialId: string) => apiDownload(`/student/lessons/${encodeURIComponent(lessonId)}/materials/${encodeURIComponent(materialId)}/download`),
   summarizeLesson: (id: string) => requestStudent<StudentLessonSummary>(`/student/lessons/${encodeURIComponent(id)}/summary`, { method: 'POST' }),
   activities: () => requestStudent<StudentActivity[]>('/student/activities'),
   results: () => requestStudent<StudentResults>('/student/results'),
   profile: () => requestStudent<StudentProfile>('/student/profile'),
   calendar: () => requestStudent<StudentCalendar>('/student/calendar'),
-  notifications: () => requestStudent<StudentNotifications>('/student/notifications'),
+  notifications: (before?: string) => requestStudent<StudentNotifications>(`/student/notifications${before ? `?before=${encodeURIComponent(before)}` : ''}`),
   chat: (limit = 50, before?: string) => {
     const query = new URLSearchParams({ limit: String(limit) })
     if (before) query.set('before', before)
@@ -154,6 +155,8 @@ export type StudentNotifications = {
     id: string; title: string; body: string; createdAt: string; readAt: string | null; relatedPath: string | null
   }>
   unreadCount: number
+  hasMore: boolean
+  nextCursor: string | null
 }
 export type StudentChatSubject = {
   id: string

@@ -2,6 +2,27 @@ import { prisma } from '../../../lib/prisma.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../shared/errors/app-error.js';
 import { requireAssignedSubjectForMutation } from '../access/teacher-subject.policy.js';
 import type { CreateCalendarEventInput, UpdateCalendarEventInput } from './calendar.schemas.js';
+import type { Prisma } from '@prisma/client';
+
+async function validatePublishedLink(tx: Prisma.TransactionClient, classroomSubjectId: string, lessonId: string | null, activityId: string | null) {
+  if (lessonId && activityId) throw new BadRequestError('Sự kiện chỉ có thể liên kết với một bài học hoặc một hoạt động');
+  if (lessonId) {
+    const lesson = await tx.lesson.findUnique({ where: { id: lessonId } });
+    if (!lesson || lesson.classroom_subject_id !== classroomSubjectId) {
+      throw new BadRequestError('Bài học liên kết không thuộc môn học của lớp này');
+    }
+    if (lesson.status !== 'PUBLISHED') throw new BadRequestError('Chỉ có thể liên kết bài học đã công bố');
+  }
+  if (activityId) {
+    const activity = await tx.activity.findUnique({ where: { id: activityId } });
+    if (!activity || activity.classroom_subject_id !== classroomSubjectId) {
+      throw new BadRequestError('Hoạt động liên kết không thuộc môn học của lớp này');
+    }
+    if (activity.status === 'DRAFT' || !activity.published_at) {
+      throw new BadRequestError('Chỉ có thể liên kết hoạt động đã công bố');
+    }
+  }
+}
 
 export const calendarRepository = {
   async findEvents(params: {
@@ -87,30 +108,7 @@ export const calendarRepository = {
       // 1. Authoritative mutation authorization check inside transaction
       await requireAssignedSubjectForMutation(tx, actorId, classroomSubjectId);
 
-      // 2. Validate exclusive linkage
-      if (input.lessonId && input.activityId) {
-        throw new BadRequestError('Sự kiện chỉ có thể liên kết với một bài học hoặc một hoạt động');
-      }
-
-      // 3. Validate lesson link scope if supplied
-      if (input.lessonId) {
-        const lesson = await tx.lesson.findUnique({
-          where: { id: input.lessonId },
-        });
-        if (!lesson || lesson.classroom_subject_id !== classroomSubjectId) {
-          throw new BadRequestError('Bài học liên kết không thuộc môn học của lớp này');
-        }
-      }
-
-      // 4. Validate activity link scope if supplied
-      if (input.activityId) {
-        const activity = await tx.activity.findUnique({
-          where: { id: input.activityId },
-        });
-        if (!activity || activity.classroom_subject_id !== classroomSubjectId) {
-          throw new BadRequestError('Hoạt động liên kết không thuộc môn học của lớp này');
-        }
-      }
+      await validatePublishedLink(tx, classroomSubjectId, input.lessonId ?? null, input.activityId ?? null);
 
       // 5. Create schedule event in DRAFT state (published_at is null)
       return tx.scheduleEvent.create({
@@ -185,28 +183,7 @@ export const calendarRepository = {
       const targetLessonId = input.lessonId !== undefined ? input.lessonId : existing.lesson_id;
       const targetActivityId = input.activityId !== undefined ? input.activityId : existing.activity_id;
 
-      if (targetLessonId && targetActivityId) {
-        throw new BadRequestError('Sự kiện chỉ có thể liên kết với một bài học hoặc một hoạt động');
-      }
-
-      // 4. Validate scope
-      if (targetLessonId && targetLessonId !== existing.lesson_id) {
-        const lesson = await tx.lesson.findUnique({
-          where: { id: targetLessonId },
-        });
-        if (!lesson || lesson.classroom_subject_id !== existing.classroom_subject_id) {
-          throw new BadRequestError('Bài học liên kết không thuộc môn học của lớp này');
-        }
-      }
-
-      if (targetActivityId && targetActivityId !== existing.activity_id) {
-        const activity = await tx.activity.findUnique({
-          where: { id: targetActivityId },
-        });
-        if (!activity || activity.classroom_subject_id !== existing.classroom_subject_id) {
-          throw new BadRequestError('Hoạt động liên kết không thuộc môn học của lớp này');
-        }
-      }
+      await validatePublishedLink(tx, existing.classroom_subject_id, targetLessonId, targetActivityId);
 
       // 5. Update event
       return tx.scheduleEvent.update({
@@ -268,6 +245,8 @@ export const calendarRepository = {
       if (existing.source_key) {
         throw new ConflictError('Sự kiện hạn nộp do hệ thống quản lý và không thể công bố thủ công');
       }
+
+      await validatePublishedLink(tx, existing.classroom_subject_id, existing.lesson_id, existing.activity_id);
 
       // 3. Mark published
       const now = new Date();

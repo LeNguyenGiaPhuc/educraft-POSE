@@ -45,7 +45,7 @@
   width: min(410px, calc(100vw - 24px));
   max-height: 70vh;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   border-radius: 22px;
   background: var(--ec-surface, #fffcf5);
   border: 1px solid var(--ec-border, #e2ddd0);
@@ -180,6 +180,21 @@ li.is-unread .notification-dot {
   border: 1px solid var(--ec-border, #e2ddd0);
   background: var(--ec-surface, #fffcf5);
   color: var(--ec-iris, #5a4fcf);
+  cursor: pointer;
+}
+
+.student-notification-footer {
+  padding: 10px 18px;
+  border-top: 1px solid var(--ec-border, #e2ddd0);
+  text-align: center;
+}
+
+.student-notification-footer button {
+  border: 0;
+  background: transparent;
+  color: var(--ec-iris, #5a4fcf);
+  font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 

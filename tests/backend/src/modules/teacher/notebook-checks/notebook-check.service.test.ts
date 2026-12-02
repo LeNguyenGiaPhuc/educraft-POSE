@@ -98,7 +98,7 @@ describe('NotebookCheckService', () => {
         input: {
           title: 'Kiá»ƒm tra vá»Ÿ',
           description: 'BÃ i 1',
-          dueAt: '2026-12-01T00:00:00.000Z',
+          dueAt: new Date(Date.now() + 86400_000).toISOString(),
           criteria: JSON.stringify([{ content: 'Ghi Ä‘áº§y Ä‘á»§' }]),
         },
         criteria: [{ content: 'Ghi Ä‘áº§y Ä‘á»§' }],
@@ -134,7 +134,7 @@ describe('NotebookCheckService', () => {
           input: {
             title: 'Kiá»ƒm tra vá»Ÿ',
             description: '',
-            dueAt: '2026-12-01T00:00:00.000Z',
+            dueAt: new Date(Date.now() + 86400_000).toISOString(),
             criteria: JSON.stringify([{ content: 'Ghi Ä‘áº§y Ä‘á»§' }]),
           },
           criteria: [{ content: 'Ghi Ä‘áº§y Ä‘á»§' }],
@@ -157,7 +157,7 @@ describe('NotebookCheckService', () => {
           input: {
             title: 'Kiá»ƒm tra vá»Ÿ',
             description: '',
-            dueAt: '2026-12-01T00:00:00.000Z',
+            dueAt: new Date(Date.now() + 86400_000).toISOString(),
             criteria: JSON.stringify([{ content: 'Ghi Ä‘áº§y Ä‘á»§' }]),
           },
           criteria: [{ content: 'Ghi Ä‘áº§y Ä‘á»§' }],

@@ -3,6 +3,7 @@ import { Bell, Check, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { studentApi, type StudentNotifications } from '../../../lib/api/student'
 import { formatVietnamDateTime } from '../../../lib/date/format'
+import { mergeNotificationPages } from './notification-pages'
 import './notifications.css'
 
 export function StudentNotificationBell() {
@@ -11,19 +12,32 @@ export function StudentNotificationBell() {
   const bellRef = useRef<HTMLButtonElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const [data, setData] = useState<StudentNotifications>({ items: [], unreadCount: 0 })
+  const [data, setData] = useState<StudentNotifications>({ items: [], unreadCount: 0, hasMore: false, nextCursor: null })
   const [loading, setLoading] = useState(true)
+  const [loadingOlder, setLoadingOlder] = useState(false)
   const [error, setError] = useState('')
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (reset = false) => {
     try {
       const next = await studentApi.notifications()
-      setData(next)
+      setData((current) => mergeNotificationPages(current, next, reset || !current.items.length ? 'reset' : 'refresh'))
       setError('')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không tải được thông báo.')
     } finally { setLoading(false) }
   }, [])
+
+  async function loadOlder() {
+    if (loadingOlder || !data.nextCursor) return
+    setLoadingOlder(true)
+    setError('')
+    try {
+      const next = await studentApi.notifications(data.nextCursor)
+      setData((current) => mergeNotificationPages(current, next, 'older'))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Không tải được thông báo cũ.')
+    } finally { setLoadingOlder(false) }
+  }
 
   useEffect(() => {
     const initial = window.setTimeout(() => void refresh(), 0)
@@ -36,7 +50,7 @@ export function StudentNotificationBell() {
   useEffect(() => {
     if (!open) return
     const opened = window.setTimeout(() => {
-      void refresh()
+      void refresh(true)
       closeBtnRef.current?.focus()
     }, 0)
     const close = (event: MouseEvent) => {
@@ -63,6 +77,8 @@ export function StudentNotificationBell() {
     setData((current) => ({
       unreadCount: Math.max(0, current.unreadCount - (current.items.find((item) => item.id === id)?.readAt ? 0 : 1)),
       items: current.items.map((item) => item.id === id ? { ...item, readAt: new Date().toISOString() } : item),
+      hasMore: current.hasMore,
+      nextCursor: current.nextCursor,
     }))
   }
 
@@ -88,6 +104,7 @@ export function StudentNotificationBell() {
         </button>
         {!item.readAt && <button type="button" className="notification-read" aria-label={`Đánh dấu đã đọc: ${item.title}`} onClick={() => void markRead(item.id)}><Check size={15} /></button>}
       </li>)}</ul>
+      {data.hasMore && <div className="student-notification-footer"><button type="button" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? 'Đang tải…' : 'Tải thêm'}</button></div>}
     </section>}
   </div>
 }

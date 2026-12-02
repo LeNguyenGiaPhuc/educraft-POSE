@@ -140,7 +140,7 @@ export function SchedulePage() {
         teacherActivitiesApi.list(classroomSubjectId).catch(() => []),
       ])
       setLinkLessons(lessons.filter((lesson) => lesson.status === 'PUBLISHED').map((lesson) => ({ id: lesson.id, title: lesson.title })))
-      setLinkActivities(activities.filter((activity) => activity.kind === 'EXERCISE').map((activity) => ({ id: activity.id, title: activity.title })))
+      setLinkActivities(activities.filter((activity) => activity.kind === 'EXERCISE' && activity.status !== 'DRAFT' && activity.published_at).map((activity) => ({ id: activity.id, title: activity.title })))
     } catch {
       setLinkLessons([])
       setLinkActivities([])
