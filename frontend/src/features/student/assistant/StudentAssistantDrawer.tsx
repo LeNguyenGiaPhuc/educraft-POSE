@@ -1,3 +1,4 @@
+import { StudentSourceLink } from '../sources/StudentSourceDialog'
 import { useEffect, useRef, type FormEvent } from 'react'
 import { ArrowDown, BookOpen, LoaderCircle, MessageCircle, Send, X } from 'lucide-react'
 import { useSearchParams } from 'react-router'
@@ -97,14 +98,14 @@ export function StudentAssistantDrawerView({
             {messages.map((message) => <li key={message.id} className={`student-chat-message ${message.role === 'USER' ? 'is-user' : 'is-assistant'}`}>
               <div className="student-chat-message-meta"><strong>{message.role === 'USER' ? 'Em' : 'Trợ lý EduCraft'}</strong><time>{messageTime(message.createdAt)}</time></div>
               <p>{message.content}</p>
-              {message.citations.length > 0 && <div className="student-chat-citations">{message.citations.map((citation) => <details key={`${message.id}-${citation.segmentId}`}><summary><BookOpen size={13} /> {citation.label}</summary><blockquote>{citation.excerpt}</blockquote></details>)}</div>}
+              {message.citations.length > 0 && <div className="student-chat-citations">{message.citations.map((citation) => <details key={`${message.id}-${citation.segmentId}`}><summary><BookOpen size={13} /> {citation.label}</summary><blockquote>{citation.excerpt}</blockquote><StudentSourceLink segmentId={citation.segmentId}>Mở nguồn</StudentSourceLink></details>)}</div>}
             </li>)}
           </ol>
         </section>
         {readOnly ? <p className="student-chat-readonly">Em đang xem lại lịch sử học tập. Chat mới chỉ mở khi có lớp hiện tại.</p> : <form className="student-chat-composer" onSubmit={onSend}>
           <AssistantSubjectSelector subjects={subjects} value={selectedSubjectId} onChange={onSelectSubject} disabled={sending} />
           <textarea aria-label="Câu hỏi cho trợ lý học tập" value={draft} onChange={(event) => onDraftChange(event.target.value)} maxLength={2000} rows={3} placeholder={selectedSubjectId ? 'Hỏi về bài học và học liệu đã công bố…' : 'Chọn môn học trước khi đặt câu hỏi…'} />
-          <div className="student-chat-composer-footer"><small>Trợ lý chỉ trả lời trong phạm vi môn đang chọn và học liệu đã công bố.</small><button type="submit" className="student-action" disabled={!selectedSubjectId || !draft.trim() || sending}>{sending ? <LoaderCircle className="spin" size={15} /> : <Send size={15} />} {sending ? 'Đang trả lời…' : 'Gửi câu hỏi'}</button></div>
+          <div className="student-chat-composer-footer"><small>Trợ lý chỉ trả lời trong phạm vi môn đang chọn và học liệu đã công bố.</small><button type="submit" className="student-action student-chat-send" disabled={!selectedSubjectId || !draft.trim() || sending}>{sending ? <LoaderCircle className="spin" size={15} /> : <Send size={15} />} {sending ? 'Đang trả lời…' : 'Gửi câu hỏi'}</button></div>
           {notice && <p className="student-chat-notice" role="status">{notice}</p>}
         </form>}
       </aside>
@@ -115,16 +116,18 @@ export function StudentAssistantDrawerView({
 export function StudentAssistantDrawer() {
   const [params, setParams] = useSearchParams()
   const open = params.get('assistant') === 'open'
-  const { timeline, loading, loadingOlder, sending, error, notice, draft, setDraft, send, loadOlder } = useStudentChat(open)
+  const historyScope = params.get('class') === 'history' || params.get('scenario') === 'history-only'
+  const { timeline, loading, loadingOlder, sending, error, notice, draft, setDraft, send, loadOlder } = useStudentChat(open, historyScope)
+  const effectiveReadOnly = timeline.readOnly || historyScope
   const requestedSubjectId = params.get('subject') ?? ''
   const selectedSubjectId = timeline.subjects.some((subject) => subject.id === requestedSubjectId) ? requestedSubjectId : ''
 
   useEffect(() => {
     if (!open) return
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setParams((current) => { const next = new URLSearchParams(current); next.delete('assistant'); return next }) }
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape' && !params.get('citation')) setParams((current) => { const next = new URLSearchParams(current); next.delete('assistant'); return next }) }
     document.addEventListener('keydown', closeOnEscape)
     return () => document.removeEventListener('keydown', closeOnEscape)
-  }, [open, setParams])
+  }, [open, setParams, params])
 
   function setOpen(nextOpen: boolean) {
     setParams((current) => {
@@ -147,6 +150,7 @@ export function StudentAssistantDrawer() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (effectiveReadOnly) return
     void send(selectedSubjectId)
   }
 
@@ -155,7 +159,7 @@ export function StudentAssistantDrawer() {
     subjects={timeline.subjects}
     selectedSubjectId={selectedSubjectId}
     messages={timeline.messages}
-    readOnly={timeline.readOnly}
+    readOnly={effectiveReadOnly}
     loading={loading}
     loadingOlder={loadingOlder}
     sending={sending}

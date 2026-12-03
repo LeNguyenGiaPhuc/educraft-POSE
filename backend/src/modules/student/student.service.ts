@@ -11,10 +11,13 @@ const publishedMaterialsInclude = {
   where: { status: 'PUBLISHED' as const },
   orderBy: { created_at: 'asc' as const },
   include: {
-    activeVersion: {
+    versions: {
+      where: { processing_status: 'PROCESSED' as const, published_at: { not: null } },
+      orderBy: { version_no: 'desc' as const }, take: 1,
       select: {
         id: true,
         version_no: true,
+        file_name: true,
         processing_status: true,
         published_at: true,
         segments: {
@@ -45,13 +48,14 @@ function shapeLesson(lesson: {
   materials: Array<{
     id: string;
     file_name: string;
-    activeVersion: {
+    versions: Array<{
       id: string;
       version_no: number;
+      file_name?: string | null;
       processing_status: string;
       published_at: Date | null;
       segments: Array<{ id: string; content: string; position_label: string }>;
-    } | null;
+    }>;
   }>;
 }) {
   return {
@@ -59,10 +63,10 @@ function shapeLesson(lesson: {
     title: lesson.title,
     publishedAt: lesson.published_at,
     materials: lesson.materials.map((material) => {
-      const version = material.activeVersion;
+      const version = material.versions[0];
       return {
         id: material.id,
-        name: material.file_name,
+        name: normalizeUploadFileName(version?.file_name ?? material.file_name),
         versions: version?.processing_status === 'PROCESSED' && version.published_at ? [{
           id: version.id,
           number: version.version_no,
@@ -192,17 +196,19 @@ export const studentService = {
       },
       select: {
         file_name: true,
-        activeVersion: {
-          select: { processing_status: true, published_at: true, storage_key: true, mime_type: true },
+        versions: {
+          where: { processing_status: 'PROCESSED', published_at: { not: null } },
+          orderBy: { version_no: 'desc' }, take: 1,
+          select: { file_name: true, processing_status: true, published_at: true, storage_key: true, mime_type: true },
         },
       },
     });
-    const version = material?.activeVersion;
+    const version = material?.versions[0];
     if (!material || version?.processing_status !== 'PROCESSED' || !version.published_at) {
       throw new NotFoundError('Không tìm thấy tệp học liệu đã công bố');
     }
     const buffer = await defaultStorageProvider.open(version.storage_key);
-    return { buffer, fileName: normalizeUploadFileName(material.file_name), mimeType: version.mime_type };
+    return { buffer, fileName: normalizeUploadFileName(version.file_name ?? material.file_name), mimeType: version.mime_type };
   },
 
   async summarizeLesson(studentId: string, lessonId: string) {
@@ -466,7 +472,7 @@ export const studentService = {
                       segment: {
                         include: {
                           materialVersion: {
-                            select: { version_no: true, material: { select: { file_name: true, lesson_id: true } } },
+                            select: { file_name: true, version_no: true, material: { select: { file_name: true, lesson_id: true } } },
                           },
                         },
                       },
@@ -479,7 +485,7 @@ export const studentService = {
                   segment: {
                     include: {
                       materialVersion: {
-                        select: { version_no: true, material: { select: { file_name: true, lesson_id: true } } },
+                        select: { file_name: true, version_no: true, material: { select: { file_name: true, lesson_id: true } } },
                       },
                     },
                   },
@@ -516,7 +522,12 @@ export const studentService = {
       prisma.lessonScoreResult.findMany({
         where: { student_id: studentId },
         orderBy: [{ occurred_at: 'asc' }, { id: 'asc' }],
-        include: { lesson: { select: { id: true, title: true } }, classroomSubject: { include: { classroom: true, subject: true } } },
+        include: {
+          lesson: { select: { id: true, title: true } },
+          classroomSubject: { include: { classroom: true, subject: true } },
+          exerciseSubmission: { select: { activity: { select: { exercise_type: true, activity: { select: { title: true } } } } } },
+          practiceSession: { select: { exercise_type: true } },
+        },
       }),
       prisma.studentLessonProgress.findMany({
         where: { student_id: studentId },

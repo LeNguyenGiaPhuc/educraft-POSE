@@ -1,21 +1,22 @@
+import { StudentSourceLink } from '../sources/StudentSourceDialog'
 import { useState, type FormEvent } from 'react'
 import { BookOpen, LockKeyhole, Sparkles } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import type { StudentPracticeSession, StudentWorkspace } from '../../../lib/api/student'
 import { studentApi } from '../../../lib/api/student'
 import { useApiData } from '../../../lib/api/useApiData'
-import { PracticeGradingResult } from './PracticeGradingResult'
-import { usePracticeGrading } from './usePracticeGrading'
 import { withPracticeSessionParam } from './practiceGradingState'
 import { StudentScenarioControl } from '../ScenarioControl'
-import { useStudentScenario } from '../useStudentScenario'
+import { PracticeHistory } from './PracticeHistory'
+import { useStudentScenario, withStudentScenario } from '../useStudentScenario'
 import '../student.css'
 import './practice.css'
+import '../activities/activities.css'
 
 export function PracticePage() {
   const [params, setSearchParams] = useSearchParams()
   const { data: workspace, loading, error } = useApiData<StudentWorkspace>('/student/workspace')
-  const { scenario, setScenario } = useStudentScenario(workspace)
+  const { scenario } = useStudentScenario(workspace)
   const [subjectId, setSubjectId] = useState(() => params.get('subject') ?? '')
   const [lessonIds, setLessonIds] = useState<string[]>(() => params.get('lesson') ? [params.get('lesson')!] : [])
   const [exerciseType, setExerciseType] = useState<'QUIZ' | 'WRITTEN'>('QUIZ')
@@ -28,8 +29,8 @@ export function PracticePage() {
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [showConfig, setShowConfig] = useState(false)
   const practiceSessionId = params.get('session')
-  const grading = usePracticeGrading(practiceSessionId)
-  const hasActiveSession = Boolean(session || practiceSessionId)
+  const historyView = params.get('view') === 'history' || Boolean(practiceSessionId)
+  const hasActiveSession = Boolean(session)
   const difficultyLabels: Record<'BASIC' | 'INTERMEDIATE' | 'ADVANCED', string> = {
     BASIC: 'Cơ bản',
     INTERMEDIATE: 'Vừa',
@@ -56,7 +57,9 @@ export function PracticePage() {
       setAnswers({})
       setHasSubmitted(false)
       setShowConfig(false)
-      setSearchParams(withPracticeSessionParam(params, null))
+      const next = withPracticeSessionParam(params, null)
+      next.delete('view')
+      setSearchParams(next)
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : 'Không thể tạo bài tự ôn.')
     } finally {
@@ -85,10 +88,11 @@ export function PracticePage() {
     try {
       const result = await studentApi.submitPracticeSession(session.id, session.questions.map((question) => ({ questionId: question.id, answer: answers[question.id].trim() })))
       setHasSubmitted(true)
-      // Written grading has a live status banner driven by the polled session.
-      // Keep a one-time result message only for quizzes, which do not use that banner.
-      setMessage(exerciseType === 'WRITTEN' ? '' : result.status === 'GRADED' ? `Đã lưu và chấm bài tự ôn. Tổng điểm: ${result.totalScore ?? 0}.` : 'Câu trả lời đã được lưu và đang chờ chấm; chưa có điểm.')
-      if (exerciseType === 'WRITTEN') setSearchParams(withPracticeSessionParam(params, session.id))
+      setMessage('')
+      const next = withPracticeSessionParam(params, result.id)
+      next.set('view', 'history')
+      if (subject) next.set('subject', subject.id)
+      setSearchParams(next)
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : 'Không thể nộp câu trả lời.')
     } finally {
@@ -96,16 +100,40 @@ export function PracticePage() {
     }
   }
 
+  function setView(history: boolean) {
+    if (!history && hasSubmitted) {
+      setSession(null)
+      setAnswers({})
+      setHasSubmitted(false)
+      setMessage('')
+      setShowConfig(true)
+    }
+    const next = withPracticeSessionParam(params, null)
+    if (history) next.set('view', 'history')
+    else { next.delete('view'); next.delete('from'); next.delete('returnSubject'); next.delete('returnClass') }
+    setSearchParams(next)
+  }
+  function setScope(nextScope: 'current' | 'unassigned' | 'history-only') {
+    const next = withStudentScenario(params, nextScope)
+    next.delete('session')
+    if (nextScope === 'history-only') next.set('view', 'history')
+    setSearchParams(next)
+  }
+
   return <div className="page-content student-page practice-page">
     <header className="page-heading student-studio-hero student-studio-hero--page"><div><h1>Luyện tập độc lập</h1><p>Tự chọn bài học đã xử lý để luyện trắc nghiệm hoặc tự luận kèm nguồn trích dẫn.</p></div></header>
-    <StudentScenarioControl workspace={workspace} scenario={scenario} onScenarioChange={setScenario} />
-    {scenario !== 'current' || !workspace.current ? <section className="panel student-empty"><LockKeyhole size={30} /><h2>Chưa thể tạo bài tự ôn</h2><p>{scenario === 'history-only' ? 'Lớp đã học chỉ cho phép xem lại.' : 'Em chưa được phân vào lớp hiện tại.'}</p></section> : <>
+    <StudentScenarioControl workspace={workspace} scenario={scenario} onScenarioChange={setScope} />
+    <div className="activity-tabs" role="tablist" aria-label="Nội dung tự ôn">
+      <button type="button" role="tab" aria-selected={!historyView} onClick={() => setView(false)}>Tạo bài tự ôn</button>
+      <button type="button" role="tab" aria-selected={historyView} onClick={() => setView(true)}>Lịch sử tự ôn</button>
+    </div>
+    {historyView ? <PracticeHistory workspace={workspace} historyScope={scenario === 'history-only'} /> : scenario !== 'current'  || !workspace.current ? <section className="panel student-empty"><LockKeyhole size={30} /><h2>Chưa thể tạo bài tự ôn</h2><p>{scenario === 'history-only' ? 'Lớp đã học chỉ cho phép xem lại.' : 'Em chưa được phân vào lớp hiện tại.'}</p></section> : <>
       {hasActiveSession && <section className="panel practice-active-summary" aria-label="Tóm tắt bài tự ôn">
         <div className="practice-summary-pills">
           <strong>{subject?.name ?? 'Bài tự ôn'}</strong>
-          <span>{session?.questions.length ?? grading.session?.questionCount ?? questionCount} câu</span>
-          <span>{(session?.exercise_type ?? grading.session?.exerciseType ?? exerciseType) === 'QUIZ' ? 'Trắc nghiệm' : 'Tự luận ngắn'}</span>
-          <span>{difficultyLabels[(session?.difficulty ?? grading.session?.difficulty ?? difficulty) as keyof typeof difficultyLabels] ?? difficultyLabels[difficulty]}</span>
+          <span>{session?.questions.length ?? questionCount} câu</span>
+          <span>{(session?.exercise_type ?? exerciseType) === 'QUIZ' ? 'Trắc nghiệm' : 'Tự luận ngắn'}</span>
+          <span>{difficultyLabels[(session?.difficulty ?? difficulty) as keyof typeof difficultyLabels] ?? difficultyLabels[difficulty]}</span>
         </div>
         <div className="practice-summary-actions">
           <button type="button" className="student-secondary-action" onClick={() => setShowConfig((value) => !value)}>
@@ -124,9 +152,7 @@ export function PracticePage() {
           {!validCount && <p className="student-field-error" role="alert">Số câu hỏi phải từ 1 đến 20.</p>}<button type="button" className="student-action" onClick={createSession} disabled={sending || Boolean(session) || !selectedLessons.length || !validCount}>{sending ? 'Đang tạo bài…' : 'Bắt đầu tự ôn'}</button>
         </section>}
         <section className="panel practice-preview" aria-labelledby="practice-preview-title"><div className="student-panel-heading"><h2 id="practice-preview-title">Bài luyện của em</h2><span className="student-badge muted">Riêng tư</span></div>
-          {grading.session && practiceSessionId ? <PracticeGradingResult session={grading.session} onRetry={() => void grading.retry()} /> : session ? <form onSubmit={submitAnswers}><p>{session.questions.length} câu · {session.exercise_type === 'QUIZ' ? 'Trắc nghiệm' : 'Tự luận ngắn'}</p>{session.questions.map((question, index) => <fieldset className="sa-question" key={question.id} disabled={hasSubmitted || (session.status !== 'PENDING' && Boolean(session.started_at))}><legend>Câu {index + 1}. {question.prompt}</legend>{question.lesson && <small>{question.lesson.title}</small>}{session.exercise_type === 'QUIZ' && Array.isArray(question.options) ? <div className="sa-options">{question.options.filter((option): option is string => typeof option === 'string').map((option) => <label key={option}><input type="radio" name={question.id} checked={answers[question.id] === option} onChange={() => setAnswers((current) => ({ ...current, [question.id]: option }))} />{option}</label>)}</div> : <textarea value={answers[question.id] ?? ''} onChange={(event) => setAnswers((current) => ({ ...current, [question.id]: event.target.value }))} aria-label={`Câu trả lời ${index + 1}`} />}{question.citations.map((citation) => <p key={citation.segment.id}><Link className="student-source" to={`/student/lessons/${question.lesson_id}`}>Nguồn: {citation.segment.position_label} · {question.lesson.title}</Link></p>)}</fieldset>)}<button className="student-action" type="submit" disabled={sending || hasSubmitted}>{sending ? 'Đang lưu câu trả lời…' : hasSubmitted ? 'Đã nộp bài tự ôn' : 'Nộp bài tự ôn'}</button></form> : <div className="practice-message"><BookOpen aria-hidden="true" size={25} /><h3>{currentSubjects.length ? 'Chọn học liệu để bắt đầu' : 'Lớp hiện tại chưa có môn học'}</h3></div>}
-          {grading.loading && practiceSessionId && <p className="student-notice" role="status">Đang tải kết quả chấm…</p>}
-          {grading.error && practiceSessionId && <p className="student-field-error" role="alert">{grading.error}</p>}
+          {session ? <form onSubmit={submitAnswers}><p>{session.questions.length} câu · {session.exercise_type === 'QUIZ' ? 'Trắc nghiệm' : 'Tự luận ngắn'}</p>{session.questions.map((question, index) => <fieldset className="sa-question" key={question.id} disabled={hasSubmitted || (session.status !== 'PENDING' && Boolean(session.started_at))}><legend>Câu {index + 1}. {question.prompt}</legend>{question.lesson && <small>{question.lesson.title}</small>}{session.exercise_type === 'QUIZ' && Array.isArray(question.options) ? <div className="sa-options">{question.options.filter((option): option is string => typeof option === 'string').map((option) => <label key={option}><input type="radio" name={question.id} checked={answers[question.id] === option} onChange={() => setAnswers((current) => ({ ...current, [question.id]: option }))} />{option}</label>)}</div> : <textarea value={answers[question.id] ?? ''} onChange={(event) => setAnswers((current) => ({ ...current, [question.id]: event.target.value }))} aria-label={`Câu trả lời ${index + 1}`} />}{question.citations.map((citation) => <p key={citation.segment.id}><StudentSourceLink segmentId={citation.segment.id}>Nguồn: {citation.segment.position_label} · {question.lesson.title}</StudentSourceLink></p>)}</fieldset>)}<button className="student-action" type="submit" disabled={sending || hasSubmitted}>{sending ? 'Đang lưu câu trả lời…' : hasSubmitted ? 'Đã nộp bài tự ôn' : 'Nộp bài tự ôn'}</button></form> : <div className="practice-message"><BookOpen aria-hidden="true" size={25} /><h3>{currentSubjects.length ? 'Chọn học liệu để bắt đầu' : 'Lớp hiện tại chưa có môn học'}</h3></div>}
           {message && <p className="student-notice" role="status"><Sparkles size={16} /> {message}</p>}
         </section>
       </div>

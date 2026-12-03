@@ -9,7 +9,7 @@ const emptyTimeline: StudentChatTimeline = {
   nextCursor: null,
 }
 
-export function useStudentChat(open: boolean) {
+export function useStudentChat(open: boolean, historyScope = false) {
   const [timeline, setTimeline] = useState<StudentChatTimeline>(emptyTimeline)
   const [loading, setLoading] = useState(false)
   const [loadingOlder, setLoadingOlder] = useState(false)
@@ -41,7 +41,7 @@ export function useStudentChat(open: boolean) {
 
   const send = useCallback(async (classroomSubjectId: string) => {
     const question = draft.trim()
-    if (!question || !classroomSubjectId || sending || timeline.readOnly) return
+    if (!question || !classroomSubjectId || sending || timeline.readOnly || historyScope) return
 
     const createdAt = new Date().toISOString()
     const optimisticId = `local-user-${Date.now()}`
@@ -90,7 +90,7 @@ export function useStudentChat(open: boolean) {
     } finally {
       setSending(false)
     }
-  }, [draft, sending, timeline.readOnly])
+  }, [draft, sending, timeline.readOnly, historyScope])
 
   return {
     timeline,

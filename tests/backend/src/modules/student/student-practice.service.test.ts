@@ -16,10 +16,9 @@ describe('Student practice session creation', () => {
     vi.spyOn(prisma.classroomEnrollment, 'findFirst').mockResolvedValue({ classroom_id: 'class-1' } as never);
     vi.spyOn(prisma.classroomSubject, 'findFirst').mockResolvedValue({ id: 'subject-link-1' } as never);
     vi.spyOn(prisma.lesson, 'findMany').mockResolvedValue([{ id: 'lesson-1', title: 'Thời Lý' }] as never);
-    vi.spyOn(prisma.materialSegment, 'findMany').mockResolvedValue([{
-      id: 'segment-1',
-      content: 'Nhà Lý dời đô về Thăng Long.',
-      materialVersion: { material: { lesson_id: 'lesson-1', file_name: 'Đại Việt.docx' } },
+    vi.spyOn(prisma.learningMaterial, 'findMany').mockResolvedValue([{
+      id: 'm', file_name: 'Đại Việt.docx', lesson_id: 'lesson-1', lesson: { title: 'Thời Lý' },
+      versions: [{ id: 'v1', version_no: 1, segments: [{ id: 'segment-1', content: 'Nhà Lý dời đô về Thăng Long.', ordinal: 1 }] }],
     }] as never);
     setAiDraftProvider({
       generateDraft: vi.fn().mockResolvedValue({

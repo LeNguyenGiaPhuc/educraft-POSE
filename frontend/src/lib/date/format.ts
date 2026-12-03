@@ -1,5 +1,13 @@
 const timeZone = 'Asia/Ho_Chi_Minh'
 
+const dayKeyFormatter = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone })
+
+export function vietnamDateKey(value: string | Date): string {
+  const date = typeof value === 'string' ? new Date(value) : value
+  if (!Number.isFinite(date.getTime())) return ''
+  return dayKeyFormatter.format(date)
+}
+
 const dateFormatter = new Intl.DateTimeFormat('vi-VN', {
   day: '2-digit', month: '2-digit', year: 'numeric', timeZone,
 })

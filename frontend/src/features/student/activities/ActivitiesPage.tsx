@@ -4,7 +4,8 @@ import type { AssignedExercise, ExerciseQuestion } from './activityTypes'
 import type { StudentActivity, StudentWorkspace } from '../../../lib/api/student'
 import { formatVietnamDateTime } from '../../../lib/date/format'
 import { useApiData } from '../../../lib/api/useApiData'
-import { useStudentScenario } from '../useStudentScenario'
+import { StudentScenarioControl } from '../ScenarioControl'
+import { useStudentScenario, withStudentScenario } from '../useStudentScenario'
 import { ExerciseWork } from './ExerciseWork'
 import { NotebookWork } from './NotebookWork'
 import { ResultsPanel } from '../results/ResultsPage'
@@ -44,7 +45,7 @@ function activityKind(activity: StudentActivity) {
 export function ActivitiesPage() {
   const [params, setParams] = useSearchParams()
   const { data: workspace } = useApiData<StudentWorkspace>('/student/workspace')
-  const { scenario } = useStudentScenario(workspace)
+  const { scenario, setScenario } = useStudentScenario(workspace)
   const { data: activities, loading, error } = useApiData<StudentActivity[]>('/student/activities')
 
   const view = params.get('view') === 'results' ? 'results' : 'assigned'
@@ -67,6 +68,7 @@ export function ActivitiesPage() {
     if (next === 'assigned') updated.delete('view')
     else updated.set('view', 'results')
     updated.delete('activity')
+    updated.delete('result')
     setParams(updated)
   }
 
@@ -102,6 +104,9 @@ export function ActivitiesPage() {
         </button>
       </div>
 
+      {scenario === 'unassigned' && Boolean(workspace?.history.length) && (
+        <StudentScenarioControl workspace={workspace} scenario={scenario} onScenarioChange={setScenario} />
+      )}
       {scenario === 'unassigned' ? (
         <section className="panel student-empty">
           <ClipboardCheck size={30} aria-hidden="true" />
@@ -116,17 +121,11 @@ export function ActivitiesPage() {
                 Phạm vi lớp
                 <select
                   value={historyScope ? 'history' : 'current'}
-                  disabled={scenario === 'history-only'}
                   onChange={(event) => {
-                    const updated = new URLSearchParams(params)
-                    if (event.target.value === 'history') updated.set('class', 'history')
-                    else updated.delete('class')
-                    updated.delete('activity')
-                    updated.delete('subject')
-                    setParams(updated)
+                    setParams(withStudentScenario(params, event.target.value === 'history' ? 'history-only' : 'current'))
                   }}
                 >
-                  <option value="current">Lớp hiện tại · {workspace?.current?.classroom.name ?? '—'}</option>
+                  <option value="current" disabled={!workspace?.current}>Lớp hiện tại · {workspace?.current?.classroom.name ?? '—'}</option>
                   <option value="history" disabled={!workspace?.history.length}>Lớp đã học · chỉ xem</option>
                 </select>
               </label>
@@ -141,11 +140,12 @@ export function ActivitiesPage() {
                     if (nextSubject === 'all') updated.delete('subject')
                     else updated.set('subject', nextSubject)
                     updated.delete('activity')
+                    updated.delete('result')
                     setParams(updated)
                   }}
                 >
                   <option value="all">Tất cả môn</option>
-                  {subjects.map((subject) => <option value={subject.id} key={subject.id}>{subject.name}</option>)}
+                  {subjects.map((subject) => <option value={subject.id} key={subject.id}>{subject.name}{historyScope ? ` · ${subject.classroomName}` : ''}</option>)}
                 </select>
               </label>
             </div>

@@ -9,6 +9,7 @@ import { ChangePasswordDialog } from './ChangePasswordDialog'
 import logomark from '../assets/educraft/brand/logomark.svg'
 import { StudentNotificationBell } from '../features/student/notifications/StudentNotificationBell'
 import { StudentAssistantDrawer } from '../features/student/assistant/StudentAssistantDrawer'
+import { StudentSourceDialog } from '../features/student/sources/StudentSourceDialog'
 
 type Props = { user: AppUser; onSignOut: () => void }
 
@@ -133,6 +134,7 @@ export function RoleLayout({ user, onSignOut }: Props) {
       </div>
       {isManagedWorkspace && <ChangePasswordDialog isOpen={isPasswordDialogOpen} onClose={() => setIsPasswordDialogOpen(false)} />}
       {user.role === 'student' && <StudentAssistantDrawer />}
+      {user.role === 'student' && <StudentSourceDialog />}
     </div>
   )
 }

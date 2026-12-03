@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { StudentSourceLink } from '../sources/StudentSourceDialog'
+import { Link, useSearchParams } from 'react-router'
+import { studentProgressPath } from '../studentNavigation'
 import { ArrowLeft, ArrowRight, BookCheck, ClipboardList, FileText } from 'lucide-react'
-import { Link } from 'react-router'
 import type { StudentResults, StudentWorkspace } from '../../../lib/api/student'
 import { formatVietnamDateTime } from '../../../lib/date/format'
 import { useApiData } from '../../../lib/api/useApiData'
@@ -26,7 +27,18 @@ type ResultsPanelProps = {
 
 export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }: ResultsPanelProps) {
   const { data, loading, error } = useApiData<StudentResults>('/student/results')
-  const [selected, setSelected] = useState<ResultSelection>(null)
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('result')
+  let selected: ResultSelection = null
+  if (requested?.startsWith('exercise:')) selected = { kind: 'EXERCISE', id: requested.slice(9) }
+  if (requested?.startsWith('notebook:')) selected = { kind: 'NOTEBOOK', id: requested.slice(9) }
+  function setSelected(selection: ResultSelection) {
+    const next = new URLSearchParams(params)
+    if (selection) next.set('result', `${selection.kind.toLowerCase()}:${selection.id}`)
+    else next.delete('result')
+    setParams(next)
+  }
+  const returnLink = params.get('from') === 'progress' ? <Link className="student-source" to={studentProgressPath(params)}>Về tiến độ học tập</Link> : null
 
   if (loading) return <p role="status">Đang tải kết quả…</p>
   if (error) {
@@ -74,23 +86,29 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
       const found = notebooks.find((item) => item.id === selected.id)
       if (found) return { kind: 'NOTEBOOK' as const, item: found }
     }
+    if (requested !== null) return null
     if (exercises[0]) return { kind: 'EXERCISE' as const, item: exercises[0] }
     if (notebooks[0]) return { kind: 'NOTEBOOK' as const, item: notebooks[0] }
     return null
   })()
 
+  if (requested !== null && !activeSelection) return <section className="panel student-empty" role="alert">
+    {returnLink}<h2>Không tìm thấy kết quả trong phạm vi này</h2>
+    <button type="button" className="student-secondary-action" onClick={() => setSelected(null)}>Về danh sách kết quả</button>
+  </section>
+
   if (exercises.length + notebooks.length === 0) {
     return (
       <section className="panel student-empty">
         <BookCheck size={30} aria-hidden="true" />
-        <h2>Chưa có kết quả để xem</h2>
+        {returnLink}<h2>Chưa có kết quả để xem</h2>
         <p>Kết quả bài tập đã chấm và kiểm tra vở đã chốt sẽ xuất hiện tại đây.</p>
       </section>
     )
   }
 
   return (
-    <div className="results-master-detail">
+    <>{returnLink}<div className="results-master-detail">
       <section className={`panel results-list-panel ${selected ? 'has-mobile-selection' : ''}`} aria-label="Danh sách kết quả">
         <div className="activity-list-heading">
           <h2>Kết quả đã ghi nhận</h2>
@@ -222,10 +240,10 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
                             <FileText size={16} aria-hidden="true" />
                             <div>
                               <strong>Nguồn đối chiếu · {answer.question.lesson.title}</strong>
-                              <p>{citation.segment.materialVersion.material.file_name} · phiên bản {citation.segment.materialVersion.version_no} · {citation.segment.position_label}</p>
-                              <Link className="student-source" to={`/student/lessons/${answer.question.lesson.id}`}>
-                                Mở bài học
-                              </Link>
+                              <p>{citation.segment.materialVersion.file_name ?? citation.segment.materialVersion.material.file_name} · phiên bản {citation.segment.materialVersion.version_no} · {citation.segment.position_label}</p>
+                              <StudentSourceLink segmentId={citation.segment.id}>
+                                Mở nguồn
+                              </StudentSourceLink>
                             </div>
                           </aside>
                         ))}
@@ -276,7 +294,7 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
           )
         })()}
       </section>
-    </div>
+    </div></>
   )
 }
 

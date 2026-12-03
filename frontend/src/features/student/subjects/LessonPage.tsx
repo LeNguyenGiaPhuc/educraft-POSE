@@ -1,3 +1,4 @@
+import { StudentSourceLink } from '../sources/StudentSourceDialog'
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, ClipboardList, Download, FileText, MessageCircle, Sparkles } from 'lucide-react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
@@ -47,7 +48,7 @@ function LessonSummary({ lessonId, hasSources }: { lessonId: string; hasSources:
           <ol>
             {result.sources.map((source) => (
               <li key={source.segmentId}>
-                <strong>{source.materialName}</strong>
+                <StudentSourceLink segmentId={source.segmentId}>{source.materialName}</StudentSourceLink>
                 <span>{source.position}</span>
                 <blockquote>{source.excerpt}</blockquote>
               </li>

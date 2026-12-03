@@ -5,9 +5,10 @@ import { sendSuccess } from '../../shared/http/response.js';
 import { validateMaterialFile } from '../storage/file-validation.js';
 import { studentService } from './student.service.js';
 import { studentCalendarService } from './student-calendar.service.js';
-import { studentPracticeService } from './student-practice.service.js';
+import { studentPracticeService, practiceHistoryQuerySchema } from './student-practice.service.js';
 import { studentNotebookService } from './student-notebook.service.js';
 import { studentChatService } from './student-chat.service.js';
+import { studentSourceService } from './student-source.service.js';
 import { studentChatQuerySchema, studentChatTurnSchema } from './student-chat.schemas.js';
 
 function studentId(req: Request) {
@@ -20,6 +21,16 @@ async function handle<T>(res: Response, next: NextFunction, action: () => Promis
 }
 
 export const studentController = {
+  source: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentSourceService.readSource(studentId(req), z.string().uuid().parse(req.params.segmentId))),
+  downloadSource: async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const file = await studentSourceService.downloadSource(studentId(req), z.string().uuid().parse(req.params.segmentId));
+      res.setHeader('Content-Type', file.mimeType);
+      res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.send(file.buffer);
+    } catch (error) { next(error); }
+  },
   chat: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => {
     const input = studentChatQuerySchema.parse(req.query);
     return studentChatService.getTimeline(studentId(req), input);
@@ -81,6 +92,7 @@ export const studentController = {
       res.send(file.buffer);
     } catch (error) { next(error); }
   },
+  listPracticeSessions: (req: Request, res: Response, next: NextFunction) => handle(res, next, () => studentPracticeService.listPracticeSessions(studentId(req), practiceHistoryQuerySchema.parse(req.query))),
   createPracticeSession: (req: Request, res: Response, next: NextFunction) => handle(res, next, async () => {
     const input = z.object({
       classroomSubjectId: z.string().uuid(),

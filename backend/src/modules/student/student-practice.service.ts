@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import type { Prisma } from '@prisma/client';
+import { findPublishedSourceSegments } from '../learning-sources/learning-source.repository.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError, BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors/app-error.js';
 import { aiDraftProvider } from '../teacher/activities/activity-ai-draft.provider.js';
@@ -5,7 +8,75 @@ import { enqueueJob } from '../automation/automation-job.repository.js';
 import { recordLessonScoreAndRefreshProgress } from '../progress/lesson-progress.repository.js';
 import { selfPracticeWrittenGradingRepository } from './self-practice-written-grading.repository.js';
 
+const historyCursorSchema = z.object({ submittedAt: z.string().datetime(), id: z.string().uuid() });
+
+export const practiceHistoryQuerySchema = z.object({
+  scope: z.enum(['current', 'history']).default('current'),
+  subjectId: z.string().uuid().optional(),
+  exerciseType: z.enum(['QUIZ', 'WRITTEN']).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  before: z.string().trim().min(1).max(500).optional(),
+}).transform((input, context) => {
+  try {
+    return { ...input, before: input.before ? historyCursorSchema.parse(JSON.parse(Buffer.from(input.before, 'base64url').toString('utf8'))) : undefined };
+  } catch {
+    context.addIssue({ code: 'custom', path: ['before'], message: 'Vị trí lịch sử tự ôn không hợp lệ' });
+    return z.NEVER;
+  }
+});
+
+type PracticeHistoryQuery = z.infer<typeof practiceHistoryQuerySchema>;
+
 export const studentPracticeService = {
+  async listPracticeSessions(studentId: string, input: PracticeHistoryQuery) {
+    const memberships = await prisma.classroomEnrollment.findMany({
+      where: { student_id: studentId },
+      select: { classroom_id: true, left_at: true, classroom: { select: { status: true } } },
+    });
+    const current = memberships.find((item) => item.left_at === null && item.classroom.status === 'ACTIVE');
+    const classIds = new Set<string>();
+    for (const membership of memberships) {
+      const isCurrent = membership.classroom_id === current?.classroom_id;
+      if ((input.scope === 'current' && isCurrent) || (input.scope === 'history' && !isCurrent)) classIds.add(membership.classroom_id);
+    }
+    if (!classIds.size) return { items: [], nextCursor: null };
+    const where: Prisma.SelfPracticeSessionWhereInput = {
+      student_id: studentId, submitted_at: { not: null },
+      classroomSubject: { classroom_id: { in: [...classIds] } },
+    };
+    if (input.subjectId) where.classroom_subject_id = input.subjectId;
+    if (input.exerciseType) where.exercise_type = input.exerciseType;
+    if (input.before) {
+      const date = new Date(input.before.submittedAt);
+      where.OR = [{ submitted_at: { lt: date } }, { submitted_at: date, id: { lt: input.before.id } }];
+    }
+    const rows = await prisma.selfPracticeSession.findMany({
+      where, orderBy: [{ submitted_at: 'desc' }, { id: 'desc' }], take: input.limit + 1,
+      select: {
+        id: true, classroom_subject_id: true, exercise_type: true, difficulty: true, question_count: true,
+        status: true, submitted_at: true, completed_at: true, total_score: true,
+        classroomSubject: { select: { subject: { select: { name: true } }, classroom: { select: { id: true, name: true, academic_year: true } } } },
+        lessons: { select: { lesson: { select: { id: true, title: true } } } },
+        questions: { select: { max_points: true } },
+      },
+    });
+    const page = rows.slice(0, input.limit);
+    const last = page.at(-1);
+    return {
+      items: page.map((row) => ({
+        id: row.id, classroomSubjectId: row.classroom_subject_id,
+        subjectName: row.classroomSubject.subject.name, classroom: { id: row.classroomSubject.classroom.id, name: row.classroomSubject.classroom.name, academicYear: row.classroomSubject.classroom.academic_year },
+        exerciseType: row.exercise_type, difficulty: row.difficulty, questionCount: row.question_count,
+        status: row.status, submittedAt: row.submitted_at, completedAt: row.completed_at,
+        totalScore: row.status === 'GRADED' && row.total_score !== null ? Number(row.total_score) : null,
+        maxPoints: row.questions.reduce((sum, question) => sum + Number(question.max_points), 0),
+        lessons: row.lessons.map((item) => item.lesson),
+      })),
+      nextCursor: rows.length > input.limit && last?.submitted_at
+        ? Buffer.from(JSON.stringify({ submittedAt: last.submitted_at.toISOString(), id: last.id }), 'utf8').toString('base64url') : null,
+    };
+  },
+
   async createPracticeSession(studentId: string, input: { classroomSubjectId: string; lessonIds: string[]; exerciseType: 'QUIZ' | 'WRITTEN'; difficulty: 'BASIC' | 'INTERMEDIATE' | 'ADVANCED'; questionCount: number }) {
     const membership = await prisma.classroomEnrollment.findFirst({
       where: { student_id: studentId, left_at: null, classroom: { status: 'ACTIVE' } },
@@ -27,28 +98,14 @@ export const studentPracticeService = {
       select: { id: true, title: true },
     });
     if (lessons.length !== input.lessonIds.length) throw new BadRequestError('Chỉ chọn bài đã công bố có học liệu xử lý thành công');
-    const segments = await prisma.materialSegment.findMany({
-      where: {
-        processing_status: 'PROCESSED',
-        materialVersion: {
-          processing_status: 'PROCESSED', published_at: { not: null },
-          material: { status: 'PUBLISHED', lesson_id: { in: input.lessonIds } },
-        },
-      },
-      select: {
-        id: true,
-        content: true,
-        materialVersion: { select: { material: { select: { lesson_id: true, file_name: true } } } },
-      },
-      orderBy: { ordinal: 'asc' },
-    });
+    const segments = await findPublishedSourceSegments({ classroomSubjectId: subject.id, lessonIds: input.lessonIds });
     const draft = await aiDraftProvider.generateDraft({
       exerciseType: input.exerciseType,
       difficulty: input.difficulty,
       questionCount: input.questionCount,
       lessonIds: input.lessonIds,
       teacherInstructions: '',
-      segments: segments.map((segment) => ({ id: segment.id, content: segment.content, lessonId: segment.materialVersion.material.lesson_id, materialTitle: segment.materialVersion.material.file_name })),
+      segments: segments.map((segment) => ({ id: segment.id, content: segment.content, lessonId: segment.lessonId, materialTitle: segment.materialName })),
     });
     if (draft.status !== 'READY') throw new AppError(draft.message ?? 'Dịch vụ AI tạo câu hỏi chưa khả dụng', 503, 'AI_UNAVAILABLE');
     if (draft.questions.length !== input.questionCount) throw new AppError('Dịch vụ AI không trả về đủ câu hỏi hợp lệ', 502, 'AI_INVALID_RESPONSE');
@@ -183,12 +240,16 @@ export const studentPracticeService = {
 
   async getPracticeSession(studentId: string, sessionId: string) {
     const session = await prisma.selfPracticeSession.findFirst({
-      where: { id: sessionId, student_id: studentId },
+      where: { id: sessionId, student_id: studentId, submitted_at: { not: null } },
       include: {
+        classroomSubject: { include: {
+          subject: { select: { name: true } },
+          classroom: { select: { id: true, name: true, academic_year: true, status: true, enrollments: { where: { student_id: studentId, left_at: null }, select: { id: true } } } },
+        } },
         questions: {
           orderBy: { sort_order: 'asc' },
           select: {
-            id: true, prompt: true, options: true, max_points: true, lesson_id: true,
+            id: true, prompt: true, options: true, answer_key: true, max_points: true, lesson_id: true,
             lesson: { select: { id: true, title: true } },
           },
         },
@@ -202,10 +263,15 @@ export const studentPracticeService = {
         },
       },
     });
-    if (!session) throw new NotFoundError('Không tìm thấy phiên tự ôn');
+    if (!session?.submitted_at) throw new NotFoundError('Không tìm thấy phiên tự ôn đã nộp');
     const answersByQuestion = new Map(session.answers.map((answer) => [answer.question_id, answer]));
     return {
       id: session.id,
+      classroomSubjectId: session.classroom_subject_id,
+      subjectName: session.classroomSubject.subject.name,
+      classroom: { id: session.classroomSubject.classroom.id, name: session.classroomSubject.classroom.name, academicYear: session.classroomSubject.classroom.academic_year },
+      canRetry: session.exercise_type === 'WRITTEN' && session.status === 'FAILED' && session.classroomSubject.classroom.status === 'ACTIVE' && session.classroomSubject.classroom.enrollments.length > 0,
+      maxPoints: session.questions.reduce((sum, question) => sum + Number(question.max_points), 0),
       status: session.status,
       exerciseType: session.exercise_type,
       difficulty: session.difficulty,
@@ -219,6 +285,7 @@ export const studentPracticeService = {
           id: question.id,
           prompt: question.prompt,
           options: question.options,
+          correctAnswer: session.exercise_type === 'QUIZ' && session.status === 'GRADED' ? question.answer_key : null,
           lesson: question.lesson,
           maxPoints: Number(question.max_points),
           answer: answer?.answer ?? null,

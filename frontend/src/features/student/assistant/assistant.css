@@ -296,6 +296,25 @@
   gap: 10px;
 }
 
+.student-chat-composer .student-chat-send {
+  flex: 0 0 auto;
+  min-height: 44px;
+  border: 1px solid transparent;
+  background: var(--ec-iris, #5a4fcf);
+  color: #fffcf5;
+  white-space: nowrap;
+}
+
+.student-chat-composer .student-chat-send:hover:not(:disabled) {
+  background: #483dc0;
+}
+
+.student-chat-composer .student-chat-send:disabled {
+  background: var(--ec-iris, #5a4fcf);
+  color: #fffcf5;
+  opacity: 0.65;
+}
+
 .student-chat-composer-footer small {
   flex: 1;
   min-width: 160px;

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { PracticePage } from '../../../../../../frontend/src/features/student/practice/PracticePage'
 
 vi.mock('../../../../../../frontend/src/lib/api/useApiData', () => ({
-  useApiData: () => ({ data: { current: { subjects: [{ id: 'subject-1', name: 'Lịch sử', lessons: [] }] } }, loading: false, error: '' }),
+  useApiData: () => ({ data: { history: [], current: { classroom: { id: 'class', name: '11A', status: 'ACTIVE' }, subjects: [{ id: 'subject-1', name: 'Lịch sử', lessons: [] }] } }, loading: false, error: '' }),
 }))
 vi.mock('../../../../../../frontend/src/features/student/useStudentScenario', () => ({
   useStudentScenario: () => ({ scenario: 'current' }),

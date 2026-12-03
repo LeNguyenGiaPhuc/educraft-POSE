@@ -9,10 +9,10 @@ export function StudentScenarioControl({ workspace: data, scenario, onScenarioCh
 }) {
   if (!data) return null
   return <label className="student-scenario">Phạm vi lớp
-    <select value={scenario === 'history-only' ? 'history' : data.current ? 'current' : 'unassigned'} onChange={(event) => onScenarioChange(event.target.value === 'history' ? 'history-only' : 'current')}>
+    <select value={scenario === 'history-only' ? 'history' : data.current ? 'current' : 'unassigned'} title={scenario === 'history-only' ? 'Lớp đã học · chỉ xem' : data.current ? `Lớp hiện tại · ${data.current.classroom.name}` : 'Chưa có lớp hiện tại'} onChange={(event) => onScenarioChange(event.target.value === 'history' ? 'history-only' : 'current')}>
       {data.current && <option value="current">Lớp hiện tại · {data.current.classroom.name}</option>}
       {data.history.length > 0 && <option value="history">Lớp đã học · chỉ xem</option>}
-      {!data.current && !data.history.length && <option value="unassigned">Chưa được phân lớp</option>}
+      {!data.current && <option value="unassigned">Chưa có lớp hiện tại</option>}
     </select>
   </label>
 }

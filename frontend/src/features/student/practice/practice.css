@@ -217,3 +217,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+.practice-history-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.practice-history { display: grid; gap: 18px; padding: 24px; }
+.practice-history-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; }
+.practice-history-card { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 18px; border: 1px solid var(--student-border); border-radius: 16px; color: var(--student-ink); background: var(--student-surface); overflow-wrap: anywhere; }
+.practice-history-card:hover { border-color: var(--student-iris); }
+.practice-history-card small { color: var(--student-muted); }
+.practice-review-options { display: grid; gap: 8px; list-style: none; padding: 0; }
+.practice-review-options li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--student-border); border-radius: 10px; }
+.practice-review-options li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.practice-review-options strong { font-size: 13px; }
+@media (max-width: 600px) { .practice-history-filters { grid-template-columns: 1fr; } .practice-history { padding: 18px; } }

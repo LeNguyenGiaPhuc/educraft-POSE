@@ -12,8 +12,10 @@ export function SubjectsPage() {
   const { scenario, setScenario } = useStudentScenario(data)
   const [params, setParams] = useSearchParams()
   const scope = scenario === 'history-only' || params.get('class') === 'history' ? 'history' : 'current'
-  const membership = scope === 'history' ? data?.history[0] : data?.current
-  const subjects = membership?.subjects ?? []
+  const memberships = scope === 'history' ? data?.history ?? [] : data?.current ? [data.current] : []
+  const subjects = memberships.flatMap((membership) => membership.subjects.map((subject) => ({
+    ...subject, classroomName: membership.classroom.name, academicYear: membership.classroom.academicYear,
+  })))
 
   function changeScope(next: 'current' | 'history') {
     const updated = new URLSearchParams(params)
@@ -46,7 +48,7 @@ export function SubjectsPage() {
         <>
           <div className="subject-scope-row">
             <div>
-              <span>{scope === 'history' ? `Lớp đã học · ${membership?.classroom.name ?? ''}` : `Lớp hiện tại · ${membership?.classroom.name ?? ''}`}</span>
+              <span>{scope === 'history' ? `Lớp đã học · ${memberships.length} lớp` : `Lớp hiện tại · ${data?.current?.classroom.name ?? ''}`}</span>
               <h2>{subjects.length} môn học</h2>
             </div>
             {scenario === 'current' && data?.history.length ? (
@@ -69,7 +71,7 @@ export function SubjectsPage() {
                     <span className="subject-icon"><BookOpen aria-hidden="true" size={20} /></span>
                     <span className="subject-card-copy">
                       <strong>{subject.name}</strong>
-                      <small>{subject.lessons.length} bài học · {subject.teacher?.name ?? 'Chưa phân công giáo viên'}</small>
+                      <small>{scope === 'history' && `${subject.classroomName} · ${subject.academicYear} · `}{subject.lessons.length} bài học · {subject.teacher?.name ?? 'Chưa phân công giáo viên'}</small>
                     </span>
                     <ArrowRight aria-hidden="true" className="subject-arrow" size={18} />
                   </Link>

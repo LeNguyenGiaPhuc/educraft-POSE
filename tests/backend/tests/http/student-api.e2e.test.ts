@@ -6,6 +6,7 @@ import { studentService } from '../../../../backend/src/modules/student/student.
 import { studentCalendarService } from '../../../../backend/src/modules/student/student-calendar.service.js';
 import { studentPracticeService } from '../../../../backend/src/modules/student/student-practice.service.js';
 import { studentNotebookService } from '../../../../backend/src/modules/student/student-notebook.service.js';
+import { studentSourceService } from '../../../../backend/src/modules/student/student-source.service.js';
 import { studentChatService } from '../../../../backend/src/modules/student/student-chat.service.js';
 
 describe('Student API (E2E)', () => {
@@ -65,9 +66,46 @@ describe('Student API (E2E)', () => {
     expect(response.status).toBe(403);
   });
 
+  it.each(['', '/download'])('protects source endpoints from Teacher access: %s', async (suffix) => {
+    vi.spyOn(sessionService, 'resolveSession').mockResolvedValue(teacher);
+    const response = await request(app).get(`/api/v1/student/sources/${questionId}${suffix}`).set('Cookie', ['educraft_session=mock_cookie']);
+    expect(response.status).toBe(403);
+  });
+
   describe('authenticated as STUDENT', () => {
     beforeEach(() => {
       vi.spyOn(sessionService, 'resolveSession').mockResolvedValue(student);
+    });
+
+    it('validates source identifiers before calling the resolver', async () => {
+      const read = vi.spyOn(studentSourceService, 'readSource');
+      const response = await request(app).get('/api/v1/student/sources/invalid').set('Cookie', ['educraft_session=mock_cookie']);
+      expect(response.status).toBe(400);
+      expect(read).not.toHaveBeenCalled();
+    });
+
+    it('downloads the exact cited version as a private Vietnamese attachment', async () => {
+      const download = vi.spyOn(studentSourceService, 'downloadSource').mockResolvedValue({
+        buffer: Buffer.from('V1 evidence'), fileName: 'Đại Việt.pdf', mimeType: 'application/pdf',
+      });
+      const response = await request(app).get(`/api/v1/student/sources/${questionId}/download`).set('Cookie', ['educraft_session=mock_cookie']);
+      expect(response.status).toBe(200);
+      expect(response.headers['content-type']).toContain('application/pdf');
+      expect(response.headers['content-disposition']).toContain(encodeURIComponent('Đại Việt.pdf'));
+      expect(response.headers['cache-control']).toBe('private, no-store');
+      expect(response.body.toString()).toBe('V1 evidence');
+      expect(download).toHaveBeenCalledWith(student.id, questionId);
+    });
+
+    it('lists submitted practice for the authenticated student with validated filters', async () => {
+      const list = vi.spyOn(studentPracticeService, 'listPracticeSessions').mockResolvedValue({ items: [], nextCursor: null });
+      const response = await request(app).get('/api/v1/student/practice-sessions?scope=history&exerciseType=WRITTEN').set('Cookie', ['educraft_session=mock_cookie']);
+      expect(response.status).toBe(200);
+      expect(list).toHaveBeenCalledWith(student.id, expect.objectContaining({ scope: 'history', exerciseType: 'WRITTEN', limit: 20 }));
+      list.mockClear();
+      const invalid = await request(app).get('/api/v1/student/practice-sessions?before=invalid').set('Cookie', ['educraft_session=mock_cookie']);
+      expect(invalid.status).toBe(400);
+      expect(list).not.toHaveBeenCalled();
     });
 
     it('sends a private attachment with its Vietnamese filename', async () => {

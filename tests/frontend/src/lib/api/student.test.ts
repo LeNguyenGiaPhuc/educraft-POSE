@@ -42,3 +42,23 @@ describe('Student API uses the shared HTTP client', () => {
     expect((request.headers as Headers).has('Content-Type')).toBe(false)
   })
 })
+
+it('reads and downloads an exact source through the shared authenticated client', async () => {
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify({ data: { segmentId: 's1', version: { number: 1 } } }), { headers: { 'content-type': 'application/json' } }))
+    .mockResolvedValueOnce(new Response('V1', { headers: { 'content-type': 'application/pdf', 'content-disposition': "attachment; filename*=UTF-8''%C4%90%E1%BA%A1i%20Vi%E1%BB%87t.pdf" } }))
+  vi.stubGlobal('fetch', fetchMock)
+  await expect(studentApi.source('s1')).resolves.toMatchObject({ segmentId: 's1', version: { number: 1 } })
+  const download = await studentApi.downloadSource('s1')
+  expect(await download.blob.text()).toBe('V1')
+  expect(download.fileName).toBe('Đại Việt.pdf')
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/v1/student/sources/s1', '/api/v1/student/sources/s1/download'])
+  expect(fetchMock.mock.calls.every(([, options]) => options.credentials === 'include')).toBe(true)
+})
+
+it('serializes self-practice history filters and cursors through the shared client', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { items: [], nextCursor: null } }), { headers: { 'content-type': 'application/json' } }))
+  vi.stubGlobal('fetch', fetchMock)
+  await studentApi.practiceHistory({ scope: 'history', subjectId: 'cs', exerciseType: 'WRITTEN', before: 'cursor' })
+  expect(fetchMock).toHaveBeenCalledWith('/api/v1/student/practice-sessions?scope=history&subjectId=cs&exerciseType=WRITTEN&before=cursor', expect.objectContaining({ credentials: 'include' }))
+})

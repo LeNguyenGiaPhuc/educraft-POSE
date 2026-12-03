@@ -1,0 +1,20 @@
+.student-source-dialog {
+  display: grid;
+  gap: 12px;
+  padding: 20px 24px 24px;
+  line-height: 1.55;
+}
+
+.student-source-dialog h3,
+.student-source-dialog p,
+.student-source-dialog blockquote { margin: 0; overflow-wrap: anywhere; }
+.student-source-dialog h3 { font-size: 18px; }
+.student-source-dialog p { color: var(--student-muted); }
+.student-source-dialog blockquote {
+  white-space: pre-wrap;
+  padding: 16px;
+  border: 1px solid var(--student-border);
+  border-radius: 12px;
+  background: var(--student-paper);
+}
+.student-source-dialog button { justify-self: start; }

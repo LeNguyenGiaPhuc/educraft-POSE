@@ -1,11 +1,22 @@
 import { apiDownload, apiRequest, type RequestOptions } from './client'
 
+export type StudentSourceView = {
+  segmentId: string
+  lesson: { id: string; title: string }
+  material: { id: string; name: string }
+  version: { id: string; number: number }
+  position: { type: string; index: number; label: string }
+  content: string
+}
+
 async function requestStudent<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await apiRequest<T>(path, options)
   return response.data
 }
 
 export const studentApi = {
+  source: (segmentId: string) => requestStudent<StudentSourceView>(`/student/sources/${encodeURIComponent(segmentId)}`),
+  downloadSource: (segmentId: string) => apiDownload(`/student/sources/${encodeURIComponent(segmentId)}/download`),
   workspace: () => requestStudent<StudentWorkspace>('/student/workspace'),
   lesson: (id: string) => requestStudent<StudentLesson>(`/student/lessons/${encodeURIComponent(id)}`),
   downloadMaterial: (lessonId: string, materialId: string) => apiDownload(`/student/lessons/${encodeURIComponent(lessonId)}/materials/${encodeURIComponent(materialId)}/download`),
@@ -29,6 +40,13 @@ export const studentApi = {
   submitPracticeSession: (sessionId: string, answers: Array<{ questionId: string; answer: string }>) => requestStudent<{ id: string; status: string; totalScore: number | string | null; answers: number }>(`/student/practice-sessions/${encodeURIComponent(sessionId)}/submissions`, {
     method: 'POST', body: { answers },
   }),
+  practiceHistory: (input: StudentPracticeHistoryQuery) => {
+    const params = new URLSearchParams({ scope: input.scope })
+    if (input.subjectId) params.set('subjectId', input.subjectId)
+    if (input.exerciseType) params.set('exerciseType', input.exerciseType)
+    if (input.before) params.set('before', input.before)
+    return requestStudent<StudentPracticeHistoryPage>(`/student/practice-sessions?${params}`)
+  },
   practiceSession: (sessionId: string) => requestStudent<StudentPracticeSessionView>(`/student/practice-sessions/${encodeURIComponent(sessionId)}`),
   retryPracticeGrading: (sessionId: string) => requestStudent<{ id: string; status: 'PENDING' }>(`/student/practice-sessions/${encodeURIComponent(sessionId)}/grading/retry`, {
     method: 'POST',
@@ -110,7 +128,7 @@ export type StudentActivity = {
   notebookCheck?: { criteria: Array<{ id: string; content: string }>; periods: Array<{ id: string; period_no: number; due_at: string; closed_at: string | null; submissions: Array<{ id: string; status: string; submitted_at: string; files: Array<{ id: string; mime_type: string; byte_size: number | string; sort_order: number }>; assessment: { reviewed_at: string; evaluator: { full_name: string }; results: Array<{ criterion: { content: string }; status: string; note: string | null }> } | null }> }> } | null
   classroomSubject: { classroom: { id: string; name: string }; subject: { id: string; name: string } }
 }
-export type StudentCitation = { excerpt: string | null; segment: { id: string; position_label: string; materialVersion: { version_no: number; material: { file_name: string; lesson_id: string } } } }
+export type StudentCitation = { excerpt: string | null; segment: { id: string; position_label: string; materialVersion: { file_name?: string | null; version_no: number; material: { file_name: string; lesson_id: string } } } }
 export type StudentResults = {
   exercises: Array<{
     id: string; submitted_at: string; grading_status: string; total_score: number | string | null
@@ -124,14 +142,16 @@ export type StudentResults = {
   }>
   notebooks: Array<{
     id: string; submitted_at: string
-    period: { activity: { activity: { title: string; classroomSubject: { classroom: { id: string; name: string }; subject: { id: string; name: string } } }; criteria: Array<{ id: string; content: string }> } }
+    period: { id: string; period_no: number; activity: { activity_id: string; activity: { title: string; classroom_subject_id: string; classroomSubject: { classroom: { id: string; name: string }; subject: { id: string; name: string } } }; criteria: Array<{ id: string; content: string }> } }
     assessment: { reviewed_at: string; teacher_comment: string | null; evaluator: { full_name: string }; results: Array<{ status: string; note: string | null; criterion: { id: string; content: string } }> } | null
   }>
 }
 export type StudentProfile = {
   points: Array<{
-    id: string; classroom_subject_id: string; lesson_id: string; stream: 'ASSIGNED' | 'SELF_PRACTICE'; earned_points: number | string; max_points: number | string; occurred_at: string
+    id: string; self_practice_session_id?: string | null; exercise_submission_id?: string | null; classroom_subject_id: string; lesson_id: string; stream: 'ASSIGNED' | 'SELF_PRACTICE'; earned_points: number | string; max_points: number | string; occurred_at: string
     lesson: { id: string; title: string }
+    exerciseSubmission?: { activity: { exercise_type: 'QUIZ' | 'WRITTEN'; activity: { title: string } } } | null
+    practiceSession?: { exercise_type: 'QUIZ' | 'WRITTEN' } | null
     classroomSubject: { id: string; classroom_id: string; classroom: { id: string; name: string }; subject: { id: string; name: string } }
   }>
   progress: Array<{ lesson_id: string; stream: 'ASSIGNED' | 'SELF_PRACTICE'; has_difficulty: boolean; lesson: { id: string; title: string; classroom_subject_id: string } }>
@@ -198,6 +218,7 @@ export type StudentPracticeSession = {
 export type StudentPracticeSessionStatus = 'PENDING' | 'PROCESSING' | 'GRADED' | 'FAILED'
 
 export type StudentPracticeAnswerResult = {
+  correctAnswer?: string | null
   id: string
   prompt: string
   options: unknown
@@ -211,6 +232,11 @@ export type StudentPracticeAnswerResult = {
 }
 
 export type StudentPracticeSessionView = {
+  classroomSubjectId?: string
+  subjectName?: string
+  classroom?: { id: string; name: string; academicYear: string }
+  canRetry?: boolean
+  maxPoints?: number
   id: string
   status: StudentPracticeSessionStatus
   exerciseType: 'QUIZ' | 'WRITTEN'
@@ -221,3 +247,27 @@ export type StudentPracticeSessionView = {
   totalScore: number | null
   questions: StudentPracticeAnswerResult[]
 }
+
+export type StudentPracticeHistoryQuery = {
+  scope: 'current' | 'history'
+  subjectId?: string
+  exerciseType?: 'QUIZ' | 'WRITTEN'
+  before?: string
+}
+
+export type StudentPracticeHistoryItem = {
+  id: string
+  classroomSubjectId: string
+  subjectName: string
+  classroom: { id: string; name: string; academicYear: string }
+  exerciseType: 'QUIZ' | 'WRITTEN'
+  difficulty: string
+  questionCount: number
+  status: StudentPracticeSessionStatus
+  submittedAt: string
+  completedAt: string | null
+  totalScore: number | null
+  maxPoints: number
+  lessons: Array<{ id: string; title: string }>
+}
+export type StudentPracticeHistoryPage = { items: StudentPracticeHistoryItem[]; nextCursor: string | null }

@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { recordLessonScoreAndRefreshProgress } from '../progress/lesson-progress.repository.js';
 import { enqueueJob, retryFailedJob } from '../automation/automation-job.repository.js';
-import { ConflictError, NotFoundError } from '../../shared/errors/app-error.js';
+import { ConflictError, NotFoundError, ForbiddenError } from '../../shared/errors/app-error.js';
 
 const PROCESSING_LEASE_MS = 5 * 60_000;
 
@@ -26,7 +26,7 @@ export const selfPracticeWrittenGradingRepository = {
       `);
       const session = await tx.selfPracticeSession.findFirst({
         where: { id: sessionId, student_id: studentId },
-        select: { id: true, status: true, exercise_type: true, submitted_at: true },
+        select: { id: true, status: true, exercise_type: true, submitted_at: true, classroom_subject_id: true },
       });
       if (!session) throw new NotFoundError('Không tìm thấy phiên tự ôn');
       if (session.exercise_type !== 'WRITTEN' || !session.submitted_at) {
@@ -35,6 +35,12 @@ export const selfPracticeWrittenGradingRepository = {
       if (session.status !== 'FAILED') {
         throw new ConflictError('Chỉ có thể chấm lại phiên tự luận đã lỗi');
       }
+
+      const currentMembership = await tx.classroomEnrollment.findFirst({
+        where: { student_id: studentId, left_at: null, classroom: { status: 'ACTIVE', classroomSubjects: { some: { id: session.classroom_subject_id } } } },
+        select: { id: true },
+      });
+      if (!currentMembership) throw new ForbiddenError('Chỉ có thể yêu cầu chấm lại bài tự ôn của lớp hiện tại');
 
       const dedupeKey = `self-practice-written-grading:${sessionId}`;
       const requeued = await retryFailedJob(tx, dedupeKey, now);

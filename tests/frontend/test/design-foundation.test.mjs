@@ -508,3 +508,14 @@ test('the application imports the scoped foundation after the existing styles', 
   assert.ok(roleStyles >= 0, 'role refinement import must remain')
   assert.ok(foundationStyles > roleStyles, 'foundation must load after role refinement')
 })
+
+test('chat send action has visible colors outside the student page token scope', () => {
+  const css = readFileSync(join(frontendRoot, 'src/features/student/assistant/assistant.css'), 'utf8')
+  const drawer = readFileSync(join(frontendRoot, 'src/features/student/assistant/StudentAssistantDrawer.tsx'), 'utf8')
+  assert.match(drawer, /className="student-action student-chat-send"/)
+  const sendStyle = css.match(/\.student-chat-composer \.student-chat-send\s*\{([^}]+)\}/)?.[1]
+  assert.ok(sendStyle, 'send button owns its styles outside .student-page')
+  assert.match(sendStyle, /background:\s*var\(--ec-iris,\s*#5a4fcf\)/)
+  assert.match(sendStyle, /color:\s*#fffcf5/)
+  assert.match(sendStyle, /min-height:\s*44px/)
+})

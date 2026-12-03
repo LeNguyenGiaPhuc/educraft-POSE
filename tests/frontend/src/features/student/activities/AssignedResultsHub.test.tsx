@@ -258,3 +258,13 @@ describe('Student unified Assigned & Results views', () => {
     expect(notebookResultHtml).not.toContain('NEEDS_SUPPLEMENTATION')
   })
 })
+
+it('opens an explicitly selected notebook result from the URL and rejects an unavailable result', () => {
+  mockUseApiData.mockImplementation((path: string) => ({ data: path === '/student/results' ? resultsFixture : workspaceFixture, loading: false, error: '' }));
+  const selected = renderToStaticMarkup(<MemoryRouter initialEntries={['/student/activities?view=results&result=notebook:nb-res-1&from=progress&returnSubject=all']}><ResultsPanel historyScope={false} workspace={workspaceFixture} /></MemoryRouter>);
+  expect(selected).toContain('Về tiến độ học tập');
+  expect(selected).toContain('Giáo viên đánh giá:');
+  const missing = renderToStaticMarkup(<MemoryRouter initialEntries={['/student/activities?view=results&result=exercise:missing']}><ResultsPanel historyScope={false} workspace={workspaceFixture} /></MemoryRouter>);
+  expect(missing).toContain('Không tìm thấy kết quả trong phạm vi này');
+  expect(missing).not.toContain('result-answers');
+});
