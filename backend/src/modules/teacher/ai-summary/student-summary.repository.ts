@@ -1,6 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../lib/prisma.js';
 import { retryFailedJob } from '../../automation/automation-job.repository.js';
+import { requireAssignedSubjectForMutation, assertCurrentSummaryContext } from '../access/teacher-subject.policy.js';
+import { NotFoundError } from '../../../shared/errors/app-error.js';
 
 function jsonArray(value: Prisma.JsonValue): unknown[] {
   return Array.isArray(value) ? value : [];
@@ -23,8 +25,12 @@ export const studentSummaryRepository = {
     });
   },
 
-  async retryFailed(studentId: string, classroomSubjectId: string, now: Date) {
+  async retryFailed(studentId: string, classroomSubjectId: string, now: Date, actorId: string) {
     return prisma.$transaction(async (tx) => {
+      const context = await requireAssignedSubjectForMutation(tx, actorId, classroomSubjectId);
+      assertCurrentSummaryContext(context);
+      const enrollment = await tx.classroomEnrollment.findFirst({ where: { student_id: studentId, classroom_id: context.classroomId }, select: { id: true } });
+      if (!enrollment) throw new NotFoundError('Không tìm thấy học sinh trong lớp được phân công');
       const record = await tx.studentSubjectAISummary.findUnique({
         where: {
           student_id_classroom_subject_id: {

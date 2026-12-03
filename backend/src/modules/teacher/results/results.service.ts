@@ -1,7 +1,5 @@
 import { BadRequestError, NotFoundError } from '../../../shared/errors/app-error.js';
-import { env } from '../../../config/env.js';
-import { normalizeAcademicYear } from '../../../shared/academic-year.js';
-import { requireAssignedSubject } from '../access/teacher-subject.policy.js';
+import { requireAssignedSubject, assertCurrentSummaryContext } from '../access/teacher-subject.policy.js';
 import type { AssignedSubjectContext } from '../access/teacher-subject.policy.js';
 import { resultsRepository } from './results.repository.js';
 import { resultsAnalyticsRepository } from './results-analytics.repository.js';
@@ -11,6 +9,12 @@ import type { PromptTopicsQuery, StatisticsQuery, SubmissionQuery } from './resu
 type ExerciseSubmissionResult = NonNullable<
   Awaited<ReturnType<typeof resultsRepository.findExerciseSubmissionResult>>
 >;
+
+async function requireCurrentSummarySubject(actorId: string, classroomSubjectId: string) {
+  const context = await requireAssignedSubject(actorId, classroomSubjectId);
+  assertCurrentSummaryContext(context);
+  return context;
+}
 type NotebookSubmissionResult = NonNullable<
   Awaited<ReturnType<typeof resultsRepository.findNotebookSubmissionResult>>
 >;
@@ -389,13 +393,7 @@ export const resultsService = {
   },
 
   async getPromptTopics(actorId: string, classroomSubjectId: string, query: PromptTopicsQuery) {
-    const context = await requireAssignedSubject(actorId, classroomSubjectId);
-    if (context.classroomStatus !== 'ACTIVE') {
-      throw new BadRequestError('Chỉ có thể xem tổng hợp chủ đề của lớp đang hoạt động');
-    }
-    if (normalizeAcademicYear(context.academicYear) !== env.CURRENT_ACADEMIC_YEAR) {
-      throw new NotFoundError('Không tìm thấy phạm vi chủ đề học tập hiện tại');
-    }
+    const context = await requireCurrentSummarySubject(actorId, classroomSubjectId);
 
     if (query.studentId) {
       const enrollment = await resultsAnalyticsRepository.findStudentInClassroom(
@@ -431,7 +429,7 @@ export const resultsService = {
   },
 
   async getStudentAiSummary(actorId: string, classroomSubjectId: string, studentId: string) {
-    const context = await requireAssignedSubject(actorId, classroomSubjectId);
+    const context = await requireCurrentSummarySubject(actorId, classroomSubjectId);
     const enrollment = await resultsAnalyticsRepository.findStudentInClassroom(context.classroomId, studentId);
     if (!enrollment) throw new NotFoundError('Không tìm thấy học sinh trong lớp được phân công');
     const record = await studentSummaryRepository.find(studentId, context.classroomSubjectId);
@@ -456,10 +454,10 @@ export const resultsService = {
   },
 
   async retryStudentAiSummary(actorId: string, classroomSubjectId: string, studentId: string) {
-    const context = await requireAssignedSubject(actorId, classroomSubjectId);
+    const context = await requireCurrentSummarySubject(actorId, classroomSubjectId);
     const enrollment = await resultsAnalyticsRepository.findStudentInClassroom(context.classroomId, studentId);
     if (!enrollment) throw new NotFoundError('Không tìm thấy học sinh trong lớp được phân công');
-    const result = await studentSummaryRepository.retryFailed(studentId, context.classroomSubjectId, new Date());
+    const result = await studentSummaryRepository.retryFailed(studentId, context.classroomSubjectId, new Date(), actorId);
     if (!result) throw new NotFoundError('Chưa có bản tổng hợp AI cho học sinh này');
     if (result.status === 'READY') throw new BadRequestError('Bản tổng hợp AI không ở trạng thái lỗi');
     return result;

@@ -23,6 +23,20 @@ describe('ResultsService', () => {
     vi.restoreAllMocks();
   });
 
+  it.each(['ARCHIVED', 'OLD_YEAR'])('rejects summary reads and retries outside the current scope: %s', async (scope) => {
+    vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({
+      ...context, classroomStatus: scope === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE',
+      academicYear: scope === 'OLD_YEAR' ? '2025-2026' : context.academicYear,
+    });
+    vi.spyOn(resultsAnalyticsRepository, 'findStudentInClassroom').mockResolvedValue({ student: { id: 's' } } as never);
+    const read = vi.spyOn(studentSummaryRepository, 'find').mockResolvedValue(null);
+    const retry = vi.spyOn(studentSummaryRepository, 'retryFailed').mockResolvedValue({ status: 'PENDING', requestedVersion: 1 });
+    await expect(resultsService.getStudentAiSummary('t', 'cs', 's')).rejects.toThrow();
+    await expect(resultsService.retryStudentAiSummary('t', 'cs', 's')).rejects.toThrow();
+    expect(read).not.toHaveBeenCalled();
+    expect(retry).not.toHaveBeenCalled();
+  });
+
   it('returns statistics in the assigned subject scope', async () => {
     vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
     vi.spyOn(resultsAnalyticsRepository, 'findStatistics').mockResolvedValue({
@@ -207,7 +221,7 @@ describe('ResultsService', () => {
 
     await expect(resultsService.retryStudentAiSummary('teacher-1', 'cs-1', 'student-1'))
       .resolves.toEqual({ status: 'PENDING', requestedVersion: 3 });
-    expect(retry).toHaveBeenCalledWith('student-1', 'cs-1', expect.any(Date));
+    expect(retry).toHaveBeenCalledWith('student-1', 'cs-1', expect.any(Date), 'teacher-1');
   });
 
   it('uses the current-class roster when an activity is selected', async () => {

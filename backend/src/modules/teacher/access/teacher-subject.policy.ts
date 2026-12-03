@@ -1,6 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../lib/prisma.js';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../../../shared/errors/app-error.js';
+import { env } from '../../../config/env.js';
+import { normalizeAcademicYear } from '../../../shared/academic-year.js';
 
 export interface AssignedSubjectContext {
   classroomSubjectId: string;
@@ -16,6 +18,13 @@ export interface AssignedSubjectContext {
 
 export interface RequireAssignedSubjectOptions {
   allowArchived?: boolean;
+}
+
+export function assertCurrentSummaryContext(context: AssignedSubjectContext): void {
+  if (context.classroomStatus !== 'ACTIVE') throw new BadRequestError('Chỉ có thể xem tổng hợp chủ đề của lớp đang hoạt động');
+  if (normalizeAcademicYear(context.academicYear) !== env.CURRENT_ACADEMIC_YEAR) {
+    throw new NotFoundError('Không tìm thấy phạm vi chủ đề học tập hiện tại');
+  }
 }
 
 export async function requireAssignedSubject(
