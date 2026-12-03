@@ -27,11 +27,13 @@ export type TeacherLessonSummary = {
 export type TeacherLessonMutation = Omit<TeacherLessonSummary, 'materials'>
 
 export type TeacherMaterialVersion = {
+  fileName?: string
   id: string
   versionNo: number
   mimeType: string
   byteSize: string
   processingStatus: TeacherMaterialProcessingStatus
+  publishedAt?: string | null
   uploadedAt: string
   segments: TeacherMaterialSegment[]
 }
@@ -70,6 +72,7 @@ export type TeacherMaterialUploadResult = {
 }
 
 export type TeacherMaterialVersionUploadResult = {
+  fileName?: string
   id: string
   materialId: string
   versionNo: number

@@ -1,3 +1,4 @@
+import { findPublishedSourceSegments } from '../../learning-sources/learning-source.repository.js';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../lib/prisma.js';
 import { enqueueDeadlineCloseJob } from '../../automation/deadline-jobs.js';
@@ -111,40 +112,11 @@ export const activityRepository = {
       }
 
       const selectedLessonIds = new Set(selectedLessons.map((lesson) => lesson.id));
-      const segments = await tx.materialSegment.findMany({
-        where: {
-          processing_status: 'PROCESSED',
-          materialVersion: {
-            processing_status: 'PROCESSED',
-            material: {
-              status: 'PUBLISHED',
-              lesson: { classroom_subject_id: classroomSubjectId, status: 'PUBLISHED' },
-            },
-          },
-        },
-        select: {
-          id: true,
-          content: true,
-          materialVersion: {
-            select: {
-              id: true,
-              material: { select: { lesson_id: true, active_version_id: true } },
-            },
-          },
-        },
-      });
+      const segments = await findPublishedSourceSegments({ classroomSubjectId, lessonIds: input.lessonIds }, tx);
       validateExerciseQuestionShape(input.exerciseType, input.questions);
-
-      const eligibleSegments: EligibleActivitySegment[] = segments
-        .filter((segment) =>
-          selectedLessonIds.has(segment.materialVersion.material.lesson_id) &&
-          segment.materialVersion.material.active_version_id === segment.materialVersion.id
-        )
-        .map((segment) => ({
-          id: segment.id,
-          content: segment.content,
-          lessonId: segment.materialVersion.material.lesson_id,
-        }));
+      const eligibleSegments: EligibleActivitySegment[] = segments.map(segment => ({
+        id: segment.id, content: segment.content, lessonId: segment.lessonId,
+      }));
 
       requireQuestionCitations(input.exerciseType, input.questions);
       validateQuestionSources(input.questions, selectedLessonIds, eligibleSegments);
@@ -416,35 +388,9 @@ export const activityRepository = {
       }
 
       const selectedLessonIds = new Set(selectedLessons.map((lesson) => lesson.id));
-      const eligibleSegments: EligibleActivitySegment[] = (await tx.materialSegment.findMany({
-        where: {
-          processing_status: 'PROCESSED',
-          materialVersion: {
-            processing_status: 'PROCESSED',
-            material: {
-              status: 'PUBLISHED',
-              lesson: {
-                id: { in: input.lessonIds },
-                classroom_subject_id: existing.classroom_subject_id,
-                status: 'PUBLISHED',
-              },
-            },
-          },
-        },
-        select: {
-          id: true,
-          content: true,
-          materialVersion: {
-            select: {
-              id: true,
-              material: { select: { lesson_id: true, active_version_id: true } },
-            },
-          },
-        },
-      })).filter((segment) => segment.materialVersion.material.active_version_id === segment.materialVersion.id).map((segment) => ({
-        id: segment.id,
-        content: segment.content,
-        lessonId: segment.materialVersion.material.lesson_id,
+      const sources = await findPublishedSourceSegments({ classroomSubjectId: existing.classroom_subject_id, lessonIds: input.lessonIds }, tx);
+      const eligibleSegments: EligibleActivitySegment[] = sources.map(segment => ({
+        id: segment.id, content: segment.content, lessonId: segment.lessonId,
       }));
       validateQuestionSources(input.questions, selectedLessonIds, eligibleSegments);
 
@@ -667,38 +613,12 @@ export const activityRepository = {
 
       const selectedLessonIds = new Set(existing.exercise.lessons.map((lesson) => lesson.lesson_id));
       const hasCitations = questions.some((question) => question.citations.length > 0);
-      const eligibleSegments: EligibleActivitySegment[] = hasCitations
-        ? (await tx.materialSegment.findMany({
-            where: {
-              processing_status: 'PROCESSED',
-              materialVersion: {
-                processing_status: 'PROCESSED',
-                material: {
-                  status: 'PUBLISHED',
-                  lesson: {
-                    classroom_subject_id: existing.classroom_subject_id,
-                    status: 'PUBLISHED',
-                    id: { in: Array.from(selectedLessonIds) },
-                  },
-                },
-              },
-            },
-            select: {
-              id: true,
-              content: true,
-              materialVersion: {
-                select: {
-                  id: true,
-                  material: { select: { lesson_id: true, active_version_id: true } },
-                },
-              },
-            },
-          })).filter((segment) => segment.materialVersion.material.active_version_id === segment.materialVersion.id).map((segment) => ({
-            id: segment.id,
-            content: segment.content,
-            lessonId: segment.materialVersion.material.lesson_id,
-          }))
+      const sources = hasCitations
+        ? await findPublishedSourceSegments({ classroomSubjectId: existing.classroom_subject_id, lessonIds: Array.from(selectedLessonIds) }, tx)
         : [];
+      const eligibleSegments: EligibleActivitySegment[] = sources.map((source) => ({
+        id: source.id, content: source.content, lessonId: source.lessonId,
+      }));
       validateQuestionSources(questions, selectedLessonIds, eligibleSegments);
 
       // 1. Delete existing citations & questions

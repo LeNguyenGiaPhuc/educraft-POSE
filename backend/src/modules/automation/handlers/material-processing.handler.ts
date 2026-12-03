@@ -35,7 +35,7 @@ export const materialProcessingHandler: AutomationHandler<MaterialProcessingPayl
     try {
       const result = await defaultAiProcessingProvider.process({
         materialVersionId: version.id,
-        fileName: version.material.file_name,
+        fileName: version.file_name ?? version.material.file_name,
         mimeType: version.mime_type,
         buffer,
       });

@@ -43,3 +43,7 @@ describe('written grading eligibility', () => {
     })).toEqual({ eligible: true, segmentIds: ['segment-1'] });
   });
 });
+
+it('retains a published citation snapshot for accepted work after the material is archived', () => {
+  expect(evaluateWrittenEligibility({ markingCriteria: 'Hai ý', classroomSubjectId: 'subject-1', sources: [{ ...validSource, materialStatus: 'ARCHIVED' }] })).toEqual({ eligible: true, segmentIds: ['segment-1'] });
+});

@@ -31,7 +31,7 @@ describe('materialProcessingHandler', () => {
   });
 
   it('extracts and persists segments for the current material version', async () => {
-    vi.spyOn(materialRepository, 'findVersionForAutomation').mockResolvedValue(currentVersion() as never);
+    vi.spyOn(materialRepository, 'findVersionForAutomation').mockResolvedValue(currentVersion({ file_name: 'Replacement.pdf' }) as never);
     vi.spyOn(materialRepository, 'claimProcessingAttempt').mockResolvedValue('attempt-1');
     const buffer = Buffer.from('pdf');
     vi.spyOn(defaultStorageProvider, 'open').mockResolvedValue(buffer);
@@ -49,7 +49,7 @@ describe('materialProcessingHandler', () => {
 
     expect(defaultAiProcessingProvider.process).toHaveBeenCalledWith({
       materialVersionId: 'ver-1',
-      fileName: 'material.pdf',
+      fileName: 'Replacement.pdf',
       mimeType: 'application/pdf',
       buffer,
     });

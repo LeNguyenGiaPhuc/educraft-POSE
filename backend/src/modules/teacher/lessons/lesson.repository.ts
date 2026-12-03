@@ -125,6 +125,7 @@ export const lessonRepository = {
         teacherId,
         lessonContext.classroom_subject_id
       );
+      await tx.$queryRaw`SELECT id FROM lessons WHERE id = ${id}::uuid FOR UPDATE`;
 
       const activeMaterials = await tx.learningMaterial.findMany({
         where: {
@@ -133,13 +134,15 @@ export const lessonRepository = {
         },
         select: {
           id: true,
-          active_version_id: true,
-          activeVersion: { select: { processing_status: true } },
+          versions: { orderBy: { version_no: 'desc' }, take: 1, select: {
+            id: true, processing_status: true, segments: { take: 1, select: { id: true } },
+          } },
         },
       });
-      const allMaterialsProcessed =
-        activeMaterials.length > 0 &&
-        activeMaterials.every((material) => material.activeVersion?.processing_status === 'PROCESSED');
+      const allMaterialsProcessed = activeMaterials.length > 0 && activeMaterials.every((material) => {
+        const latestVersion = material.versions[0];
+        return latestVersion?.processing_status === 'PROCESSED' && latestVersion.segments.length > 0;
+      });
 
       if (!allMaterialsProcessed) {
         throw new BadRequestError(
@@ -167,9 +170,16 @@ export const lessonRepository = {
         },
       });
 
+      for (const material of activeMaterials) {
+        await tx.learningMaterial.update({
+          where: { id: material.id },
+          data: { active_version_id: material.versions[0].id },
+        });
+      }
+
       await tx.materialVersion.updateMany({
         where: {
-          id: { in: activeMaterials.map((material) => material.active_version_id).filter((id): id is string => id !== null) },
+          id: { in: activeMaterials.map((material) => material.versions[0].id) },
           processing_status: 'PROCESSED',
           published_at: null,
         },

@@ -27,7 +27,8 @@ export function evaluateWrittenEligibility(input: WrittenEligibilityInput): Writ
       source.segmentStatus === 'PROCESSED' &&
       source.versionStatus === 'PROCESSED' &&
       source.publishedAt !== null &&
-      source.materialStatus === 'PUBLISHED' &&
+      // Accepted answers keep their originally published citation after archival.
+      source.materialStatus !== 'DRAFT' &&
       source.sourceClassroomSubjectId === input.classroomSubjectId
     )
     .map((source) => source.segmentId))];

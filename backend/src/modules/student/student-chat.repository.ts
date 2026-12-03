@@ -1,3 +1,4 @@
+import { findPublishedSourceSegments } from '../learning-sources/learning-source.repository.js';
 import { prisma } from '../../lib/prisma.js';
 import { enqueueJob } from '../automation/automation-job.repository.js';
 import type { StudentChatCursor } from './student-chat.schemas.js';
@@ -34,33 +35,11 @@ export const studentChatRepository = {
   },
 
   async findEligibleSources(classroomSubjectId: string) {
-    return prisma.materialSegment.findMany({
-      where: {
-        processing_status: 'PROCESSED',
-        materialVersion: {
-          processing_status: 'PROCESSED',
-          published_at: { not: null },
-          material: {
-            status: 'PUBLISHED',
-            lesson: { status: 'PUBLISHED', classroom_subject_id: classroomSubjectId },
-          },
-        },
-      },
-      take: 80,
-      orderBy: [{ ordinal: 'asc' }, { id: 'asc' }],
-      select: {
-        id: true,
-        content: true,
-        position_label: true,
-        materialVersion: {
-          select: {
-            material: {
-              select: { file_name: true, lesson: { select: { title: true } } },
-            },
-          },
-        },
-      },
-    });
+    const sources = await findPublishedSourceSegments({ classroomSubjectId, limit: 80 });
+    return sources.map(source => ({
+      id: source.id, content: source.content, position_label: source.positionLabel,
+      materialVersion: { material: { file_name: source.materialName, lesson: { title: source.lessonTitle } } },
+    }));
   },
 
   async findSubjectHistory(studentId: string, classroomSubjectId: string) {
@@ -218,6 +197,7 @@ export const studentChatRepository = {
                 position_label: true,
                 materialVersion: {
                   select: {
+                    file_name: true,
                     material: {
                       select: {
                         file_name: true,

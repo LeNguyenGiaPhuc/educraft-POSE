@@ -62,6 +62,7 @@ export const materialRepository = {
         params.teacherId,
         lesson.classroom_subject_id
       );
+      await tx.$queryRaw`SELECT id FROM lessons WHERE id = ${params.lessonId}::uuid FOR UPDATE`;
 
       const material = await tx.learningMaterial.create({
         data: {
@@ -76,6 +77,7 @@ export const materialRepository = {
         data: {
           material_id: material.id,
           version_no: 1,
+          file_name: params.fileName,
           storage_key: params.storageKey,
           mime_type: params.mimeType,
           byte_size: params.byteSize,
@@ -100,6 +102,7 @@ export const materialRepository = {
   async createNewVersion(params: {
     materialId: string;
     teacherId: string;
+    fileName: string;
     storageKey: string;
     mimeType: string;
     byteSize: bigint;
@@ -109,6 +112,7 @@ export const materialRepository = {
         where: { id: params.materialId },
         select: {
           status: true,
+          lesson_id: true,
           lesson: { select: { classroom_subject_id: true } },
         },
       });
@@ -123,6 +127,14 @@ export const materialRepository = {
         params.teacherId,
         material.lesson.classroom_subject_id
       );
+      await tx.$queryRaw`SELECT id FROM lessons WHERE id = ${material.lesson_id}::uuid FOR UPDATE`;
+      const lockedMaterial = await tx.learningMaterial.findUnique({
+        where: { id: params.materialId }, select: { status: true },
+      });
+      if (!lockedMaterial) throw new NotFoundError('Không tìm thấy học liệu');
+      if (lockedMaterial.status === 'ARCHIVED') {
+        throw new BadRequestError('Không thể thêm phiên bản cho học liệu đã lưu trữ');
+      }
 
       const latest = await tx.materialVersion.findFirst({
         where: { material_id: params.materialId },
@@ -136,6 +148,7 @@ export const materialRepository = {
         data: {
           material_id: params.materialId,
           version_no: nextVersionNo,
+          file_name: params.fileName,
           storage_key: params.storageKey,
           mime_type: params.mimeType,
           byte_size: params.byteSize,
@@ -278,8 +291,8 @@ export const materialRepository = {
       }
 
       if (status === 'PROCESSED') {
-        await tx.learningMaterial.update({
-          where: { id: updated.material_id },
+        await tx.learningMaterial.updateMany({
+          where: { id: updated.material_id, status: 'DRAFT' },
           data: { active_version_id: updated.id },
         });
       }
@@ -346,7 +359,7 @@ export const materialRepository = {
         });
         if (latestVersion?.id === versionId) {
           await tx.learningMaterial.updateMany({
-            where: { id: version.material_id, status: { not: 'ARCHIVED' } },
+            where: { id: version.material_id, status: 'DRAFT' },
             data: { active_version_id: versionId },
           });
         }
@@ -370,10 +383,15 @@ export const materialRepository = {
         throw new BadRequestError('Chỉ có thể chọn phiên bản đã xử lý thành công');
       }
 
-      return tx.learningMaterial.update({
-        where: { id: version.material_id },
+      // Processing helpers may prepare drafts; only lesson publication can replace a published version.
+      const promoted = await tx.learningMaterial.updateMany({
+        where: { id: version.material_id, status: 'DRAFT' },
         data: { active_version_id: version.id },
       });
+      if (promoted.count !== 1) {
+        throw new BadRequestError('Học liệu đã công bố chỉ được đổi phiên bản khi công bố cập nhật bài học');
+      }
+      return tx.learningMaterial.findUniqueOrThrow({ where: { id: version.material_id } });
     });
   },
 };

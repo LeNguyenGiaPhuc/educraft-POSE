@@ -11,11 +11,12 @@ type TimelineInput = { limit: number; before?: StudentChatCursor };
 function citationLabel(citation: {
   segment: {
     position_label: string;
-    materialVersion: { material: { file_name: string; lesson: { title: string } } };
+    materialVersion: { file_name?: string | null; material: { file_name: string; lesson: { title: string } } };
   };
 }): string {
-  const material = citation.segment.materialVersion.material;
-  return `${material.lesson.title} · ${material.file_name} · ${citation.segment.position_label}`;
+  const version = citation.segment.materialVersion;
+  const material = version.material;
+  return `${material.lesson.title} · ${version.file_name ?? material.file_name} · ${citation.segment.position_label}`;
 }
 
 export const studentChatService = {

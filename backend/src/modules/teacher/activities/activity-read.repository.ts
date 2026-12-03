@@ -1,3 +1,4 @@
+import { findPublishedSourceSegments } from '../../learning-sources/learning-source.repository.js';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../lib/prisma.js';
 import { exerciseDeadlineSourceKey } from './exercise-deadline-event.repository.js';
@@ -128,40 +129,12 @@ export const activityReadRepository = {
   },
 
   async findEligibleSegments(classroomSubjectId: string, lessonIds: string[]) {
-    const segments = await prisma.materialSegment.findMany({
-      where: {
-        processing_status: 'PROCESSED',
-        materialVersion: {
-          processing_status: 'PROCESSED',
-          material: {
-            status: 'PUBLISHED',
-            lesson: {
-              classroom_subject_id: classroomSubjectId,
-              id: { in: lessonIds },
-              status: 'PUBLISHED',
-            },
-          },
-        },
-      },
-      select: {
-        id: true,
-        content: true,
-        materialVersion: {
-          select: {
-            id: true,
-            material: {
-              select: {
-                id: true,
-                lesson_id: true,
-                active_version_id: true,
-                file_name: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    return segments.filter((segment) => segment.materialVersion.material.active_version_id === segment.materialVersion.id);
+    const sources = await findPublishedSourceSegments({ classroomSubjectId, lessonIds });
+    return sources.map(source => ({
+      id: source.id, content: source.content,
+      materialVersion: { id: source.versionId, material: {
+        id: source.materialId, lesson_id: source.lessonId, active_version_id: source.versionId, file_name: source.materialName,
+      } },
+    }));
   },
 };

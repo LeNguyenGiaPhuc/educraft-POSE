@@ -23,7 +23,7 @@ export const lessonService = {
         const active = m.activeVersion;
         return {
           id: m.id,
-          name: normalizeUploadFileName(m.file_name),
+          name: normalizeUploadFileName(latest?.file_name ?? m.file_name),
           version: latest ? latest.version_no : 1,
           processing: latest ? latest.processing_status : 'PENDING',
           activeVersionId: active?.id ?? null,
@@ -81,16 +81,18 @@ export const lessonService = {
       createdBy: lesson.createdBy,
       materials: lesson.materials.map((m) => ({
         id: m.id,
-        fileName: normalizeUploadFileName(m.file_name),
+        fileName: normalizeUploadFileName(m.versions[0]?.file_name ?? m.file_name),
         status: m.status,
         createdAt: m.created_at.toISOString(),
         activeVersionId: m.activeVersion?.id ?? null,
         versions: m.versions.map((v) => ({
           id: v.id,
           versionNo: v.version_no,
+          fileName: normalizeUploadFileName(v.file_name ?? m.file_name),
           mimeType: v.mime_type,
           byteSize: v.byte_size.toString(),
           processingStatus: v.processing_status,
+          publishedAt: v.published_at?.toISOString() ?? null,
           uploadedAt: v.uploaded_at.toISOString(),
           segments: v.segments.map((s) => ({
             id: s.id,
@@ -141,7 +143,7 @@ export const lessonService = {
     }
 
     const allMaterialsProcessed = activeMaterials.every((m) =>
-      m.activeVersion?.processing_status === 'PROCESSED'
+      m.versions[0]?.processing_status === 'PROCESSED'
     );
 
     if (!allMaterialsProcessed) {

@@ -23,7 +23,7 @@ describe('Student merged chat timeline', () => {
           segment_id: 'segment-1', excerpt: 'Nhà Lý dời đô',
           segment: {
             position_label: 'Trang 1',
-            materialVersion: { material: { file_name: 'Đại Việt.docx', lesson: { title: 'Thời Lý' } } },
+            materialVersion: { file_name: 'Đại Việt V1.pdf', material: { file_name: 'Đại Việt.docx', lesson: { title: 'Thời Lý' } } },
           },
         }],
       },
@@ -48,7 +48,7 @@ describe('Student merged chat timeline', () => {
     expect(result.messages[0].classroomSubjectId).toBeNull();
     expect(result.messages[1].citations[0]).toEqual({
       segmentId: 'segment-1', excerpt: 'Nhà Lý dời đô',
-      label: 'Thời Lý · Đại Việt.docx · Trang 1',
+      label: 'Thời Lý · Đại Việt V1.pdf · Trang 1',
     });
     expect(result.readOnly).toBe(false);
     expect(result.subjects[0]).toMatchObject({ id: classroomSubjectId, name: 'Lịch sử' });

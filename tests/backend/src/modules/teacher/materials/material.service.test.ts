@@ -178,6 +178,7 @@ describe('MaterialService', () => {
 
       expect(processSpy).not.toHaveBeenCalled();
       expect(result.processingStatus).toBe('PENDING');
+      expect(materialRepository.createNewVersion).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'bai_hoc_v2.pdf' }));
     });
   });
 
@@ -354,4 +355,11 @@ describe('MaterialService', () => {
       );
     });
   });
+});
+
+it('downloads a published version with its own filename instead of the material label', async () => {
+  vi.spyOn(materialRepository, 'findMaterialWithLessonContext').mockResolvedValue({ file_name: 'Original.docx', lesson: { classroom_subject_id: 'cs' }, activeVersion: { file_name: 'Replacement.pdf', storage_key: 'v2.pdf', mime_type: 'application/pdf', processing_status: 'PROCESSED' } } as never);
+  vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as never);
+  vi.spyOn(defaultStorageProvider, 'open').mockResolvedValue(Buffer.from('V2'));
+  await expect(materialService.downloadMaterial('m', 'teacher')).resolves.toMatchObject({ fileName: 'Replacement.pdf', buffer: Buffer.from('V2') });
 });

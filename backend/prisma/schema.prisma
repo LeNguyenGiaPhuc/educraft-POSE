@@ -324,6 +324,7 @@ model MaterialVersion {
   id                    String            @id @default(uuid()) @db.Uuid
   material_id           String            @db.Uuid
   version_no            Int
+  file_name             String?
   storage_key           String            @unique
   mime_type             String            @db.VarChar(100)
   byte_size             BigInt

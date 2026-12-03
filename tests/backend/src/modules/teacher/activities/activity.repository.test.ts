@@ -57,3 +57,20 @@ describe('activityRepository.deleteActivityAtomically', () => {
     expect(tx.$queryRaw).toHaveBeenCalledOnce();
   });
 });
+
+it('validates edited question citations against published sources inside the transaction', async () => {
+  const tx = {
+    $queryRaw: vi.fn(),
+    activity: { findUnique: vi.fn().mockResolvedValue({ id: 'a', status: 'DRAFT', classroom_subject_id: 'cs', exercise: { exercise_type: 'QUIZ', lessons: [{ lesson_id: 'lesson' }] } }) },
+    exerciseSubmission: { count: vi.fn().mockResolvedValue(0) },
+    learningMaterial: { findMany: vi.fn().mockResolvedValue([]) },
+    materialSegment: { findMany: vi.fn().mockResolvedValue([]) },
+    question: { deleteMany: vi.fn() },
+  };
+  vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubjectForMutation').mockResolvedValue({} as never);
+  vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => callback(tx));
+  await expect(activityRepository.putQuestionsAtomically('teacher', 'a', [{ prompt: 'Q', options: ['A', 'B', 'C', 'D'], answerKey: 'A', explanation: 'Why', maxPoints: 1, lessonId: 'lesson', citations: [{ segmentId: 'unpublished', excerpt: 'Evidence' }] }])).rejects.toThrow('citation không thuộc nguồn hợp lệ');
+  expect(tx.learningMaterial.findMany).toHaveBeenCalledOnce();
+  expect(tx.materialSegment.findMany).not.toHaveBeenCalled();
+  expect(tx.question.deleteMany).not.toHaveBeenCalled();
+});

@@ -68,3 +68,11 @@ File ở private local storage. Database chỉ giữ `storage_key` và metadata;
 ## Giới hạn kiểm tra hiện tại
 
 `prisma validate` và `prisma generate` đã chạy, migration SQL đã được phân tích cú pháp. Chưa áp migration lên PostgreSQL thật trên máy này vì Docker engine chưa chạy và chưa có `DATABASE_URL` của một máy chủ PostgreSQL. Cần chạy `npm run db:deploy` khi có database, sau đó thử các transaction API nêu trên.
+
+## Tên tệp của các phiên bản học liệu
+
+Migration `20261203030000_add_material_version_file_name` thêm tên tệp riêng cho `material_versions`.
+Sau khi cập nhật source, dừng backend, chạy `npm run db:deploy`, `npm run db:generate` rồi khởi động lại.
+Trên Windows cần dừng tiến trình backend trước khi generate để tránh DLL Prisma bị khóa.
+Phiên bản cũ có tên NULL dùng tên học liệu làm dự phòng; không suy đoán tên tệp đã bị mất trước khi sửa.
+Teacher thấy tên bản mới nhất; Student và AI thấy tên bản đã công bố; nguồn trích dẫn/tải xuống dùng tên đúng phiên bản.

@@ -376,7 +376,7 @@ describe('ActivityService', () => {
       } as any);
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
       vi.spyOn(prisma.lesson, 'findMany').mockResolvedValue([{ id: 'les-1' }] as any);
-      vi.spyOn(prisma.materialSegment, 'findMany').mockResolvedValue([]); // segment not found
+      vi.spyOn(activityReadRepository, 'findEligibleSegments').mockResolvedValue([]); // segment not found
 
       await expect(
         activityService.putQuestions('tea-1', 'act-1', {
@@ -403,7 +403,7 @@ describe('ActivityService', () => {
       } as any);
       vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue({} as any);
       vi.spyOn(prisma.lesson, 'findMany').mockResolvedValue([{ id: 'les-1' }] as any);
-      vi.spyOn(prisma.materialSegment, 'findMany').mockResolvedValue([{
+      vi.spyOn(activityReadRepository, 'findEligibleSegments').mockResolvedValue([{
         id: 'seg-1',
         materialVersion: {
           id: 'version-1',

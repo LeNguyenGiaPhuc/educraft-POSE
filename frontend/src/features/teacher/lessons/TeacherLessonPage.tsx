@@ -25,7 +25,7 @@ function publishBlockReason(lesson: TeacherLessonDetail): string {
   const materials = lesson.materials.filter((material) => material.status !== 'ARCHIVED')
   if (materials.length === 0) return 'Cần ít nhất một học liệu đang giữ lại.'
   const pending = materials.filter((material) => {
-    const active = material.versions.find((version) => version.id === material.activeVersionId)
+    const active = latestVersion(material)
     return active?.processingStatus !== 'PROCESSED'
   })
   if (pending.length > 0) return 'Tất cả phiên bản mới nhất của học liệu phải ở trạng thái Đã xử lý.'
@@ -64,7 +64,7 @@ export function LessonMaterialRecord({ material, readOnly, isMutating, isUploadi
     <div className="tl-material-main">
       <span className="tl-material-icon"><FileText size={18} aria-hidden="true" /></span>
       <span className="tl-material-copy">
-        <strong>{material.fileName}</strong>
+        <strong>{latest?.fileName ?? material.fileName}</strong>
         <small>{isUploadingVersion ? `Đang tải ${pendingFileName}` : `${material.versions.length} phiên bản · mới nhất v${latest?.versionNo ?? 0}`}</small>
       </span>
       {isUploadingVersion

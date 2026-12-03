@@ -124,6 +124,7 @@ export const materialService = {
       version = await materialRepository.createNewVersion({
         materialId: params.materialId,
         teacherId: params.teacherId,
+        fileName,
         storageKey,
         mimeType: params.file.mimetype,
         byteSize: BigInt(params.file.size),
@@ -136,6 +137,7 @@ export const materialService = {
     return {
       id: version.id,
       materialId: version.material_id,
+      fileName: normalizeUploadFileName(version.file_name ?? fileName),
       versionNo: version.version_no,
       byteSize: version.byte_size.toString(),
       mimeType: version.mime_type,
@@ -215,7 +217,7 @@ export const materialService = {
 
     return {
       buffer,
-      fileName: normalizeUploadFileName(material.file_name),
+      fileName: normalizeUploadFileName(activeVersion.file_name ?? material.file_name),
       mimeType: activeVersion.mime_type,
     };
   },

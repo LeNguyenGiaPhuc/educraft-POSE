@@ -30,10 +30,17 @@ export function canPublishMaterials(materials: { processing: string; local?: boo
 
 export function getLessonPublishAction(
   lessonStatus: 'DRAFT' | 'PUBLISHED',
-  materials: Array<{ status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'; processingStatus?: string }>,
+  materials: Array<{ status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'; processingStatus?: string; activeVersionId?: string | null; versions?: Array<{ id: string; versionNo: number; processingStatus: string; publishedAt?: string | null }> }>,
 ): { label: string } | null {
   if (lessonStatus === 'DRAFT') return { label: 'Công bố bài học' }
-  if (materials.some((material) => material.status === 'DRAFT')) {
+  if (materials.some((material) => {
+    if (material.status === 'ARCHIVED') return false
+    let latest = material.versions?.[0]
+    for (const version of material.versions ?? []) {
+      if (!latest || version.versionNo > latest.versionNo) latest = version
+    }
+    return material.status === 'DRAFT' || Boolean(latest && (latest.id !== material.activeVersionId || latest.publishedAt === null))
+  })) {
     return { label: 'Cập nhật nội dung công bố' }
   }
   return null
