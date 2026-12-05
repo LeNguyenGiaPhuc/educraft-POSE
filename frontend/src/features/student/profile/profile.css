@@ -10,7 +10,7 @@
 .profile-page .student-field { min-width: 0; margin: 0; }
 .profile-page .student-field select,
 .profile-page .student-field input { width: 100%; min-width: 0; min-height: 44px; }
-.profile-learning-summary { display: grid; gap: 12px; background: var(--student-surface); }
+.profile-learning-summary { display: grid; gap: 12px; background: var(--ec-cover-matcha); box-shadow: var(--ec-sheet-shadow); }
 .profile-learning-summary p { margin: 0; max-width: 92ch; overflow-wrap: anywhere; }
 .profile-summary-averages { display: grid; gap: 4px; font-size: 14px; }
 .profile-summary-values { display: flex; flex-wrap: wrap; gap: 4px 16px; font-variant-numeric: tabular-nums; }
@@ -28,7 +28,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.profile-page .profile-tabs button[aria-pressed="true"] { background: var(--student-ink); color: var(--student-surface); }
+.profile-page .profile-tabs button[aria-pressed="true"] { background: var(--student-ink); color: var(--student-surface); box-shadow: var(--ec-sheet-shadow); }
 .profile-page .profile-tabs button:hover:not([aria-pressed="true"]) { background: var(--student-paper); color: var(--student-ink); }
 .profile-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: end; }
 .profile-page .profile-clear,
@@ -90,7 +90,7 @@
 .profile-chart-x { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-left: 54px; color: var(--student-muted); font-size: 12px; }
 .profile-chart-x span:nth-child(2) { text-align: center; }
 .profile-chart-x span:last-child { text-align: right; }
-.profile-chart-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; min-height: 86px; padding: 16px 20px; background: var(--student-paper); border-radius: 14px; font-size: 14px; }
+.profile-chart-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; min-height: 86px; padding: 16px 20px; background: var(--ec-cover-iris); border-radius: 14px; font-size: 14px; }
 .profile-chart-detail > div { display: grid; gap: 4px; flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
 .profile-chart-detail span { color: var(--student-muted); }
 .profile-chart-detail > strong { font-variant-numeric: tabular-nums; }

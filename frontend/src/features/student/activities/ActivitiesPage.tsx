@@ -191,6 +191,9 @@ export function ActivitiesPage() {
                   )
                   const statusLabel = isSubmitted ? 'Đã nộp' : item.status === 'CLOSED' ? 'Đã đóng' : 'Đang mở'
                   const Icon = item.kind === 'NOTEBOOK_CHECK' ? BookCheck : item.exercise?.exercise_type === 'QUIZ' ? ClipboardList : ClipboardCheck
+                  let visualKind = 'written'
+                  if (item.kind === 'NOTEBOOK_CHECK') visualKind = 'notebook'
+                  else if (item.exercise?.exercise_type === 'QUIZ') visualKind = 'quiz'
                   const deadlineText = item.kind === 'NOTEBOOK_CHECK'
                     ? item.notebookCheck?.periods[0]
                       ? `Hạn ${formatVietnamDateTime(item.notebookCheck.periods[0].due_at)}`
@@ -205,6 +208,7 @@ export function ActivitiesPage() {
                   return (
                     <button
                       className="activity-list-card"
+                      data-kind={visualKind}
                       type="button"
                       key={item.id}
                       onClick={() => selectActivity(item.id)}

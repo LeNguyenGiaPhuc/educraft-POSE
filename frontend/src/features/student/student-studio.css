@@ -1,10 +1,11 @@
 .role-student{--student-ink:var(--ec-ink);--student-muted:var(--ec-muted);--student-surface:var(--ec-surface);--student-soft:var(--ec-paper);--student-border:var(--ec-border);--student-accent:var(--ec-iris);--student-accent-soft:var(--ec-lavender);color:var(--student-ink)}
 .role-student :is(.student-page,.student-calendar){padding-bottom:84px}
-.role-student .student-studio-hero{position:relative;display:grid;gap:8px;padding:22px 26px;border-radius:22px;background:var(--student-surface);border:1px solid var(--student-border);box-shadow:0 10px 26px rgba(26,29,66,.05);overflow:hidden}
-.role-student .student-studio-hero--page::before{content:'';position:absolute;inset:0 auto 0 0;width:7px;background:var(--ec-iris)}
-.role-student .student-studio-hero--matcha::before{background:#5c9e4e}
-.role-student .student-studio-hero--butter::before{background:#d99b18}
-.role-student .student-studio-hero--clay::before{background:#cf6a4c}
+.role-student .student-studio-hero{position:relative;isolation:isolate;display:grid;gap:8px;padding:22px 26px;border-radius:22px;background:var(--ec-cover-iris);box-shadow:var(--ec-paper-shadow);overflow:hidden}
+.role-student .student-studio-hero--page::before{content:'';position:absolute;z-index:-1;inset:auto -28px -50px auto;width:160px;height:112px;border-radius:13px;background:color-mix(in srgb,var(--ec-iris) 12%,transparent);box-shadow:-16px -11px 0 color-mix(in srgb,var(--ec-surface) 35%,transparent);transform:rotate(-12deg);pointer-events:none}
+.role-student .student-studio-hero--page::after{content:'';position:absolute;inset:0 0 auto auto;width:42px;height:42px;background:linear-gradient(225deg,var(--ec-paper) 50%,color-mix(in srgb,var(--ec-iris) 28%,var(--ec-cover-iris)) 51%);border-radius:0 0 0 12px;pointer-events:none}
+.role-student .student-studio-hero--matcha{background:var(--ec-cover-matcha)}
+.role-student .student-studio-hero--butter{background:var(--ec-cover-butter)}
+.role-student .student-studio-hero--clay{background:var(--ec-cover-clay)}
 .role-student .student-studio-hero h1{margin:0;color:var(--student-ink);font-size:clamp(30px,3.2vw,36px);font-weight:700;line-height:1.15;letter-spacing:-.025em}
 .role-student .student-studio-hero p{margin:6px 0 0;max-width:60ch;color:var(--student-muted);font-size:15px}
 .role-student :is(.student-page,.student-calendar) :is(h2,h3){color:var(--student-ink);font-weight:700;letter-spacing:-.015em}

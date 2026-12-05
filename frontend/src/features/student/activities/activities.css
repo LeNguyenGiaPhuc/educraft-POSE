@@ -109,18 +109,40 @@
   min-height: 78px;
   padding: 16px 18px;
   border-radius: 20px;
-  background: var(--ec-surface, #fffcf5);
+  background: var(--ec-sheet, #fffdf8);
   border: 1px solid var(--ec-border, #e2ddd0);
   color: var(--ec-ink, #1a1d42);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  box-shadow: 0 5px 13px rgba(41, 38, 79, .06);
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
 .activity-list-card:hover {
   transform: translateY(-2px);
   border-color: var(--ec-iris, #5a4fcf);
+  box-shadow: var(--ec-paper-shadow);
+}
+
+.activity-list-card[data-kind='quiz'] {
+  background: var(--ec-cover-iris);
+}
+
+.activity-list-card[data-kind='notebook'] {
+  background: var(--ec-cover-matcha);
+}
+
+.activity-list-card[data-kind='written'] {
+  background: var(--ec-cover-butter);
+}
+
+.activity-list-card[data-kind='quiz'] .activity-list-card-icon {
+  background: var(--ec-lavender);
+}
+
+.activity-list-card[data-kind='notebook'] .activity-list-card-icon {
+  background: var(--ec-matcha);
 }
 
 .activity-list-card-icon {

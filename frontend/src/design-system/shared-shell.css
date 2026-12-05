@@ -35,7 +35,7 @@ body:has(.managed-shell){min-width:0;background:#f5f2eb}
 .managed-shell .user-copy strong{color:#fff;font-size:14px}
 .managed-shell .user-copy small{color:#dcd9fa;font-size:13px}
 .managed-shell .logout{width:44px;height:44px;color:#fff}
-.managed-shell .topbar{position:sticky;top:0;z-index:15;height:var(--ec-topbar-height);padding:0 32px;border-bottom:1px solid var(--ec-border);background:var(--ec-paper)}
+.managed-shell .topbar{position:sticky;top:0;z-index:15;height:var(--ec-topbar-height);padding:0 32px;border-bottom:1px solid var(--ec-border);background:var(--ec-control-paper);box-shadow:0 2px 8px rgba(41,38,79,.035)}
 .managed-shell .breadcrumb{min-width:0;color:var(--ec-text-secondary);font-size:14px}
 .managed-shell .breadcrumb strong{min-width:0;overflow-wrap:anywhere;color:var(--ec-ink);font-weight:700}
 .managed-shell .content{width:100%;max-width:1540px;padding:32px 32px 80px}

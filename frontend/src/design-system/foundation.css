@@ -16,6 +16,16 @@
   --ec-butter:#f4d476;
   --ec-clay:#ebaf99;
   --ec-paper:#f5f2eb;
+  --ec-cover-iris:#e7e2fb;
+  --ec-cover-matcha:#e6efd3;
+  --ec-cover-butter:#fff0c1;
+  --ec-cover-clay:#fae3d8;
+  --ec-sheet:#fffdf8;
+  --ec-slip:#f7f2e9;
+  --ec-paper-shadow:0 10px 26px rgba(41,38,79,.09);
+  --ec-sheet-shadow:0 5px 16px rgba(41,38,79,.07);
+  --ec-control-paper:#fffdf8;
+  --ec-table-heading:#e9e6fa;
   --ec-surface:#ffffff;
   --ec-surface-muted:#f8f7f4;
   --ec-text:#29264f;

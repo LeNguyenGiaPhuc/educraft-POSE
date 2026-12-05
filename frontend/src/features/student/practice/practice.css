@@ -77,13 +77,14 @@
   min-height: 52px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--ec-paper, #f7f4ec);
+  background: var(--ec-cover-matcha);
   border: 1px solid var(--ec-border, #e2ddd0);
   cursor: pointer;
 }
 
 .practice-lesson:hover {
   border-color: var(--ec-iris, #5a4fcf);
+  box-shadow: var(--ec-sheet-shadow);
 }
 
 .practice-lesson input {
@@ -125,8 +126,8 @@
   gap: 14px;
   padding: 20px;
   border-radius: 16px;
-  background: var(--ec-paper, #f7f4ec);
-  border: 1px dashed var(--ec-border, #e2ddd0);
+  background: var(--ec-cover-butter);
+  border: 1px solid color-mix(in srgb,var(--ec-butter) 55%,var(--ec-border));
   color: var(--ec-muted, #52557d);
 }
 

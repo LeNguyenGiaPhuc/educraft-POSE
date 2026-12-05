@@ -250,8 +250,9 @@
 
 .student-chat-citations blockquote {
   margin: 8px 0 0;
-  padding-left: 10px;
-  border-left: 3px solid var(--ec-iris, #5a4fcf);
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ec-slip, #f7f2e9);
   font-size: 14px;
   color: var(--ec-ink, #1a1d42);
 }
