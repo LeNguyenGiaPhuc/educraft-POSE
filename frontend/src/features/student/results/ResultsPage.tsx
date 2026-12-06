@@ -1,7 +1,7 @@
 import { StudentSourceLink } from '../sources/StudentSourceDialog'
 import { Link, useSearchParams } from 'react-router'
 import { studentProgressPath } from '../studentNavigation'
-import { ArrowLeft, ArrowRight, BookCheck, ClipboardList, FileText } from 'lucide-react'
+import { ArrowLeft, BookCheck, FileText } from 'lucide-react'
 import type { StudentResults, StudentWorkspace } from '../../../lib/api/student'
 import { formatVietnamDateTime } from '../../../lib/date/format'
 import { useApiData } from '../../../lib/api/useApiData'
@@ -137,17 +137,14 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
                 className={`results-list-card ${isActive ? 'is-selected' : ''}`}
                 onClick={() => setSelected({ kind: 'EXERCISE', id: result.id })}
               >
-                <span className="results-list-icon" aria-hidden="true">
-                  <ClipboardList size={18} />
-                </span>
                 <span className="results-list-copy">
                   <strong>{activity.title}</strong>
-                  <small>{activity.classroomSubject.subject.name} · Nộp {formatVietnamDateTime(result.submitted_at)}</small>
+                  <small>Bài tập · {activity.classroomSubject.subject.name}</small>
+                  <small>Nộp {formatVietnamDateTime(result.submitted_at)}</small>
                 </span>
                 <span className={`student-badge ${graded ? '' : result.grading_status === 'FAILED' ? 'warning' : 'muted'}`}>
                   {total ? `${total.earned}/${total.maximum}` : result.grading_status === 'FAILED' ? 'Chấm lỗi' : 'Đang chấm'}
                 </span>
-                <ArrowRight size={16} aria-hidden="true" />
               </button>
             )
           })}
@@ -161,18 +158,15 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
               <button
                 type="button"
                 key={submission.id}
-                className={`results-list-card ${isActive ? 'is-selected' : ''}`}
+                className={`results-list-card is-notebook ${isActive ? 'is-selected' : ''}`}
                 onClick={() => setSelected({ kind: 'NOTEBOOK', id: submission.id })}
               >
-                <span className="results-list-icon is-notebook" aria-hidden="true">
-                  <BookCheck size={18} />
-                </span>
                 <span className="results-list-copy">
                   <strong>{activity.title}</strong>
-                  <small>{activity.classroomSubject.subject.name} · Chốt {formatVietnamDateTime(assessment.reviewed_at)}</small>
+                  <small>Kiểm tra vở · {activity.classroomSubject.subject.name}</small>
+                  <small>Chốt {formatVietnamDateTime(assessment.reviewed_at)}</small>
                 </span>
                 <span className="student-badge">Đã chốt vở</span>
-                <ArrowRight size={16} aria-hidden="true" />
               </button>
             )
           })}
@@ -227,14 +221,17 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
               <ol className="result-answers">
                 {result.answers.map((answer, index) => (
                   <li key={answer.question_id}>
-                    <h4>Câu {index + 1}. {answer.question.prompt}</h4>
-                    <p><strong>Câu trả lời của em:</strong> {answer.answer}</p>
+                    <div className="result-question-heading">
+                      <span className="result-question-number">{String(index + 1).padStart(2, '0')}</span>
+                      <h4>{answer.question.prompt}</h4>
+                      {graded && <strong className="result-answer-mark">{Number(answer.earned_points)}/{Number(answer.question.max_points)} điểm</strong>}
+                    </div>
+                    <div className="result-answer-content">
+                      <div className="result-submitted-answer"><span>Câu trả lời của em</span><p>{answer.answer}</p></div>
+                      {graded && answer.explanation && <div className="result-feedback"><span>Nhận xét</span><p>{answer.explanation}</p></div>}
+                    </div>
                     {graded && (
                       <>
-                        <p className="result-answer-mark">
-                          {Number(answer.earned_points)}/{Number(answer.question.max_points)} điểm
-                        </p>
-                        {answer.explanation && <p>{answer.explanation}</p>}
                         {answer.question.citations.map((citation) => (
                           <aside key={citation.segment.id} className="result-source">
                             <FileText size={16} aria-hidden="true" />
@@ -273,9 +270,9 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
               </div>
 
               <dl className="result-criteria">
-                {assessment.results.map((item) => (
+                {assessment.results.map((item, index) => (
                   <div key={item.criterion.id}>
-                    <dt>{item.criterion.content}</dt>
+                    <dt><span className="result-question-number">{String(index + 1).padStart(2, '0')}</span>{item.criterion.content}</dt>
                     <dd>
                       <span className={`student-badge ${item.status === 'RECORDED' ? '' : item.status === 'NEEDS_SUPPLEMENTATION' ? 'warning' : 'muted'}`}>
                         {criterionStatusLabels[item.status] ?? 'Chưa xác định'}

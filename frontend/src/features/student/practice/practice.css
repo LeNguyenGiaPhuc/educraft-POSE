@@ -230,3 +230,55 @@
 .practice-review-options li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .practice-review-options strong { font-size: 13px; }
 @media (max-width: 600px) { .practice-history-filters { grid-template-columns: 1fr; } .practice-history { padding: 18px; } }
+
+/* Practice reading hierarchy: neutral question paper, distinct answer and feedback. */
+.practice-page { --practice-space: clamp(16px, 2vw, 26px); }
+.practice-active-summary { padding: 19px 22px; gap: 18px; }
+.practice-layout { gap: 23px; }
+.practice-config, .practice-preview { gap: 22px; padding: var(--practice-space); min-width: 0; }
+.practice-config > h2, .practice-preview .student-panel-heading h2 { line-height: 1.2; overflow-wrap: anywhere; }
+.practice-preview form { gap: 19px; }
+.practice-preview form > p { margin: 0; color: var(--ec-muted); font-size: 13px; }
+.practice-preview form > .student-action { justify-self: end; min-width: 190px; }
+.practice-lesson { background: var(--ec-paper); border-radius: 11px; }
+.practice-lesson:has(input:checked) { background: var(--ec-cover-iris); border-color: var(--ec-iris); }
+
+.practice-grading-result { gap: 19px; }
+.practice-grading-banner { border-radius: 13px; padding: 15px 18px; }
+.practice-total-score { display: flex; align-items: baseline; gap: 10px; padding: 15px 19px; border-radius: 13px; background: var(--ec-cover-iris); }
+.practice-result-list { gap: 18px; }
+.practice-result-question { gap: 0; min-width: 0; padding: 0; border-radius: 15px; background: var(--ec-surface); overflow: hidden; }
+.practice-result-heading { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: start; gap: 13px; padding: 18px 20px; background: var(--ec-paper); }
+.practice-question-number { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--ec-ink); color: white; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.practice-result-heading h3 { margin: 1px 0 0; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.practice-question-points { color: var(--ec-iris); font-size: 13px; white-space: nowrap; }
+.practice-result-reading { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 17px 20px; }
+.practice-result-reading > div { padding: 16px; border-radius: 12px; background: var(--ec-paper); min-width: 0; }
+.practice-result-reading .practice-feedback { background: var(--ec-cover-matcha); }
+.practice-result-reading strong { display: block; margin-bottom: 8px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ec-muted); }
+.practice-result-reading p { margin: 0 0 5px; line-height: 1.55; overflow-wrap: anywhere; }
+.practice-citations { margin: 0 20px 18px; padding: 12px 14px; border: 1px dashed color-mix(in srgb, var(--ec-butter) 70%, var(--ec-border)); border-radius: 11px; background: color-mix(in srgb, var(--ec-butter) 18%, var(--ec-surface)); line-height: 1.45; }
+.practice-review-options { margin: 17px 20px 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.practice-review-options li { min-height: 48px; background: var(--ec-sheet); }
+.practice-review-options li:has(strong) { background: var(--ec-cover-iris); }
+.practice-review-options strong { color: var(--ec-ink); }
+
+.practice-history { gap: 23px; padding: var(--practice-space, 24px); }
+.practice-history-list { gap: 14px; }
+.practice-history-card { gap: 10px; padding: 19px; background: var(--ec-paper); border-radius: 14px; line-height: 1.45; text-decoration: none; }
+.practice-history-card:hover, .practice-history-card:focus-visible { background: var(--ec-cover-iris); border-color: var(--ec-iris); }
+.practice-history-card > strong { overflow-wrap: anywhere; }
+.practice-history-card > small { line-height: 1.45; }
+.practice-history-card .student-source { justify-self: start; margin-top: 6px; }
+.practice-history-card .student-panel-heading { gap: 8px; }
+
+@media (max-width: 850px) { .practice-result-reading { grid-template-columns: 1fr; } }
+@media (max-width: 620px) {
+  .practice-config, .practice-preview { padding: 18px; }
+  .practice-result-heading { grid-template-columns: 34px minmax(0, 1fr); padding: 15px; }
+  .practice-question-points { grid-column: 2; }
+  .practice-result-reading { padding: 15px; }
+  .practice-review-options { grid-template-columns: 1fr; margin: 15px 15px 0; }
+  .practice-citations { margin: 0 15px 15px; }
+  .practice-preview form > .student-action { justify-self: stretch; }
+}

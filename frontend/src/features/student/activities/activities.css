@@ -408,3 +408,33 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Answering desk: the question leads, controls follow, evidence stays secondary. */
+.sa-work { gap: 24px; }
+.sa-work-header { gap: 18px; padding-bottom: 20px; }
+.sa-work-header h2 { margin: 0 0 6px; line-height: 1.25; overflow-wrap: anywhere; }
+.sa-work form { display: grid; gap: 19px; }
+.sa-question { min-width: 0; padding: 16px 20px 20px; gap: 17px; border-radius: 15px; background: var(--ec-surface); }
+.sa-question legend { width: 100%; padding: 13px 15px; border-radius: 11px; background: var(--ec-paper); font-size: 17px; line-height: 1.48; overflow-wrap: anywhere; }
+.sa-question small { display: block; margin: 2px 0 0; line-height: 1.5; }
+.sa-question textarea { min-height: 150px; padding: 15px 17px; background: var(--ec-sheet); line-height: 1.6; }
+.sa-question textarea:focus-visible, .sa-options input:focus-visible { outline: 3px solid var(--ec-iris); outline-offset: 2px; }
+.sa-options { gap: 10px; }
+.sa-options label { min-height: 50px; padding: 12px 15px; border-radius: 11px; background: var(--ec-sheet); line-height: 1.45; }
+.sa-options label:hover:not(:has(input:disabled)) { border-color: var(--ec-iris); }
+.sa-options label.is-checked, .sa-options label:has(input:checked) { background: var(--ec-cover-iris); border-color: var(--ec-iris); }
+.sa-answer { gap: 10px; padding: 19px 21px; border-radius: 14px; background: var(--ec-surface); }
+.sa-answer strong { line-height: 1.5; }
+.sa-answer p { padding: 13px 15px; border-radius: 10px; background: var(--ec-paper); line-height: 1.55; }
+.sa-criteria-box, .sa-image-list { padding: 20px 22px; background: var(--ec-surface); }
+.sa-criteria-box ul { list-style: none; padding: 0; gap: 9px; counter-reset: criterion; }
+.sa-criteria-box li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 11px; background: var(--ec-paper); line-height: 1.5; }
+.sa-criteria-box li::before { counter-increment: criterion; content: counter(criterion, decimal-leading-zero); flex: none; color: var(--ec-iris); font-size: 12px; font-weight: 800; }
+.sa-assessment-box { padding: 18px 20px; background: var(--ec-cover-matcha); }
+.sa-assessment-box ul { list-style: none; padding: 0; gap: 10px; }
+.sa-assessment-box li { padding: 12px 14px; border-radius: 10px; background: var(--ec-surface); line-height: 1.5; }
+@media (max-width: 600px) {
+  .sa-question { padding: 12px 14px 16px; }
+  .sa-question legend { padding: 12px; font-size: 16px; }
+  .sa-criteria-box, .sa-image-list { padding: 17px; }
+}
