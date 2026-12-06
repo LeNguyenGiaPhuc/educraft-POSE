@@ -275,7 +275,7 @@ export function ExerciseActivityForm({ activity, exerciseType = activity?.exerci
         {questions.map((question, index) => (
           <fieldset className="ta-api-question" key={question.id}>
             <legend>Câu {index + 1}</legend>
-            <button type="button" className="ta-api-remove" onClick={() => removeQuestion(question.id)} disabled={questions.length === 1}>Xóa</button>
+            <button type="button" className="ta-api-remove" onClick={() => removeQuestion(question.id)}>Xóa</button>
             <label>Nội dung<textarea value={question.prompt} onChange={(event) => updateQuestion(question.id, { prompt: event.target.value })} rows={3} /></label>
             <label>Bài học nguồn<select value={question.lessonId} onChange={(event) => updateQuestion(question.id, { lessonId: event.target.value })}>{publishedLessons.map((lesson) => <option value={lesson.id} key={lesson.id}>{lesson.title}</option>)}</select></label>
             {exerciseType === 'QUIZ' ? (
