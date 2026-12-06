@@ -960,6 +960,64 @@
 @media(max-width:700px){.role-teacher .ta-collection-heading{padding:22px}.role-teacher .ta-activity-collection .ta-history-filters{grid-template-columns:1fr 1fr;margin:20px}.role-teacher .ta-activity-collection .ta-history-filters label:first-child{grid-column:1/-1}.role-teacher .ta-activity-collection .ta-activity-list{padding:0 20px 20px}.role-teacher .ta-exercise-builder .ta-editor-head{align-items:flex-start;flex-direction:column;padding:24px}.role-teacher .ta-builder-context{text-align:left}.role-teacher .ta-exercise-builder .ta-api-form{padding:22px}.role-teacher .ta-exercise-builder .ta-connected-stepper,.role-teacher .ta-exercise-builder .ta-form-grid,.role-teacher .ta-exercise-builder .ta-api-options,.role-teacher .ta-exercise-builder .ta-builder-review dl{grid-template-columns:1fr}.role-teacher .ta-activity-detail .ta-detail-heading{padding:24px}.role-teacher .ta-activity-detail>:is(.ta-ai-box,.ta-ai-preview),.role-teacher .ta-activity-detail>.ta-api-question-list{margin:20px 22px}}
 @media(max-width:520px){.role-teacher .ta-collection-count{order:3}.role-teacher .ta-collection-heading .ta-create-picker{flex:1 1 100%}.role-teacher .ta-collection-heading .ta-create-picker>summary{width:100%}.role-teacher .ta-activity-collection .ta-history-filters{grid-template-columns:1fr}.role-teacher .ta-activity-collection .ta-history-filters label:first-child{grid-column:auto}.role-teacher .ta-activity-collection .ta-activity-row{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:16px}.role-teacher .ta-activity-collection .ta-activity-type{grid-column:1;width:auto;height:auto;flex-direction:row;justify-self:start;align-items:center}.role-teacher .ta-activity-collection .ta-activity-copy{grid-column:1/-1;grid-row:2}.role-teacher .ta-activity-collection .ta-status{grid-column:2;grid-row:1}.role-teacher .ta-ai-panel-controls{grid-template-columns:1fr}.role-teacher .ta-ai-panel-controls .ta-secondary{grid-column:1;width:100%}.role-teacher .ta-exercise-builder .ta-api-question-heading{display:flex;flex-wrap:wrap}.role-teacher .ta-exercise-builder .ta-api-question-heading .ta-secondary{width:100%}.role-teacher .ta-exercise-builder .ta-builder-question-summary article{grid-template-columns:1fr}}
 
+/* A++ exercise desk — deliberate paper hierarchy inside the existing flow. */
+.role-teacher .ta-exercise-builder .ta-editor-head { padding: 30px 34px; }
+.role-teacher .ta-exercise-builder .ta-api-form { gap: 30px; padding: 28px 34px 34px; }
+.role-teacher .ta-exercise-builder .ta-connected-stepper { gap: 9px; }
+.role-teacher .ta-exercise-builder .ta-connected-stepper li { min-width: 0; }
+.role-teacher .ta-exercise-builder .ta-builder-panel { gap: 23px; }
+.role-teacher .ta-exercise-builder .ta-builder-panel-heading { padding-bottom: 16px; }
+.role-teacher .ta-exercise-builder .ta-api-question-list { gap: 22px; }
+.role-teacher .ta-exercise-builder .ta-api-question { padding: 22px 24px 24px; gap: 18px; background: var(--ec-surface); border-radius: 15px; }
+.role-teacher .ta-exercise-builder .ta-api-question legend { padding: 7px 13px; border-radius: 9px; background: var(--ec-ink); color: #fff; font-size: 13px; }
+.role-teacher .ta-exercise-builder .ta-api-question > label { gap: 8px; }
+.role-teacher .ta-exercise-builder .ta-api-question > label:first-of-type textarea { min-height: 94px; }
+.role-teacher .ta-exercise-builder .ta-api-question :is(input,select,textarea) { background: var(--ec-sheet); }
+.role-teacher .ta-exercise-builder .ta-api-remove { top: 8px; right: 13px; }
+.role-teacher .ta-exercise-builder .ta-builder-review dl { gap: 10px; margin-bottom: 2px; }
+.role-teacher .ta-exercise-builder .ta-builder-review dl > div { padding: 17px 19px; border: 1px solid var(--ec-border); background: var(--ec-paper); }
+.role-teacher .ta-exercise-builder .ta-builder-review dt { font-size: 12px; }
+.role-teacher .ta-exercise-builder .ta-builder-review dd { font-size: 15px; line-height: 1.45; }
+.role-teacher .ta-exercise-builder .ta-builder-review dl > div:last-child { background: var(--ec-butter); }
+.role-teacher .ta-exercise-builder .ta-builder-question-summary { gap: 10px; }
+.role-teacher .ta-exercise-builder .ta-builder-question-summary article { grid-template-columns: 42px minmax(0, 1fr) auto; gap: 13px; min-height: 68px; padding: 15px 18px; border: 1px solid var(--ec-border); border-radius: 13px; background: var(--ec-surface); }
+.role-teacher .ta-exercise-builder .ta-builder-question-summary span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--ec-lavender); color: var(--ec-ink); font-size: 11px; font-weight: 800; }
+.role-teacher .ta-exercise-builder .ta-builder-question-summary small { color: var(--ec-iris); font-weight: 800; white-space: nowrap; }
+.role-teacher .ta-exercise-builder .ta-confirm-actions { margin-top: 5px; padding-top: 22px; }
+
+.role-teacher .ta-activity-detail .ta-detail-heading { padding: 29px 34px; }
+.role-teacher .ta-activity-detail .ta-detail-heading h2 { max-width: 34ch; font-size: clamp(28px, 3vw, 37px); }
+.role-teacher .ta-activity-detail .ta-detail-facts { margin-top: 20px; gap: 10px 18px; }
+.role-teacher .ta-activity-detail > .ta-actions { padding: 18px 34px; gap: 9px; }
+.role-teacher .ta-activity-detail > .ta-api-question-list { gap: 18px; margin: 26px 34px 34px; }
+.role-teacher .ta-activity-detail .ta-api-question { gap: 0; padding: 0; border-radius: 15px; background: var(--ec-surface); box-shadow: none; overflow: hidden; }
+.role-teacher .ta-detail-question-heading { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: start; gap: 13px; padding: 18px 20px; background: var(--ec-paper); }
+.role-teacher .ta-detail-question-number { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--ec-matcha); color: var(--ec-ink); font-size: 12px; font-weight: 800; }
+.role-teacher .ta-activity-detail .ta-detail-question-heading h3 { margin: 2px 0 0; color: var(--ec-ink); font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.role-teacher .ta-detail-question-heading > strong { white-space: nowrap; color: var(--ec-iris); font-size: 12px; margin-top: 4px; }
+.role-teacher .ta-detail-question-content { display: grid; gap: 14px; padding: 18px 20px; }
+.role-teacher .ta-detail-question-content ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; list-style-position: inside; padding: 0; }
+.role-teacher .ta-detail-question-content ol li { padding: 11px 13px; background: var(--ec-sheet); border: 1px solid var(--ec-border); border-radius: 10px; overflow-wrap: anywhere; }
+.role-teacher .ta-activity-detail .ta-detail-reference, .role-teacher .ta-activity-detail .ta-detail-criteria { display: grid; gap: 6px; padding: 15px 17px; border-radius: 11px; background: var(--ec-paper); line-height: 1.55; }
+.role-teacher .ta-activity-detail .ta-detail-criteria { background: var(--ec-cover-matcha); }
+.role-teacher .ta-detail-reference strong, .role-teacher .ta-detail-criteria strong { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }
+.role-teacher .ta-activity-detail .ta-detail-question-content > .ta-muted { padding: 11px 13px; border-radius: 10px; background: color-mix(in srgb, var(--ec-butter) 20%, var(--ec-surface)); font-size: 12px; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .role-teacher .ta-exercise-builder .ta-editor-head { padding: 24px; }
+  .role-teacher .ta-exercise-builder .ta-api-form { padding: 22px; }
+  .role-teacher .ta-exercise-builder .ta-builder-question-summary article { grid-template-columns: 38px minmax(0, 1fr); }
+  .role-teacher .ta-exercise-builder .ta-builder-question-summary small { grid-column: 2; }
+  .role-teacher .ta-activity-detail .ta-detail-heading { padding: 24px; }
+  .role-teacher .ta-activity-detail > .ta-api-question-list { margin: 21px 22px; }
+  .role-teacher .ta-detail-question-content ol { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .role-teacher .ta-exercise-builder .ta-api-question { padding: 18px; }
+  .role-teacher .ta-detail-question-heading { grid-template-columns: 34px minmax(0, 1fr); padding: 16px; }
+  .role-teacher .ta-detail-question-heading > strong { grid-column: 2; }
+}
+
 /* Notebook checks and review desk */
 .role-teacher .tn-panel{gap:22px;padding:0;overflow:hidden;border-radius:22px;background:var(--ec-surface)}
 .role-teacher .tn-panel>:not(.tn-panel-heading):not(.ta-editor-head){margin-left:28px;margin-right:28px}

@@ -215,10 +215,12 @@ export function ActivityDetail({
         <div className="ta-api-question-list">
           {activity.questions.map((question, index) => (
             <article className="ta-api-question" key={question.id}>
-              <h3>Câu {index + 1}</h3>
-              <p>
-                <strong>{question.prompt}</strong>
-              </p>
+              <div className="ta-detail-question-heading">
+                <span className="ta-detail-question-number">{String(index + 1).padStart(2, '0')}</span>
+                <h3>{question.prompt}</h3>
+                <strong>{question.maxPoints} điểm</strong>
+              </div>
+              <div className="ta-detail-question-content">
               {question.options.length > 0 && (
                 <ol type="A">
                   {question.options.map((option) => (
@@ -229,17 +231,19 @@ export function ActivityDetail({
                   ))}
                 </ol>
               )}
+              {question.options.length === 0 && question.answerKey && (
+                <p className="ta-detail-reference"><strong>Đáp án tham khảo</strong>{question.answerKey}</p>
+              )}
               {question.markingCriteria && (
-                <p>
-                  <strong>Tiêu chí chấm:</strong> {question.markingCriteria}
-                </p>
+                <p className="ta-detail-criteria"><strong>Tiêu chí chấm</strong>{question.markingCriteria}</p>
               )}
               <p className="ta-muted">
-                {question.maxPoints} điểm · Nguồn:{" "}
+                Nguồn:{" "}
                 {activity.lessons.find(
                   (lesson) => lesson.id === question.lessonId,
                 )?.title ?? "Bài học"}
               </p>
+              </div>
             </article>
           ))}
         </div>
