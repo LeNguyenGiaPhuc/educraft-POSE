@@ -85,6 +85,20 @@ describe('Gemini activity AI provider', () => {
     }));
   });
 
+  it('keeps one citation per source segment when Gemini repeats it', async () => {
+    const question = quizResponse().questions[0];
+    const fetchMock = vi.fn().mockResolvedValue(response({ questions: [{
+      ...question,
+      citations: [question.citations[0], question.citations[0]],
+    }] }));
+    const provider = createGeminiActivityAiProvider({ ...baseOptions, fetchImpl: fetchMock });
+
+    const draft = await provider.generateDraft(baseParams);
+
+    expect(draft.status).toBe('READY');
+    expect(draft.questions[0].citations).toEqual([{ segmentId: 'segment-1', excerpt: 'năm 1986' }]);
+  });
+
   it('uses the exercise system prompt and keeps dynamic data in user content', async () => {
     const fetchMock = vi.fn().mockResolvedValue(response(quizResponse()));
     const provider = createGeminiActivityAiProvider({ ...baseOptions, fetchImpl: fetchMock });

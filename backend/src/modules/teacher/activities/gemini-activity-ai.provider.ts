@@ -122,7 +122,9 @@ function mapQuestions(value: unknown, params: GenerateAiDraftParams): AiDraftQue
       throw new AppError('Gemini trả về câu hỏi thiếu dữ liệu bắt buộc.', 502, 'AI_PROVIDER_INVALID_RESPONSE');
     }
 
-    const mappedCitations = citations.map((citation) => {
+    const mappedCitations: AiDraftQuestion['citations'] = [];
+    const citedSegmentIds = new Set<string>();
+    for (const citation of citations) {
       if (!citation || typeof citation !== 'object') throw new AppError('Gemini trả về citation không hợp lệ.', 502, 'AI_PROVIDER_INVALID_RESPONSE');
       const rawCitation = citation as Record<string, unknown>;
       const segmentId = safeText(rawCitation.segment_id ?? rawCitation.segmentId);
@@ -131,8 +133,11 @@ function mapQuestions(value: unknown, params: GenerateAiDraftParams): AiDraftQue
       if (!segment || segment.lessonId !== lessonId || !excerpt || !segment.content.includes(excerpt)) {
         throw new AppError('Gemini trả về citation không thuộc nguồn hợp lệ.', 502, 'AI_PROVIDER_INVALID_RESPONSE');
       }
-      return { segmentId, excerpt };
-    });
+      if (!citedSegmentIds.has(segmentId)) {
+        mappedCitations.push({ segmentId, excerpt });
+        citedSegmentIds.add(segmentId);
+      }
+    }
 
     if (params.exerciseType === 'QUIZ') {
       const options = Array.isArray(raw.options) ? raw.options.map(safeText) : [];

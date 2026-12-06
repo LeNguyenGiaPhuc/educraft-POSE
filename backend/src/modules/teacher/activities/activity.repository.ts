@@ -187,6 +187,7 @@ export const activityRepository = {
             segment_id: citation.segmentId,
             excerpt: citation.excerpt || null,
           })),
+          skipDuplicates: true,
         });
       }
 
@@ -481,6 +482,7 @@ export const activityRepository = {
               segment_id: citation.segmentId,
               excerpt: citation.excerpt || null,
             })),
+            skipDuplicates: true,
           });
         }
       }
@@ -653,6 +655,7 @@ export const activityRepository = {
               segment_id: c.segmentId,
               excerpt: c.excerpt || null,
             })),
+            skipDuplicates: true,
           });
         }
       }
