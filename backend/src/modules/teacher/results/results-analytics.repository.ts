@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../lib/prisma.js';
 import type { PromptTopicsQuery, StatisticsQuery } from './results.schemas.js';
 import { createActivityFilter, toNumber } from './results-query.helpers.js';
+import { summarizeExerciseQuality, type ExerciseQualitySummary } from './results-quality.js';
 
 function utcMonthPeriod(value: Date) {
   const year = value.getUTCFullYear();
@@ -39,6 +40,7 @@ export interface TeacherStatistics {
     failedSubmissions: number;
     averageScore: number | null;
     submissionRate: number | null;
+    quality: ExerciseQualitySummary;
   };
   notebook: {
     activityCount: number;
@@ -98,9 +100,16 @@ export const resultsAnalyticsRepository = {
       },
     });
 
-    const exerciseActivityCount = await prisma.exerciseActivity.count({
+    const exerciseActivities = await prisma.exerciseActivity.findMany({
       where: { activity: exerciseActivityFilter },
+      select: {
+        activity_id: true,
+        exercise_type: true,
+        activity: { select: { title: true, published_at: true } },
+        questions: { select: { max_points: true } },
+      },
     });
+    const exerciseActivityCount = exerciseActivities.length;
     const notebookActivityCount = await prisma.notebookCheckActivity.count({
       where: { activity: notebookActivityFilter },
     });
@@ -111,6 +120,7 @@ export const resultsAnalyticsRepository = {
     const exerciseSubmissions = await prisma.exerciseSubmission.findMany({
       where: { activity: { activity: exerciseActivityFilter } },
       select: {
+        activity_id: true,
         grading_status: true,
         total_score: true,
       },
@@ -195,6 +205,21 @@ export const resultsAnalyticsRepository = {
 
     const expectedExerciseSubmissions = studentCount * exerciseActivityCount;
     const expectedNotebookSubmissions = studentCount * notebookPeriodCount;
+    const quality = summarizeExerciseQuality(
+      exerciseActivities.map((activity) => ({
+        id: activity.activity_id,
+        title: activity.activity.title,
+        exerciseType: activity.exercise_type,
+        publishedAt: activity.activity.published_at,
+        maxPoints: activity.questions.reduce((sum, question) => sum + Number(question.max_points), 0),
+      })),
+      exerciseSubmissions.map((submission) => ({
+        activityId: submission.activity_id,
+        status: submission.grading_status,
+        totalScore: toNumber(submission.total_score),
+      })),
+      studentCount,
+    );
 
     return {
       studentCount,
@@ -213,6 +238,7 @@ export const resultsAnalyticsRepository = {
           expectedExerciseSubmissions > 0
             ? exerciseSubmissions.length / expectedExerciseSubmissions
             : null,
+        quality,
       },
       notebook: {
         activityCount: notebookActivityCount,

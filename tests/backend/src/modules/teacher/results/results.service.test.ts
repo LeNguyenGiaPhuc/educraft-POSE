@@ -50,6 +50,14 @@ describe('ResultsService', () => {
         failedSubmissions: 0,
         averageScore: 8,
         submissionRate: 0.5,
+        quality: {
+          gradedCount: 1,
+          averagePercent: 80,
+          bands: { under50: 0, from50To79: 0, from80: 1 },
+          recentActivities: [],
+          lowestActivity: null,
+          trendDeltaPercent: null,
+        },
       },
       notebook: {
         activityCount: 0,
@@ -68,6 +76,7 @@ describe('ResultsService', () => {
 
     expect(result.classroomSubject.id).toBe('cs-1');
     expect(result.studentCount).toBe(2);
+    expect(result.exercise.quality.averagePercent).toBe(80);
     expect(resultsAnalyticsRepository.findStatistics).toHaveBeenCalledWith('class-1', 'cs-1', {});
   });
 

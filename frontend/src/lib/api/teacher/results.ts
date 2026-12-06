@@ -69,6 +69,28 @@ export type TeacherStatisticsResult = {
     failedSubmissions: number
     averageScore: number | null
     submissionRate: number | null
+    quality: {
+      gradedCount: number
+      averagePercent: number | null
+      bands: { under50: number; from50To79: number; from80: number }
+      recentActivities: Array<{
+        id: string
+        title: string
+        exerciseType: 'QUIZ' | 'WRITTEN'
+        publishedAt: string | null
+        gradedCount: number
+        averagePercent: number
+      }>
+      lowestActivity: {
+        id: string
+        title: string
+        exerciseType: 'QUIZ' | 'WRITTEN'
+        publishedAt: string | null
+        gradedCount: number
+        averagePercent: number
+      } | null
+      trendDeltaPercent: number | null
+    }
   }
   notebook: {
     activityCount: number

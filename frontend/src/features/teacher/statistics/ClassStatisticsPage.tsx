@@ -12,6 +12,7 @@ import { EmptyState } from '../insights/TeacherUI'
 import { formatRate } from '../insights/insightSemantics'
 import { getEligibleStatisticsActivities, getStatisticsActivityId, getStatisticsPeriodId, type StatisticsActivityOption } from './statisticsFilters'
 import { createStatisticsSubmissionsPath } from './statisticsNavigation'
+import { ExerciseQualityPanel } from './ExerciseQualityPanel'
 
 function statisticsError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -20,6 +21,14 @@ function statisticsError(error: unknown): string {
     return error.message
   }
   return 'Không thể tải thống kê. Hãy thử lại.'
+}
+
+function qualityTrendMessage(activityId: string, difference: number | null): string {
+  if (activityId) return 'Chọn “Tất cả hoạt động” để xem xu hướng của lớp.'
+  if (difference === null) return 'Chưa đủ bài đã chấm để nhận xét xu hướng.'
+  if (difference > 0) return `Hai hoạt động gần nhất: tăng ${difference.toFixed(0)} điểm phần trăm.`
+  if (difference < 0) return `Hai hoạt động gần nhất: giảm ${Math.abs(difference).toFixed(0)} điểm phần trăm.`
+  return 'Hai hoạt động gần nhất: mức điểm trung bình không đổi.'
 }
 
 export function ClassStatisticsPage({ classroomSubjectId, embedded = false }: { classroomSubjectId?: string; embedded?: boolean }) {
@@ -276,37 +285,14 @@ export function ClassStatisticsPage({ classroomSubjectId, embedded = false }: { 
       </section>
 
       <div className="ti-grid">
-        <section className="ti-card">
-          <h2>Quiz & tự luận</h2>
-          <p className="ti-muted">Phân bố tình trạng xử lý bài tập trong phạm vi đang chọn.</p>
-          <div className="ti-breakdown-row">
-            <span className="ti-chip">Đã chấm: {statistics.exercise.gradedSubmissions}</span>
-            <span className="ti-chip warn">Đang chấm: {statistics.exercise.pendingSubmissions}</span>
-            <span className={`ti-chip ${statistics.exercise.failedSubmissions > 0 ? 'bad' : 'neutral'}`}>
-              Cần xử lý lại: {statistics.exercise.failedSubmissions}
-            </span>
-          </div>
-          <div className="ti-table-wrap ti-margin-top">
-            <table className="ti-table">
-              <thead>
-                <tr>
-                  <th>Hoạt động</th>
-                  <th>Đã nộp / cần nộp</th>
-                  <th>Điểm trung bình</th>
-                  <th>Tỷ lệ nộp</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>{statistics.exercise.activityCount}</td>
-                  <td>{statistics.exercise.submittedSubmissions}/{statistics.exercise.expectedSubmissions}</td>
-                  <td>{statistics.exercise.averageScore === null ? 'Chưa có điểm' : statistics.exercise.averageScore.toFixed(1)}</td>
-                  <td>{formatRate(statistics.exercise.submissionRate)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <ExerciseQualityPanel
+          exercise={statistics.exercise}
+          classroomId={context.classroom.id}
+          classroomSubjectId={context.id}
+          selectedActivityId={selectedActivityId}
+          selectedActivityKind={selectedActivity?.kind}
+          trendMessage={qualityTrendMessage(selectedActivityId, statistics.exercise.quality.trendDeltaPercent)}
+        />
 
         <section className="ti-card">
           <h2>Kiểm tra vở</h2>
