@@ -9,12 +9,15 @@
 **/build/
 **/coverage/
 **/storage_private/
+/backend/reports/
+/frontend/reports/
 
 # Local editor and AI working files.
 /.vscode/
 /.agents/
 /.codex/
 /.superpowers/
-/docs/
+/docs/*
+!/docs/CI-CD.md
 /AGENTS.md
 /.impeccable/

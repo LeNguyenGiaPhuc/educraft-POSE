@@ -56,6 +56,7 @@ describe('lesson progress persistence (real PostgreSQL)', () => {
         exercise_type: 'WRITTEN',
         difficulty: 'BASIC',
         question_count: 1,
+        started_at: new Date('2026-11-30T10:55:00Z'),
         submitted_at: new Date('2026-11-30T11:00:00Z'),
       },
     });

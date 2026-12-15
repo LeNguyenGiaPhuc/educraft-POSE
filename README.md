@@ -1,6 +1,10 @@
 # educraft-POSE
 EduCraft - AI-supported learning system
 
+## CI/CD
+
+GitHub Actions validates the frontend, backend and migrations against an isolated PostgreSQL database. See the [CI/CD technical reference](docs/CI-CD.md) for pipeline jobs, local commands, validation results and deployment prerequisites. Deployment is not automatically enabled.
+
 ## Chạy ứng dụng
 
 Xem [hướng dẫn backend](backend/README.md) để cấu hình PostgreSQL, migration và API; xem [hướng dẫn frontend](frontend/README.md) để chạy Vite. Cả Admin, Teacher và Student đều dùng API và phiên đăng nhập do backend xác thực. Tài khoản mẫu trên màn hình đăng nhập chỉ điền sẵn biểu mẫu.

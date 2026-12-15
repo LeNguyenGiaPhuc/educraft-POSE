@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { prisma } from '../../../../backend/src/lib/prisma.js';
 import { notebookCheckRepository } from '../../../../backend/src/modules/teacher/notebook-checks/notebook-check.repository.js';
+import { notebookSubmissionRepository } from '../../../../backend/src/modules/teacher/notebook-checks/notebook-submission.repository.js';
 import { ConflictError } from '../../../../backend/src/shared/errors/app-error.js';
 
 describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', () => {
@@ -13,6 +14,11 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
   const periodIds: string[] = [];
   const submissionIds: string[] = [];
   const assessmentIds: string[] = [];
+
+  // Periods are opened at real database time; their deadlines must stay in the future.
+  function futureDeadline(days = 1) {
+    return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  }
 
   function createDeferred() {
     let resolve!: () => void;
@@ -65,7 +71,10 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
           where: { activity_id: { in: activityIds } },
         });
         await prisma.notification.deleteMany({
-          where: { activity_id: { in: activityIds } },
+          where: { OR: [
+            { activity_id: { in: activityIds } },
+            { scheduleEvent: { activity_id: { in: activityIds } } },
+          ] },
         });
         await prisma.scheduleEvent.deleteMany({
           where: { activity_id: { in: activityIds } },
@@ -159,7 +168,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     await prisma.classroomEnrollment.create({
       data: { student_id: student.id, classroom_id: classroom.id },
     });
-    const dueAt = new Date('2026-12-15T08:00:00Z');
+    const dueAt = futureDeadline();
 
     const activity = await notebookCheckRepository.createAndPublishNotebookCheckAtomically(
       teacher.id,
@@ -244,7 +253,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     const period = await notebookCheckRepository.createPeriodAtomically(
       teacher.id,
       activity.id,
-      new Date('2026-12-01T00:00:00Z')
+      futureDeadline()
     );
     periodIds.push(period.id);
 
@@ -325,7 +334,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     const period1 = await notebookCheckRepository.createPeriodAtomically(
       teacher.id,
       activity.id,
-      new Date('2026-12-01T00:00:00Z')
+      futureDeadline()
     );
     periodIds.push(period1.id);
 
@@ -334,7 +343,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
       notebookCheckRepository.createPeriodAtomically(
         teacher.id,
         activity.id,
-        new Date('2026-12-05T00:00:00Z')
+        futureDeadline(5)
       )
     ).rejects.toThrow(ConflictError);
 
@@ -344,7 +353,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
         data: {
           activity_id: activity.id,
           period_no: 2,
-          due_at: new Date('2026-12-05T00:00:00Z'),
+          due_at: futureDeadline(5),
           closed_at: null,
         },
       })
@@ -367,7 +376,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     const period2 = await notebookCheckRepository.createPeriodAtomically(
       teacher.id,
       activity.id,
-      new Date('2026-12-05T00:00:00Z')
+      futureDeadline(5)
     );
     periodIds.push(period2.id);
     expect(period2.period_no).toBe(2);
@@ -399,7 +408,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     const period = await notebookCheckRepository.createPeriodAtomically(
       teacher.id,
       activity.id,
-      new Date('2026-12-10T00:00:00Z')
+      futureDeadline(10)
     );
     periodIds.push(period.id);
 
@@ -454,7 +463,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     const period = await notebookCheckRepository.createPeriodAtomically(
       teacher.id,
       activity.id,
-      new Date('2026-12-10T00:00:00Z')
+      futureDeadline(10)
     );
     periodIds.push(period.id);
 
@@ -521,7 +530,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     const period = await notebookCheckRepository.createPeriodAtomically(
       teacher.id,
       activity.id,
-      new Date('2026-12-01T00:00:00Z')
+      futureDeadline()
     );
     periodIds.push(period.id);
 
@@ -580,7 +589,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     const period = await notebookCheckRepository.createPeriodAtomically(
       teacher.id,
       activity.id,
-      new Date('2026-12-01T00:00:00Z')
+      futureDeadline()
     );
     periodIds.push(period.id);
 
@@ -612,12 +621,12 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
       teacherComment: 'Cần bổ sung tiêu chí 2',
     };
     const concurrentAssessments = await Promise.all([
-      notebookCheckRepository.finalizeSubmissionAtomically(
+      notebookSubmissionRepository.finalizeSubmissionAtomically(
         teacher.id,
         submission.id,
         finalizeInput
       ),
-      notebookCheckRepository.finalizeSubmissionAtomically(
+      notebookSubmissionRepository.finalizeSubmissionAtomically(
         teacher.id,
         submission.id,
         finalizeInput
@@ -666,7 +675,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     ).rejects.toThrow();
 
     // Retry with SAME payload: returns existing assessment idempotently
-    const retrySame = await notebookCheckRepository.finalizeSubmissionAtomically(
+    const retrySame = await notebookSubmissionRepository.finalizeSubmissionAtomically(
       teacher.id,
       submission.id,
       {
@@ -677,7 +686,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
 
     // Retry with DIFFERENT payload: throws ConflictError
     await expect(
-      notebookCheckRepository.finalizeSubmissionAtomically(
+      notebookSubmissionRepository.finalizeSubmissionAtomically(
         teacher.id,
         submission.id,
         {

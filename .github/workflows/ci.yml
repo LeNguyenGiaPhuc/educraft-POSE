@@ -1,0 +1,215 @@
+name: EduCraft CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CI: 'true'
+  TZ: UTC
+  AI_PROVIDER: disabled
+  AUTOMATION_ENABLED: 'false'
+  STORAGE_PROVIDER: local
+
+jobs:
+  workflow:
+    name: Workflow validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate GitHub Actions with pinned actionlint
+        env:
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            --output "$RUNNER_TEMP/actionlint.tar.gz"
+          printf '%s  %s\n' "$ACTIONLINT_SHA256" "$RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Frontend unit tests and JUnit report
+        id: unit
+        run: npm run test:unit -- --maxWorkers=2 --reporter=default --reporter=junit --outputFile=reports/unit.xml
+      - name: Frontend Node tooling tests
+        run: npm run test:node
+      - run: npm run build
+      - name: Upload frontend build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frontend-dist-${{ github.sha }}
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload frontend test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frontend-tests-${{ github.sha }}
+          path: frontend/reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  backend:
+    name: Backend checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      # Deliberately unreachable: unit/HTTP tests must use mocks, not a real DB.
+      DATABASE_URL: postgresql://educraft@127.0.0.1:1/educraft_ci?schema=unit_test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run db:validate
+      - run: npm run db:generate
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Backend CLI and integration-target safety tests
+        run: node --test ../tests/backend/scripts/*.test.mjs
+      - name: Backend unit and mocked HTTP tests
+        run: npm test -- --maxWorkers=2 --reporter=default --reporter=junit --outputFile=reports/unit.xml
+      - run: npm run build
+      - name: Upload backend build and migration bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: backend-build-${{ github.sha }}
+          path: |
+            backend/dist/
+            backend/prisma/
+            backend/package.json
+            backend/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload backend test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: backend-tests-${{ github.sha }}
+          path: backend/reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  database:
+    name: Database and Docker checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      COMPOSE_FILE: backend/compose.yaml:.github/ci/compose.override.yaml
+      COMPOSE_PROJECT_NAME: educraft-ci
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Generate disposable database credentials
+        run: |
+          password="$(openssl rand -hex 24)"
+          url="postgresql://educraft:${password}@127.0.0.1:5432/educraft_ci?schema=integration_test"
+          echo "::add-mask::$password"
+          echo "::add-mask::$url"
+          echo "CI_POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "INTEGRATION_DATABASE_URL=$url" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=$url" >> "$GITHUB_ENV"
+      - name: Validate Compose configuration without printing credentials
+        run: docker compose config --quiet
+      - name: Start isolated PostgreSQL and wait for health
+        run: docker compose up --detach --wait --wait-timeout 90 db
+      - run: npm ci --no-audit --no-fund
+        working-directory: backend
+      - run: npm run db:generate
+        working-directory: backend
+      - name: Apply migrations and run real PostgreSQL integration tests
+        run: npm run test:integration -- --maxWorkers=2 --reporter=default --reporter=junit --outputFile=reports/integration.xml
+        working-directory: backend
+      - name: Verify migration status and repeat deploy safely
+        run: |
+          npm run db:deploy
+          npx --no-install prisma migrate status
+        working-directory: backend
+      - name: PostgreSQL diagnostic logs on failure
+        if: ${{ failure() }}
+        run: docker compose logs --no-color --tail 100 db
+      - name: Upload integration test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: database-tests-${{ github.sha }}
+          path: backend/reports/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Remove disposable database and volume
+        if: ${{ always() }}
+        run: docker compose down --volumes --remove-orphans
+
+  required:
+    name: CI required
+    if: ${{ always() }}
+    needs: [workflow, frontend, backend, database]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require every validation job to succeed
+        env:
+          WORKFLOW_RESULT: ${{ needs.workflow.result }}
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          DATABASE_RESULT: ${{ needs.database.result }}
+        run: |
+          for result in "$WORKFLOW_RESULT" "$FRONTEND_RESULT" "$BACKEND_RESULT" "$DATABASE_RESULT"; do
+            if [ "$result" != success ]; then
+              echo "A required job failed, was cancelled, or was skipped. Inspect its logs."
+              exit 1
+            fi
+          done
+          echo "All required CI jobs passed. No deployment was performed."

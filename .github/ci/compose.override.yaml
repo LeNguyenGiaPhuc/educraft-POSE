@@ -1,0 +1,8 @@
+# Used only with backend/compose.yaml and an isolated CI project name.
+services:
+  db:
+    environment:
+      POSTGRES_DB: educraft_ci
+      POSTGRES_PASSWORD: ${CI_POSTGRES_PASSWORD:?CI must generate a disposable database password}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U educraft -d educraft_ci"]

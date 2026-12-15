@@ -30,12 +30,17 @@ describe('BE-05 teacher calendar & activities database constraints (real Postgre
           { id: { in: notificationIds } },
           { schedule_event_id: { in: eventIds } },
           { activity_id: { in: activityIds } },
+          { scheduleEvent: { classroomSubject: { classroom_id: { in: classroomIds } } } },
         ],
       },
     });
-    if (eventIds.length > 0) {
-      await prisma.scheduleEvent.deleteMany({ where: { id: { in: eventIds } } });
-    }
+    // Publication also creates calendar events that are not in eventIds.
+    await prisma.scheduleEvent.deleteMany({
+      where: { OR: [
+        { id: { in: eventIds } },
+        { classroomSubject: { classroom_id: { in: classroomIds } } },
+      ] },
+    });
     if (activityIds.length > 0) {
       await prisma.questionCitation.deleteMany({ where: { question: { exercise_activity_id: { in: activityIds } } } });
       await prisma.question.deleteMany({ where: { exercise_activity_id: { in: activityIds } } });
@@ -94,6 +99,7 @@ describe('BE-05 teacher calendar & activities database constraints (real Postgre
         mime_type: 'application/pdf',
         byte_size: 100,
         processing_status: 'PROCESSED',
+        published_at: new Date(),
       },
     });
     materialVersionIds.push(version.id);
@@ -409,7 +415,7 @@ describe('BE-05 teacher calendar & activities database constraints (real Postgre
         exerciseType: 'QUIZ',
         difficulty: 'BASIC',
         lessonIds: [lesson.id],
-        closesAt: '2027-12-31T23:59:59.000Z',
+        closesAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       }
     );
     expect(createdActivity).not.toBeNull();
@@ -435,6 +441,8 @@ describe('BE-05 teacher calendar & activities database constraints (real Postgre
     );
     expect(updatedWithQuestions?.exercise?.questions).toHaveLength(1);
 
+    // A linked activity must already be published; then publication retries can race.
+    await activityRepository.publishActivityAtomically(teacher.id, createdActivity.id);
     const linkedEvent = await calendarRepository.createEventAtomically(
       teacher.id,
       classroomSubject.id,
@@ -547,6 +555,7 @@ describe('BE-05 teacher calendar & activities database constraints (real Postgre
         exerciseType: 'QUIZ',
         difficulty: 'BASIC',
         lessonIds: [lesson.id],
+        closesAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       }
     );
     if (!activity) throw new Error('Expected activity to be non-null');
@@ -693,6 +702,7 @@ describe('BE-05 teacher calendar & activities database constraints (real Postgre
         title: `Activity_${marker}_del`,
         description: 'Activity will stay after event delete',
         status: 'PUBLISHED',
+        published_at: new Date(),
       },
     });
     activityIds.push(activity.id);
@@ -826,6 +836,7 @@ describe('BE-05 teacher calendar & activities database constraints (real Postgre
         mime_type: 'application/pdf',
         byte_size: 100,
         processing_status: 'PROCESSED',
+        published_at: new Date(),
       },
     });
     const draftVersion = await prisma.materialVersion.create({
@@ -883,6 +894,7 @@ describe('BE-05 teacher calendar & activities database constraints (real Postgre
         exerciseType: 'QUIZ',
         difficulty: 'BASIC',
         lessonIds: [publishedLesson.id, draftLesson.id],
+        closesAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       }
     );
     if (!activity) throw new Error('Expected source test activity to be created');

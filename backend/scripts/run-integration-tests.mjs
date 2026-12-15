@@ -1,12 +1,7 @@
 import { spawnSync } from 'node:child_process';
+import { getIntegrationDatabaseUrl } from './integration-database.mjs';
 
-const databaseUrl =
-  'postgresql://educraft:local_dev_only@127.0.0.1:5432/educraft?schema=integration_test';
-const parsed = new URL(databaseUrl);
-
-if (!['127.0.0.1', 'localhost'].includes(parsed.hostname)) {
-  throw new Error('Integration tests are restricted to a local PostgreSQL host');
-}
+const databaseUrl = getIntegrationDatabaseUrl();
 
 const environment = { ...process.env, DATABASE_URL: databaseUrl, NODE_ENV: 'test' };
 function run(script, args) {
@@ -25,4 +20,4 @@ function run(script, args) {
 }
 
 run('node_modules/prisma/build/index.js', ['migrate', 'deploy']);
-run('node_modules/vitest/vitest.mjs', ['run', '--config', 'vitest.integration.config.ts']);
+run('node_modules/vitest/vitest.mjs', ['run', '--config', 'vitest.integration.config.ts', ...process.argv.slice(2)]);
