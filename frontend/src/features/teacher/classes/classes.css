@@ -339,6 +339,74 @@
 .role-teacher .tc-class-card-foot{flex-wrap:wrap}
 .role-teacher .tc-class-card-btn{width:auto;min-width:150px;padding-inline:20px}
 .role-teacher .tw-class-header::after{width:70px;height:70px;border-width:10px;border-radius:14px;transform:rotate(12deg);opacity:.65}
+
+/* Workspace identity: class, subject and teaching context have distinct roles. */
+.role-teacher .tw-notebook-header {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 28px 32px;
+}
+.role-teacher .tw-notebook-header::after { display: none; }
+.role-teacher .tw-notebook-header > .tw-workspace-identity {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding-right: 0;
+}
+.tw-classroom-identity {
+  display: grid;
+  gap: 8px;
+  flex: 0 1 200px;
+  min-width: 112px;
+  padding-right: 28px;
+  border-right: 1px solid rgb(255 255 255 / 22%);
+}
+.tw-classroom-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ec-lavender);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tw-classroom-label svg { flex-shrink: 0; }
+.tw-classroom-name {
+  color: var(--ec-butter);
+  font-size: clamp(24px, 2.5vw, 30px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.tw-subject-identity { flex: 1; min-width: 0; }
+.role-teacher .tw-notebook-header h1 {
+  margin: 0 0 18px;
+  max-width: 28ch;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.tw-workspace-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 0;
+}
+.tw-workspace-meta > div { display: grid; gap: 4px; }
+.tw-workspace-meta dt { color: var(--ec-lavender); font-size: 12px; line-height: 1.5; }
+.tw-workspace-meta dd { margin: 0; color: white; font-size: 15px; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.role-teacher .tw-notebook-header > .tc-status-pill { align-self: start; white-space: nowrap; padding: 8px 12px; font-size: 12px; }
+@media (max-width: 700px) {
+  .role-teacher .tw-notebook-header { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px; }
+  .role-teacher .tw-notebook-header > .tw-workspace-identity { gap: 20px; }
+  .tw-classroom-identity { flex-basis: 120px; padding-right: 20px; }
+  .tw-workspace-meta { gap: 12px 20px; }
+}
+@media (max-width: 480px) {
+  .role-teacher .tw-notebook-header > .tw-workspace-identity { flex-direction: column; align-items: stretch; gap: 20px; }
+  .tw-classroom-identity { flex-basis: auto; min-width: 0; padding: 0 0 16px; border-right: 0; border-bottom: 1px solid rgb(255 255 255 / 22%); }
+  .role-teacher .tw-notebook-header h1 { margin-bottom: 16px; }
+}
 .role-teacher .tw-tabs{gap:4px;overflow-x:auto;overflow-y:hidden;margin-top:18px;padding-top:0;border-bottom:2px solid var(--ec-border)}
 .role-teacher .tw-tabs a{min-height:48px;border-radius:10px 10px 0 0;padding:12px 16px;font-size:14px}
 .role-teacher .tw-tabs a[aria-current=page]::after{display:none}

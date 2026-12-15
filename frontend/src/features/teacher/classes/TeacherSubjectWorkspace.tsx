@@ -192,14 +192,22 @@ export function TeacherSubjectWorkspace() {
 
 export function TeacherWorkspaceHeader({ context }: { context: TeacherClassroomSubjectContext }) {
   return <header className="tw-class-header tw-notebook-header">
-    <div>
-      <div className="tc-status-line">
-        {context.readOnly ? <Archive size={14} /> : <School size={14} />}
-        {context.readOnly ? 'LỊCH SỬ GIẢNG DẠY' : 'LỚP HIỆN TẠI'}
+    <div className="tw-workspace-identity">
+      <div className="tw-classroom-identity">
+        <span className="tw-classroom-label">
+          {context.readOnly ? <Archive size={16} aria-hidden="true" /> : <School size={16} aria-hidden="true" />}
+          {context.readOnly ? 'Lịch sử giảng dạy' : 'Lớp hiện tại'}
+        </span>
+        <strong className="tw-classroom-name">{context.classroomName}</strong>
       </div>
-      <span className="tw-classroom-plaque">{context.classroomName}</span>
-      <h1>{context.subjectName}</h1>
-      <p>Khối {context.gradeLevel} · Năm học {context.academicYear} · {context.studentCount} học sinh</p>
+      <div className="tw-subject-identity">
+        <h1>{context.subjectName}</h1>
+        <dl className="tw-workspace-meta">
+          <div><dt>Khối</dt><dd>{context.gradeLevel}</dd></div>
+          <div><dt>Năm học</dt><dd>{context.academicYear}</dd></div>
+          <div><dt>Học sinh</dt><dd>{context.studentCount}</dd></div>
+        </dl>
+      </div>
     </div>
     <span className={`tc-status-pill ${context.readOnly ? 'is-archived' : 'is-active'}`}>
       {context.readOnly ? 'Chỉ xem' : 'Đang hoạt động'}
