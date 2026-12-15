@@ -158,9 +158,11 @@ jobs:
           url="postgresql://educraft:${password}@127.0.0.1:5432/educraft_ci?schema=integration_test"
           echo "::add-mask::$password"
           echo "::add-mask::$url"
-          echo "CI_POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
-          echo "INTEGRATION_DATABASE_URL=$url" >> "$GITHUB_ENV"
-          echo "DATABASE_URL=$url" >> "$GITHUB_ENV"
+          {
+            echo "CI_POSTGRES_PASSWORD=$password"
+            echo "INTEGRATION_DATABASE_URL=$url"
+            echo "DATABASE_URL=$url"
+          } >> "$GITHUB_ENV"
       - name: Validate Compose configuration without printing credentials
         run: docker compose config --quiet
       - name: Start isolated PostgreSQL and wait for health

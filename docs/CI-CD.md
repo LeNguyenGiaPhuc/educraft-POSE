@@ -8,7 +8,7 @@ EduCraft is an AI-assisted classroom learning and handwritten notebook assessmen
 
 **Implemented capability: Continuous Integration (CI), with downloadable build artifacts.** It does not provide an operational staging release, Continuous Delivery to a configured environment, or automatic Continuous Deployment. No deployment workflow, server or credentials were invented. Production deployment is not enabled.
 
-A successful local check is not a successful GitHub Actions run. The workflow has not been pushed or executed on GitHub as part of this implementation.
+A successful local check is not a successful GitHub Actions run. The first hosted run for commit `f1776f9` was inspected after the user pushed: frontend, backend and database checks passed, but workflow validation failed and the aggregate correctly blocked the run. The ShellCheck fix described below has passed Linux validation locally and still needs a new push/hosted run.
 
 ## 2. Repository assessment before implementation
 
@@ -242,7 +242,7 @@ Commands were executed on Windows with Node 24.15.0/npm 11.13.0. Clean installat
 | Check | Actual result |
 | --- | --- |
 | Backend and frontend clean `npm ci` | Passed using existing lockfiles; no dependency upgrades |
-| actionlint 1.7.12 | Passed for `.github/workflows/ci.yml`; local Windows run disabled optional ShellCheck/Pyflakes integrations, not YAML/expression validation |
+| actionlint 1.7.12 | Passed on Windows for YAML/expressions and, after the first hosted run, in a Linux container with ShellCheck 0.10.0 enabled |
 | YAML and job graph inspection | Passed; aggregate depends on all four validation jobs |
 | Bash syntax and aggregate behavior | Passed; executed the aggregate script with success/failure/cancelled/skipped inputs and confirmed it fails closed |
 | Compose merged configuration | Passed with a disposable validation value and `config --quiet`; no daemon needed |
@@ -258,7 +258,7 @@ Commands were executed on Windows with Node 24.15.0/npm 11.13.0. Clean installat
 | Migration deploy/status | Passed: all 21 migrations applied to the disposable database; a repeated deploy found no pending migrations and status reported the schema up to date |
 | Real-PostgreSQL integration suite | 9 files, 43 tests passed; no skipped tests or weakened assertions |
 | Disposable database cleanup | Passed: the validation container, network and volume were removed; the existing developer Compose project was not changed |
-| Actual GitHub Actions run and artifact upload | Not run or verified; requires the user's push and a hosted run |
+| Actual GitHub Actions run and artifact upload | First run `49514339700`: frontend/backend/database jobs passed and all five report/build artifacts uploaded; workflow validation and the aggregate failed. The corrective shell edit awaits another hosted run |
 | Staging/production deployment | Not performed or enabled |
 
 The original default-parallel backend run encountered one Windows worker crash (exit 3221226505). A complete bounded-worker rerun and a clean-install CI-like rerun both passed all 706 tests. This is documented rather than suppressing the crash or removing the affected test. The clean frontend lockfile resolved Vite 8.3.7, whereas existing local dependencies had Vite 8.4.0; CI deliberately follows the lockfile, not the incidental local installation.
@@ -275,9 +275,15 @@ The first database-backed run applied the original 20 migrations successfully bu
 
 The new migration was applied **only to disposable local test databases**. It has not been applied to the application's hosted database. Normal application release procedures must include it after review. Final validation passed all 43 integration tests and all 21 migrations; subsequent backend lint/type checking and all 10 CLI tests also passed. Expected Prisma error logs in negative tests are not failing tests: those cases deliberately assert that invalid writes are rejected.
 
+### First hosted run and ShellCheck correction
+
+[Run 49514339700](https://github.com/LeNguyenGiaPhuc/educraft-POSE/actions/runs/49514339700) checked the pushed commit `f1776f9a81094b2855a4198b819315572810afbd`. GitHub's jobs API confirmed successful frontend, backend and real PostgreSQL/Docker jobs; its artifacts API confirmed both build bundles and all three JUnit report artifacts.
+
+The workflow-validation job failed. Reproducing actionlint in Linux with ShellCheck enabled identified SC2129 in the generated-credentials step: three consecutive writes individually redirected to `GITHUB_ENV`. The correction groups the writes into one block with one append redirection. It preserves masking, credentials, failure behavior and every validation check. The original script failed the Linux reproduction; the corrected workflow passed actionlint with ShellCheck enabled. No lint rule was suppressed. The corrected commit must still be pushed and verified on GitHub before the complete pipeline can be called successful.
+
 ## 13. Limitations and next improvements
 
-1. Verify the first hosted Linux run, including Linux-specific dependency behavior, the already locally validated PostgreSQL suite, ShellCheck integration and actual artifact uploads; local success does not replace this.
+1. Push the ShellCheck correction and verify a fully successful hosted run. The first run already verified Linux frontend/backend/database behavior and all five artifact uploads, but the corrected workflow/aggregate have not yet passed on GitHub.
 2. Investigate existing frontend effect warnings and bundle size in a separate application task; this CI work does not change business/UI code to hide warnings.
 3. Define deployment infrastructure and release ownership before adding delivery. Current build artifacts are reviewable outputs, not deployed releases.
 4. Add true browser smoke/E2E coverage after choosing stable test accounts/data and a browser runner; do not relabel current HTTP tests.
