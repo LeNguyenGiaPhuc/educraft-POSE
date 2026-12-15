@@ -27,7 +27,22 @@ Nếu dùng Supabase PostgreSQL, thay `DATABASE_URL` bằng chuỗi kết nối 
 
 Với Supabase session pooler (cổng `5432`), backend giới hạn Prisma ở 3 kết nối nếu URL chưa có `connection_limit`. Có thể đặt `connection_limit` trong `DATABASE_URL` để chủ động điều chỉnh khi biết rõ ngân sách kết nối của dự án. Nếu còn gặp `EMAXCONNSESSION`, kiểm tra các tiến trình backend/Prisma khác và số phiên đang mở trong Supabase Database Connections; giới hạn của pooler được chia sẻ với các client khác.
 
-## Tài khoản Student mẫu
+## Bộ dữ liệu nền cấp 2–3
+
+Seed riêng `npm run db:seed:foundation` mặc định chỉ dry-run. Bộ dữ liệu giả lập gồm danh mục 18 môn THCS/THPT, 18 giáo viên đúng chuyên môn, 7 lớp khối 6–12, 140 học sinh và 74 lớp-môn. Tái sử dụng môn đang có không phân biệt hoa/thường; không đổi tài khoản, mật khẩu, trạng thái hay phân công cũ. Không tạo học liệu, bài tập, điểm, thông báo hoặc dữ liệu AI.
+
+```text
+npm run db:seed:foundation
+npm run db:seed:foundation -- --apply
+```
+
+Kiểm tra dry-run và database đích trước khi áp dụng. Năm học của bộ này là `2026-2027`; nếu tên lớp đã có, dry-run chọn mã A tiếp theo còn trống. Username mới có tiền tố `mau.gv.` hoặc `mau.hs`; email `.example` là giả lập.
+
+Mật khẩu khởi tạo ngẫu nhiên được hash bằng Argon2id; yêu cầu đổi lần đầu. Chỉ lưu plaintext trong `storage_private/seed-foundation/<target-fingerprint>/manifest.json` và `accounts.csv`, không hiển thị trên console và không đưa lên Git. Thư mục được giới hạn quyền truy cập: POSIX 0700/0600 hoặc Windows ACL cho người chạy. CSV ghi mật khẩu **khởi tạo**, không theo dõi mật khẩu người dùng đổi sau này.
+
+Giữ manifest PREPARED/APPLIED để chạy lại, kể cả sau lỗi hoặc commit DB thành công nhưng cập nhật tệp thất bại. Script dùng ID đã chuẩn bị để nhận diện bản ghi của mình, chỉ thêm phần còn thiếu; không reset mật khẩu hoặc di chuyển học sinh. Nếu mất manifest trong khi tài khoản đã tồn tại, script báo xung đột thay vì chiếm dụng tài khoản. Không sửa manifest thủ công, dùng chung giữa các database, hoặc chạy seed này tự động trong CI/server startup.
+
+## Tài khoản Student mẫu hiện có
 
 Để đăng nhập Student qua API và xem dữ liệu lớp mẫu, chạy `npm run db:seed:demo:student` trong thư mục `backend`. Lệnh này chỉ tạo/cập nhật `student@demo.educraft` cùng lớp `11A2 Demo` và môn Lịch sử; mật khẩu mẫu là `demo123`. Đây là dữ liệu phát triển, không dùng làm tài khoản triển khai thật.
 
