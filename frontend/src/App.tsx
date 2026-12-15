@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { RoleLayout } from './components/RoleLayout'
+import { PageTitle } from './components/PageTitle'
 import { navigation } from './data/navigation'
 import { authApi } from './lib/api/auth'
 import { loginWithBackend, resolveInitialSession, type AppUser, type Role } from './lib/auth/app-session'
@@ -47,6 +48,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <PageTitle />
       <Routes>
         <Route path="/" element={user ? <Navigate to={`/${user.role}`} replace /> : <LandingPage onApiSignIn={signInWithApi} />} />
         <Route path="/login" element={<Navigate to={user ? `/${user.role}` : '/?login=1'} replace />} />

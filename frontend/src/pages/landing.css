@@ -302,12 +302,110 @@
   animation-play-state: running;
 }
 
-.landing-login-dialog { width: min(540px, calc(100% - 32px)); max-height: min(850px, calc(100dvh - 32px)); margin: auto; padding: clamp(28px, 5vw, 44px); overflow-y: auto; border: 0; border-radius: 18px; background: var(--landing-paper); color: var(--landing-ink); box-shadow: 0 28px 80px rgba(20, 18, 47, .28); }
-.landing-login-dialog::backdrop { background: rgba(25, 23, 56, .72); }
+/* A bookplate inside the illustrated landing; authentication styles stay local. */
+.landing-login-dialog {
+  width: min(540px, calc(100% - 32px));
+  max-height: min(850px, calc(100dvh - 32px));
+  margin: auto;
+  padding: clamp(28px, 5vw, 44px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #dac9a9;
+  border-radius: 6px 24px 6px 24px;
+  background: #fbf6e9;
+  background-image: repeating-linear-gradient(0deg, transparent 0 5px, #b6996810 5px 6px);
+  color: var(--landing-ink);
+  box-shadow: inset 0 0 0 7px #fbf6e9, inset 0 0 0 8px #d9c7a77a, 0 28px 80px #14122f52;
+  scrollbar-width: thin;
+  scrollbar-color: #c5b293 #fbf6e9;
+}
+.landing-login-dialog[open] { animation: landing-login-arrive .3s ease-out both; }
+.landing-login-dialog::backdrop { background: #191738b8; backdrop-filter: blur(5px); }
 .landing-login-dialog .auth-card { width: 100%; margin: 0; }
-.landing-login-dialog .auth-card h2 { padding-right: 34px; }
-.landing-login-close { position: absolute; top: 20px; right: 20px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #e4e1f5; color: var(--landing-ink); cursor: pointer; }
-.landing-login-close:hover { background: #d7d2f3; }
+.landing-login-dialog .auth-card::before {
+  display: block;
+  width: 42px;
+  height: 5px;
+  margin-bottom: 22px;
+  border-block: 1px solid #ad8036;
+  content: "";
+}
+.landing-login-dialog .auth-card h2 {
+  padding-right: 22px;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: clamp(32px, 4vw, 40px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  color: #29234e;
+}
+.landing-login-dialog .auth-intro { margin-bottom: 26px; color: #6c6272; font-size: 15px; }
+.landing-login-dialog .ec-field label { color: #40354f; }
+.landing-login-dialog .ec-field input {
+  border-color: #b8a789;
+  border-radius: 8px;
+  background: #fffdf7;
+  box-shadow: inset 0 2px 3px #84674008;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.landing-login-dialog .ec-field input::placeholder { color: #817888; }
+.landing-login-dialog .ec-field input:focus-visible { border-color: #695091; outline: 2px solid #695091; outline-offset: 3px; }
+.landing-login-dialog .ec-field input[aria-invalid=true] { border-color: var(--ec-danger-text); }
+.landing-login-dialog .auth-password-toggle { background: transparent; border: 0; box-shadow: none; color: #71617a; }
+.landing-login-dialog .auth-password-toggle:hover { background: transparent; color: #29234e; }
+.landing-login-dialog .auth-submit {
+  min-height: 52px;
+  border: 1px solid #29234e;
+  border-radius: 10px 18px 10px 18px;
+  background: #29234e;
+  box-shadow: 0 4px 0 #c9b898, 0 8px 16px #29234e14;
+  transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.landing-login-dialog .auth-submit:hover:not(:disabled) { background: #41325f; transform: translateY(-2px); box-shadow: 0 6px 0 #c9b898, 0 10px 20px #29234e1a; }
+.landing-login-dialog .auth-submit:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #c9b898; }
+.landing-login-dialog .auth-submit .ec-action-mark { background: #f5d67d; }
+.landing-login-dialog .auth-divider { margin-top: 30px; color: #71617a; font-weight: 500; }
+.landing-login-dialog .auth-divider::before, .landing-login-dialog .auth-divider::after { background: #d9cbb3; }
+.landing-login-dialog .auth-demo-accounts { gap: 9px; }
+.landing-login-dialog .auth-demo-account {
+  min-height: 60px;
+  padding: 9px 12px;
+  border-color: #e0d5c2;
+  border-radius: 7px;
+  background: #fffdf6;
+  box-shadow: 0 2px 0 #e9dfcd;
+}
+.landing-login-dialog .auth-demo-account:hover { border-color: #aa9471; background: #f5eddd; }
+.landing-login-dialog .auth-demo-avatar { border-radius: 50% 50% 5px 5px; background: #e2d9ef; color: #393052; }
+.landing-login-dialog .auth-demo-avatar.teacher { background: #edc5ad; }
+.landing-login-dialog .auth-demo-avatar.student { background: #d6dfb7; }
+.landing-login-dialog .auth-demo-copy strong { font-weight: 600; }
+.landing-login-dialog .auth-demo-copy small { color: #716879; }
+.landing-login-dialog .auth-demo-account > svg { color: #8b6b38; }
+.landing-login-dialog .auth-demo-help { color: #716879; line-height: 1.6; }
+.landing-login-close {
+  position: absolute; top: 17px; right: 17px;
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 1px solid #dacbb1; border-radius: 50%;
+  background: #f6eedb; color: #524361; cursor: pointer;
+  transition: background .18s ease, transform .18s ease;
+}
+.landing-login-close:hover { background: #eedfbf; transform: translateY(-2px); }
+.landing-login-dialog :is(button, a):focus-visible { outline: 2px solid #695091; outline-offset: 3px; }
+.landing-login-dialog .auth-password-toggle:focus-visible { outline-offset: -5px; }
+@keyframes landing-login-arrive {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 420px) {
+  .landing-login-dialog { padding: 28px 24px; }
+  .landing-login-dialog .auth-card h2 { padding-right: 12px; }
+  .landing-login-dialog .auth-card::before { margin-bottom: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-login-dialog[open] { animation: none; }
+  .landing-login-dialog *, .landing-login-close { transition: none; }
+}
 
 @keyframes landing-crane-flight {
   from { --landing-flight-position: 23; }
