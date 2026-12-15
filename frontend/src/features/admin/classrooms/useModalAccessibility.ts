@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { lockBodyScroll } from '../../../lib/bodyScrollLock'
 
 type ModalAccessibilityOptions = {
   isOpen: boolean
@@ -32,8 +33,7 @@ export function useModalAccessibility({
       returnFocusRef.current = activeElement
     }
 
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const releaseScroll = lockBodyScroll()
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape' && canClose) {
@@ -44,7 +44,7 @@ export function useModalAccessibility({
     window.addEventListener('keydown', handleKeyDown)
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
-      document.body.style.overflow = previousOverflow
+      releaseScroll()
 
       if (restoreFocus && returnFocusRef.current?.isConnected) {
         const elementToFocus = returnFocusRef.current

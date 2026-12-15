@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { lockBodyScroll } from '../lib/bodyScrollLock'
 
 type Props = { open: boolean; title: string; onClose: () => void; busy?: boolean; children: ReactNode; footer?: ReactNode }
 
@@ -12,12 +13,14 @@ export function ModalShell({ open, title, onClose, busy = false, children, foote
     if (!dialog) return
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if (!dialog.open) dialog.showModal()
+    const releaseScroll = lockBodyScroll()
     const firstField = dialog.querySelector<HTMLElement>('input, select, textarea')
     const firstButton = dialog.querySelector<HTMLElement>('button, [tabindex="0"]')
     if (firstField) firstField.focus()
     else firstButton?.focus()
     return () => {
       if (dialog.open) dialog.close()
+      releaseScroll()
       queueMicrotask(() => previousFocus?.focus())
     }
   }, [open])

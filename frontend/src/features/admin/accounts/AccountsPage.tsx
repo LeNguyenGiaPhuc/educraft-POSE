@@ -9,6 +9,7 @@ import { AccountFilters } from './AccountFilters'
 import { AccountsTable } from './AccountsTable'
 import { adminApi, type AdminAccount, type AdminSubject } from '../../../lib/api/admin'
 import { ApiError } from '../../../lib/api/client'
+import { useModalAccessibility } from '../classrooms/useModalAccessibility'
 
 type ModalMode = 'create' | 'edit' | null
 type AccountRole = Exclude<AdminAccount['role'], 'ADMIN'>
@@ -63,29 +64,16 @@ export function AccountsPage() {
     }
   }, [])
 
-  // Keep the account form and its confirmation in the same keyboard flow.
-  useEffect(() => {
-    if (!modalMode && !accountPreview) return
-    const originalOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        if (accountPreview) {
-          setAccountPreview(null)
-          setModalMode('create')
-        } else {
-          setModalMode(null)
-          window.requestAnimationFrame(() => returnFocus.current?.focus())
-        }
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.body.style.overflow = originalOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [modalMode, accountPreview])
+  // The form owns its own lock; only its separate preview is managed here.
+  useModalAccessibility({
+    isOpen: accountPreview !== null,
+    canClose: !isSaving,
+    restoreFocus: false,
+    onClose: () => {
+      setAccountPreview(null)
+      setModalMode('create')
+    },
+  })
 
   const visible = useMemo(() => accountList.filter((account) => {
     const term = search.trim().toLocaleLowerCase()
