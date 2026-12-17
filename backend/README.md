@@ -1,5 +1,16 @@
 # EduCraft database
 
+## AI tạo hoạt động
+
+Các chức năng AI dùng Gemini khi `AI_PROVIDER=gemini` và có `GEMINI_API_KEY`. Mỗi chức năng có system prompt riêng trong module tương ứng; dữ liệu bài học, yêu cầu giáo viên và tiêu chí chấm luôn được gửi ở user content.
+
+- `AI_TIMEOUT_MS`: thời gian chờ mỗi lần gọi Gemini.
+- `AI_MAX_RETRIES`: số lần thử lại tối đa cho lỗi 429/5xx.
+- `AI_MAX_TEXT_CONTEXT_BYTES`: giới hạn tổng nội dung học liệu cho Quiz/Tự luận, mặc định `200000`.
+- `AI_MAX_TOTAL_BYTES`: giới hạn tổng kích thước ảnh cho Notebook Check.
+
+Luồng Quiz/Tự luận mới sinh bản nháp theo `classroomSubjectId`, không tạo Activity rỗng. Giáo viên xem và sửa câu hỏi trong form, sau đó gọi endpoint publish nguyên tử để tạo Activity, citation và notification trong cùng một transaction. Khi AI bị tắt hoặc lỗi, giao diện vẫn cho phép nhập thủ công; backend vẫn kiểm tra nguồn, citation và hình dạng câu hỏi trước khi công bố.
+
 Schema PostgreSQL của TLCN nằm ở `prisma/schema.prisma`. Migration khởi tạo nằm ở `prisma/migrations/20261109_init/migration.sql`. Đây là database mới; không nhập schema từ project môn học cũ.
 
 ## Chạy trên máy cá nhân
@@ -13,6 +24,36 @@ Yêu cầu: Node.js, npm, Docker Desktop với Docker engine đang chạy.
 5. Chạy `npm run db:generate` để tạo Prisma Client, rồi `npm run db:validate` để kiểm tra schema.
 
 Nếu dùng Supabase PostgreSQL, thay `DATABASE_URL` bằng chuỗi kết nối PostgreSQL của dự án Supabase rồi chạy `npm run db:deploy`. Giữ URL và mật khẩu trong `.env` riêng, không commit. Khi chạy migration trên Supabase, dùng kết nối có quyền tạo bảng, enum, function và trigger. Backend là nơi duy nhất truy cập database; không cấp cho trình duyệt quyền đọc trực tiếp các bảng chứa dữ liệu học sinh, chat, ảnh hay kết quả AI tạm.
+
+Với Supabase session pooler (cổng `5432`), backend giới hạn Prisma ở 3 kết nối nếu URL chưa có `connection_limit`. Có thể đặt `connection_limit` trong `DATABASE_URL` để chủ động điều chỉnh khi biết rõ ngân sách kết nối của dự án. Nếu còn gặp `EMAXCONNSESSION`, kiểm tra các tiến trình backend/Prisma khác và số phiên đang mở trong Supabase Database Connections; giới hạn của pooler được chia sẻ với các client khác.
+
+## Bộ dữ liệu nền cấp 2–3
+
+Seed riêng `npm run db:seed:foundation` mặc định chỉ dry-run. Bộ dữ liệu giả lập gồm danh mục 18 môn THCS/THPT, 18 giáo viên đúng chuyên môn, 7 lớp khối 6–12, 140 học sinh và 74 lớp-môn. Tái sử dụng môn đang có không phân biệt hoa/thường; không đổi tài khoản, mật khẩu, trạng thái hay phân công cũ. Không tạo học liệu, bài tập, điểm, thông báo hoặc dữ liệu AI.
+
+```text
+npm run db:seed:foundation
+npm run db:seed:foundation -- --apply
+```
+
+Kiểm tra dry-run và database đích trước khi áp dụng. Năm học của bộ này là `2026-2027`; nếu tên lớp đã có, dry-run chọn mã A tiếp theo còn trống. Username mới có tiền tố `mau.gv.` hoặc `mau.hs`; email `.example` là giả lập.
+
+Mật khẩu khởi tạo ngẫu nhiên được hash bằng Argon2id; yêu cầu đổi lần đầu. Chỉ lưu plaintext trong `storage_private/seed-foundation/<target-fingerprint>/manifest.json` và `accounts.csv`, không hiển thị trên console và không đưa lên Git. Thư mục được giới hạn quyền truy cập: POSIX 0700/0600 hoặc Windows ACL cho người chạy. CSV ghi mật khẩu **khởi tạo**, không theo dõi mật khẩu người dùng đổi sau này.
+
+Giữ manifest PREPARED/APPLIED để chạy lại, kể cả sau lỗi hoặc commit DB thành công nhưng cập nhật tệp thất bại. Script dùng ID đã chuẩn bị để nhận diện bản ghi của mình, chỉ thêm phần còn thiếu; không reset mật khẩu hoặc di chuyển học sinh. Nếu mất manifest trong khi tài khoản đã tồn tại, script báo xung đột thay vì chiếm dụng tài khoản. Không sửa manifest thủ công, dùng chung giữa các database, hoặc chạy seed này tự động trong CI/server startup.
+
+## Tài khoản Student mẫu hiện có
+
+Để đăng nhập Student qua API và xem dữ liệu lớp mẫu, chạy `npm run db:seed:demo:student` trong thư mục `backend`. Lệnh này chỉ tạo/cập nhật `student@demo.educraft` cùng lớp `11A2 Demo` và môn Lịch sử; mật khẩu mẫu là `demo123`. Đây là dữ liệu phát triển, không dùng làm tài khoản triển khai thật.
+
+## Script CLI cho dữ liệu phát triển
+
+Các file trong `backend/scripts/` chỉ chạy khi gọi lệnh npm dưới đây, không phải route hoặc job tự động của server:
+
+- `npm run db:seed:demo`: tạo/cập nhật ba tài khoản mẫu và dữ liệu lớp mẫu.
+- `npm run db:seed:demo:student`: chuẩn bị riêng tài khoản và lớp Student mẫu.
+- `npm run db:backfill:exercise-calendar -- --dry-run`: xem trước số sự kiện lịch cần tạo cho bài tập đã công bố trước đây. Bỏ `--dry-run` khi chủ động áp dữ liệu bù.
+- `npm run test:integration`: chạy kiểm tra tích hợp theo cấu hình trong `scripts/run-integration-tests.mjs`.
 
 ## Những quyết định đã đưa vào schema
 
@@ -42,3 +83,11 @@ File ở private local storage. Database chỉ giữ `storage_key` và metadata;
 ## Giới hạn kiểm tra hiện tại
 
 `prisma validate` và `prisma generate` đã chạy, migration SQL đã được phân tích cú pháp. Chưa áp migration lên PostgreSQL thật trên máy này vì Docker engine chưa chạy và chưa có `DATABASE_URL` của một máy chủ PostgreSQL. Cần chạy `npm run db:deploy` khi có database, sau đó thử các transaction API nêu trên.
+
+## Tên tệp của các phiên bản học liệu
+
+Migration `20261203030000_add_material_version_file_name` thêm tên tệp riêng cho `material_versions`.
+Sau khi cập nhật source, dừng backend, chạy `npm run db:deploy`, `npm run db:generate` rồi khởi động lại.
+Trên Windows cần dừng tiến trình backend trước khi generate để tránh DLL Prisma bị khóa.
+Phiên bản cũ có tên NULL dùng tên học liệu làm dự phòng; không suy đoán tên tệp đã bị mất trước khi sửa.
+Teacher thấy tên bản mới nhất; Student và AI thấy tên bản đã công bố; nguồn trích dẫn/tải xuống dùng tên đúng phiên bản.

@@ -1,0 +1,288 @@
+/* EduCraft Admin Studio — active presentation layer loaded after legacy feature CSS. */
+.role-admin{
+  --admin-primary:var(--ec-iris);
+  --admin-primary-hover:var(--ec-primary-hover);
+  --admin-ink:var(--ec-ink);
+  --admin-muted:var(--ec-text-secondary);
+  --admin-line:var(--ec-border);
+  --admin-surface:var(--ec-surface);
+  --admin-soft:var(--ec-surface-muted);
+}
+
+.role-admin .page-content.adm-page{
+  width:min(100%,1500px);
+  margin:0 auto;
+  padding:34px clamp(24px,3vw,52px) 56px;
+  color:var(--admin-ink);
+}
+
+.role-admin .page-heading{margin:0 0 28px;max-width:760px}
+.role-admin .page-heading .eyebrow{display:none}
+.role-admin .page-heading h1{
+  margin:0;
+  color:var(--admin-ink);
+  font-size:clamp(34px,3.3vw,52px);
+  line-height:1.05;
+  letter-spacing:-.035em;
+  font-weight:600;
+  text-wrap:balance;
+}
+.role-admin .page-heading p{
+  max-width:68ch;
+  margin:10px 0 0;
+  color:var(--admin-muted);
+  font-size:15px;
+  line-height:1.65;
+}
+
+/* Account and classroom titles read as dossier covers, without a side stripe. */
+.role-admin .adm-page>.page-heading{position:relative;isolation:isolate;overflow:hidden;padding:24px 28px;border-radius:22px;background:var(--ec-cover-iris);box-shadow:var(--ec-paper-shadow)}
+.role-admin .cls-container>.page-heading{background:var(--ec-cover-matcha)}
+.role-admin .adm-page>.page-heading::after{content:'';position:absolute;top:0;right:0;width:38px;height:38px;border-radius:0 0 0 12px;background:linear-gradient(225deg,var(--ec-paper) 50%,color-mix(in srgb,var(--ec-iris) 25%,var(--ec-cover-iris)) 51%);pointer-events:none}
+
+/* Admin overview: a school scene, real totals, and the next work to do. */
+.role-admin .page-content.admin-overview{width:min(100%,1460px);margin:0 auto;padding:0 0 56px;color:var(--admin-ink)}
+.role-admin .admin-overview-hero{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);height:340px;overflow:hidden;border-radius:18px;background:var(--ec-lavender)}
+.role-admin .admin-overview-hero-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;padding:36px clamp(28px,4vw,64px)}
+.role-admin .admin-overview-hero h1{max-width:12ch;margin:0;color:var(--admin-ink);font-size:48px;line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
+.role-admin .admin-overview-hero p{max-width:36ch;margin:14px 0 24px;color:var(--admin-ink);font-size:16px;line-height:1.6}
+.role-admin .admin-overview-hero-action{display:inline-flex;min-height:48px;align-items:center;justify-content:center;gap:16px;padding:0 18px;border-radius:10px;background:var(--admin-primary);color:#fff;font-size:14px;font-weight:700;text-decoration:none}
+.role-admin .admin-overview-hero-action:hover{background:var(--admin-primary-hover)}
+.role-admin .admin-overview-hero>img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:62% 55%}
+.role-admin .admin-overview-data{display:grid;gap:24px;margin-top:24px}
+.role-admin .admin-overview-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.role-admin .admin-overview-metric{display:flex;min-width:0;min-height:174px;flex-direction:column;justify-content:space-between;gap:24px;padding:24px;border-radius:16px;color:var(--admin-ink);text-decoration:none}
+.role-admin .admin-overview-metric.is-lavender{background:var(--ec-lavender)}
+.role-admin .admin-overview-metric.is-matcha{background:var(--ec-matcha)}
+.role-admin .admin-overview-metric.is-butter{background:var(--ec-butter)}
+.role-admin .admin-overview-metric-main{display:flex;min-width:0;align-items:baseline;gap:16px}
+.role-admin .admin-overview-metric-main strong{font-size:44px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.role-admin .admin-overview-metric-main>span{max-width:16ch;font-size:16px;line-height:1.35;font-weight:700}
+.role-admin .admin-overview-metric-foot{display:flex;align-items:end;justify-content:space-between;gap:12px;border-top:1px solid color-mix(in srgb,var(--admin-ink) 20%,transparent);padding-top:14px}
+.role-admin .admin-overview-metric-foot small{color:var(--admin-ink);font-size:13px;line-height:1.45}
+.role-admin .admin-overview-metric-foot svg{flex:none}
+.role-admin .admin-overview-metric:hover{filter:saturate(1.08);box-shadow:0 7px 20px rgb(41 38 79 / 10%)}
+.role-admin .admin-overview-attention{display:grid;grid-template-columns:minmax(190px,.32fr) minmax(0,1fr);gap:24px;min-width:0;padding:24px;border:1px solid var(--admin-line);border-radius:16px;background:var(--admin-surface)}
+.role-admin .admin-overview-attention-head h2{margin:0;color:var(--admin-ink);font-size:26px;line-height:1.2}
+.role-admin .admin-overview-attention-head p{max-width:28ch;margin:10px 0 0;color:var(--admin-muted);font-size:14px;line-height:1.55}
+.role-admin .admin-overview-attention-list{display:grid;gap:10px}
+.role-admin .admin-overview-attention-item{display:flex;min-width:0;min-height:78px;align-items:center;gap:16px;padding:14px 18px;border-radius:12px;background:var(--ec-paper);color:var(--admin-ink);text-decoration:none}
+.role-admin .admin-overview-attention-item:hover{background:var(--ec-lavender)}
+.role-admin .admin-overview-attention-count{min-width:106px;color:var(--admin-ink);font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.role-admin .admin-overview-attention-copy{display:grid;min-width:0;flex:1;gap:3px}
+.role-admin .admin-overview-attention-copy strong{font-size:15px;line-height:1.35}
+.role-admin .admin-overview-attention-copy small{color:var(--admin-muted);font-size:13px;line-height:1.45}
+.role-admin .admin-overview-attention-item>svg{flex:none;color:var(--admin-primary)}
+.role-admin .admin-overview-attention-empty{display:flex;min-height:78px;align-items:center;margin:0;padding:16px 20px;border-radius:12px;background:var(--ec-matcha);font-size:15px;line-height:1.5}
+.role-admin .admin-overview-loading,.role-admin .admin-overview-error{margin-top:24px;padding:24px;border-radius:16px;background:var(--admin-surface)}
+.role-admin .admin-overview-loading p{margin:0 0 14px;color:var(--admin-muted);font-size:14px}
+.role-admin .admin-overview-loading-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.role-admin .admin-overview-loading-grid span{min-height:150px;border-radius:12px;background:var(--ec-surface-muted);animation:admin-overview-pulse 1.2s ease-in-out infinite alternate}
+.role-admin .admin-overview-loading-grid span:nth-child(2){animation-delay:.15s}
+.role-admin .admin-overview-loading-grid span:nth-child(3){animation-delay:.3s}
+@keyframes admin-overview-pulse{to{opacity:.55}}
+.role-admin .admin-overview-error{background:var(--ec-clay)}
+.role-admin .admin-overview-error h2{margin:0;color:var(--admin-ink);font-size:22px}
+.role-admin .admin-overview-error p{margin:10px 0 18px;color:var(--admin-ink);font-size:15px;line-height:1.5}
+.role-admin .admin-overview-error button{display:inline-flex;min-height:44px;align-items:center;gap:9px;padding:0 16px;border:0;border-radius:10px;background:var(--admin-primary);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.role-admin .admin-overview-error button:hover{background:var(--admin-primary-hover)}
+
+/* Actions and controls */
+.role-admin :is(.adm-primary,.cls-btn-create,.cls-btn-submit,.cls-btn-assign,.sbj-btn-primary){
+  background:var(--admin-primary);
+  border-color:var(--admin-primary);
+  color:#fff;
+  box-shadow:none;
+}
+.role-admin :is(.adm-primary,.cls-btn-create,.cls-btn-submit,.cls-btn-assign,.sbj-btn-primary):hover:not(:disabled){background:var(--admin-primary-hover);border-color:var(--admin-primary-hover);transform:none}
+.role-admin :is(.adm-secondary,.sbj-btn-secondary,.sbj-row-action){
+  min-height:44px;
+  border:1px solid var(--admin-line);
+  border-radius:10px;
+  background:var(--admin-surface);
+  color:var(--admin-primary);
+  box-shadow:none;
+}
+.role-admin :is(.adm-secondary,.sbj-btn-secondary,.sbj-row-action):hover:not(:disabled){background:var(--ec-info-bg);border-color:color-mix(in srgb,var(--admin-primary) 32%,var(--admin-line))}
+.role-admin :is(.adm-primary,.adm-secondary,.cls-btn-create,.cls-btn-submit,.cls-btn-detail,.cls-btn-action-outline,.cls-btn-edit-assign,.cls-btn-cancel,.cls-btn-assign,.sbj-btn-primary,.sbj-btn-secondary,.sbj-row-action):focus-visible{outline:3px solid color-mix(in srgb,var(--admin-primary) 38%,transparent);outline-offset:2px}
+.role-admin :is(button,input,select,textarea):disabled{cursor:not-allowed;opacity:.58}
+.role-admin .adm-text-button{color:var(--admin-primary)}
+.role-admin .adm-text-button:hover{text-decoration-thickness:1px;text-underline-offset:3px}
+
+.role-admin :is(.adm-search,.adm-filter,.sbj-search-box){
+  min-height:44px;
+  border:1px solid var(--ec-input-border);
+  border-radius:11px;
+  background:var(--admin-surface);
+  color:var(--admin-muted);
+}
+.role-admin :is(.adm-search,.adm-filter,.sbj-search-box):focus-within{border-color:var(--admin-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--admin-primary) 18%,transparent)}
+.role-admin :is(.adm-search input,.adm-filter select,.sbj-search-box input){color:var(--admin-ink);font:inherit}
+.role-admin :is(.adm-search input,.sbj-search-box input)::placeholder{color:color-mix(in srgb,var(--admin-muted) 72%,white)}
+
+/* People Directory */
+.role-admin .adm-page>.page-heading{margin-bottom:32px}
+.role-admin .adm-page>.page-heading h1{font-size:clamp(34px,3vw,44px);line-height:1.1}
+.role-admin .adm-page>.page-heading p{font-size:16px;line-height:1.5}
+.role-admin .adm-toolbar{margin:0 0 18px}
+.role-admin .adm-toolbar-title{display:flex;align-items:baseline;gap:12px}
+.role-admin .adm-toolbar-title strong{color:var(--admin-ink);font-size:20px}
+.role-admin .adm-toolbar-title span{color:var(--admin-muted);font-size:14px}
+.role-admin .adm-layout{grid-template-columns:minmax(0,1.3fr) minmax(350px,.7fr);gap:20px}
+.role-admin .adm-card{padding:26px;border:1px solid var(--admin-line);border-radius:16px;background:var(--ec-control-paper);box-shadow:var(--ec-sheet-shadow)}
+.role-admin .adm-card-head{align-items:center;margin-bottom:20px}
+.role-admin .adm-card-head h2{margin:0;color:var(--admin-ink);font-size:22px;line-height:1.25;letter-spacing:-.02em}
+.role-admin .adm-filters{display:grid;grid-template-columns:minmax(200px,1fr) minmax(135px,auto) minmax(155px,auto);gap:10px;padding:14px;margin-bottom:14px;border-radius:14px;background:var(--ec-cover-butter)}
+.role-admin .adm-page .adm-search,.role-admin .adm-page .adm-filter{min-height:48px}
+.role-admin .adm-page .adm-search input,.role-admin .adm-page .adm-filter select{min-height:44px;height:44px;width:100%;max-width:none;padding-block:0;line-height:44px;font-size:14px}
+.role-admin .adm-row{gap:14px;min-height:76px;padding:12px 14px;border-color:var(--admin-line);color:var(--admin-ink)}
+.role-admin .adm-row:hover{background:var(--ec-paper)}
+.role-admin .adm-row.is-selected{background:var(--ec-cover-iris);box-shadow:0 5px 13px rgba(41,38,79,.1)}
+.role-admin .adm-row-copy strong,.role-admin .adm-row-copy small{white-space:normal;overflow-wrap:anywhere}
+.role-admin .adm-status{padding:6px 12px;font-size:13px;line-height:1.2;white-space:nowrap}
+.role-admin .adm-row-copy strong{color:var(--admin-ink);font-size:16px;line-height:1.35}
+.role-admin .adm-row-copy small{color:var(--admin-muted);font-size:13px;line-height:1.45}
+.role-admin .adm-status.active{background:var(--ec-success-bg);color:var(--ec-success-text)}
+.role-admin .adm-status.inactive{background:var(--ec-neutral-bg);color:var(--ec-neutral-text)}
+.role-admin .adm-detail{position:sticky;top:calc(var(--ec-topbar-height) + 18px)}
+.role-admin .adm-detail-identity{display:grid;gap:10px;min-width:0}
+.role-admin .adm-detail-identity h2{overflow-wrap:anywhere}
+.role-admin .adm-detail-identity .adm-status{justify-self:start}
+.role-admin .adm-facts>div{padding:14px 0;border-color:var(--admin-line);font-size:14px;line-height:1.4}
+.role-admin .adm-facts dt{color:var(--admin-muted)}
+.role-admin .adm-facts dd{color:var(--admin-ink)}
+.role-admin .adm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:18px;border-top:1px solid var(--admin-line)}
+.role-admin .adm-actions>*{min-height:44px;text-align:center}
+.role-admin .adm-actions>*:first-child{grid-column:1/-1}
+.role-admin .adm-actions .adm-text-button{font-size:14px}
+.role-admin .adm-feedback{margin:0 0 16px;padding:12px 14px;border-radius:10px;font-size:14px}
+.role-admin .adm-feedback.is-success{background:var(--ec-success-bg);color:var(--ec-success-text)}
+.role-admin .adm-notice{border-color:var(--admin-line);background:var(--ec-info-bg);color:var(--ec-info-text)}
+.role-admin .adm-page .adm-empty{min-height:210px;color:var(--admin-muted)}
+.role-admin .adm-page .adm-empty strong{color:var(--admin-ink);font-size:18px}
+.role-admin .adm-page .adm-empty p{font-size:14px}
+.role-admin .adm-page .adm-errors{font-size:14px;line-height:1.5}
+.role-admin .adm-page .adm-inline-note{font-size:14px;line-height:1.5}
+.role-admin .adm-inline-note{margin:14px 0 0;background:var(--ec-info-bg);color:var(--ec-info-text)}
+.role-admin .adm-inline-note.is-success{background:var(--ec-success-bg);color:var(--ec-success-text)}
+
+/* Classrooms and subject catalog styles live in their feature CSS files. */
+
+/* Dialog vocabulary shared by all Admin features */
+.role-admin :is(.adm-modal-overlay,.sbj-modal-backdrop){background:color-mix(in srgb,var(--admin-ink) 72%,transparent);backdrop-filter:none}
+.role-admin :is(.adm-modal-window,.sbj-modal){border:0;border-radius:18px;background:var(--admin-surface);box-shadow:0 24px 70px rgba(41,38,79,.24)}
+.role-admin :is(.adm-modal-head,.sbj-modal-head){padding:20px 24px;border-color:var(--admin-line);background:var(--ec-lavender)}
+.role-admin :is(.adm-modal-title,.sbj-modal-title){margin:0;color:var(--admin-ink);font-size:19px;font-weight:700}
+.role-admin .adm-modal-window{max-width:720px}
+.role-admin .adm-modal-window.is-account-preview,.role-admin .adm-modal-window.is-password-reset{max-width:620px}
+.role-admin .adm-modal-window.is-account-form .adm-modal-head{background:var(--ec-matcha)}
+.role-admin .adm-modal-window.is-account-preview .adm-modal-head{background:var(--ec-butter)}
+.role-admin .adm-modal-description{margin:6px 0 0;color:var(--admin-ink);font-size:14px;line-height:1.5}
+.role-admin .adm-modal-eyebrow{display:none}
+.role-admin :is(.adm-modal-close,.sbj-modal-close-btn){width:44px;height:44px;border:0;background:color-mix(in srgb,white 74%,transparent);color:var(--admin-ink)}
+.role-admin .adm-filter select,.role-admin .adm-form-grid select{padding-block:0;line-height:normal}
+.role-admin :is(.adm-modal-body,.sbj-modal-body){padding:24px;gap:18px}
+.role-admin :is(.adm-modal-foot,.sbj-modal-foot){padding:16px 24px;border-color:var(--admin-line);background:var(--admin-surface)}
+.role-admin :is(.adm-form-grid label,.adm-field,.sbj-form-label){color:var(--admin-ink)}
+.role-admin .adm-modal-window .adm-form-grid label{font-size:14px;line-height:1.35}
+.role-admin .adm-modal-window .adm-facts>div{font-size:14px;line-height:1.4}
+.role-admin .adm-modal-window .adm-errors{font-size:14px;line-height:1.5}
+.role-admin .adm-modal-window .adm-inline-note{font-size:14px;line-height:1.5}
+.role-admin :is(.adm-form-grid input,.adm-form-grid select,.adm-field input,.adm-field select,.sbj-form-input){min-height:44px;border-color:var(--ec-input-border);background:var(--ec-control-paper);color:var(--admin-ink)}
+.role-admin .adm-modal-window .adm-form-grid :is(input,select){font-size:14px}
+.role-admin :is(.adm-form-grid input,.adm-form-grid select,.adm-field input,.adm-field select,.sbj-form-input):focus{border-color:var(--admin-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--admin-primary) 18%,transparent)}
+.role-admin :is(.sbj-modal-intro,.sbj-edit-impact,.sbj-scope-preview-box){border:0;background:var(--ec-info-bg);color:var(--ec-info-text)}
+.role-admin .sbj-edit-impact strong{color:var(--admin-ink)}
+.role-admin :is(.adm-errors,.sbj-form-errors){border-color:color-mix(in srgb,var(--ec-danger-text) 25%,transparent);background:var(--ec-danger-bg);color:var(--ec-danger-text)}
+
+/* Admin craft signature --------------------------------------------------- */
+.role-admin ::selection{background:var(--ec-butter);color:var(--admin-ink)}
+.role-admin :is(input,select,textarea){caret-color:var(--admin-primary)}
+
+/* An indexed directory and an identity sheet; the cuts follow the content. */
+.role-admin .adm-page .adm-layout>.adm-card:first-child{position:relative;margin-top:16px;border-top-left-radius:6px}
+.role-admin .adm-page .adm-layout>.adm-card:first-child::before{
+  content:"";position:absolute;left:0;top:-12px;width:150px;height:12px;background:var(--ec-lavender);clip-path:polygon(0 100%,0 35%,14px 0,100% 0,100% 100%);pointer-events:none
+}
+.role-admin .adm-page .adm-list{gap:5px}
+.role-admin .adm-page .adm-row{border:1px solid transparent;border-bottom-color:var(--admin-line);border-radius:12px}
+.role-admin .adm-page .adm-row.is-selected{border-color:color-mix(in srgb,var(--admin-primary) 30%,transparent)}
+
+/* The directory reads as a stack of records; related catalogues use the same paper stock. */
+.role-admin :is(.cls-toolbar,.sbj-table-header,.cls-import-topbar){background:var(--ec-cover-butter);box-shadow:var(--ec-sheet-shadow)}
+.role-admin :is(.cls-dropzone,.cls-file-dropzone){background:var(--ec-cover-matcha);box-shadow:var(--ec-sheet-shadow)}
+.role-admin :is(.cls-preview-table-wrapper,.sbj-table-responsive){background:var(--ec-control-paper)}
+.role-admin :is(.cls-preview-table th,.sbj-table th){background:var(--ec-table-heading);color:var(--ec-ink)}
+.role-admin :is(.cls-import-stat-card,.cls-teacher-option-card){box-shadow:var(--ec-sheet-shadow)}
+
+@media(max-width:1100px){
+  .role-admin .admin-overview-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .role-admin .admin-overview-metric-main{flex-direction:column;align-items:flex-start;gap:8px}
+  .role-admin .admin-overview-attention{grid-template-columns:1fr}
+  .role-admin .admin-overview-attention-head p{max-width:none}
+  .role-admin .adm-layout{grid-template-columns:minmax(0,1fr) minmax(300px,.72fr)}
+}
+
+@media(max-width:700px){
+  .role-admin .page-content.adm-page{padding:24px 16px 40px}
+  .role-admin .page-heading h1{font-size:34px}
+  .role-admin .admin-overview-hero{grid-template-columns:1fr;height:auto}
+  .role-admin .admin-overview-hero-copy{padding:28px 24px 20px}
+  .role-admin .admin-overview-hero h1{font-size:34px}
+  .role-admin .admin-overview-hero p{margin:10px 0 18px}
+  .role-admin .admin-overview-hero>img{min-height:0;height:190px;object-position:55% 58%}
+  .role-admin .admin-overview-data{gap:16px;margin-top:16px}
+  .role-admin .admin-overview-metrics,.role-admin .admin-overview-loading-grid{grid-template-columns:1fr;gap:10px}
+  .role-admin .admin-overview-metric{min-height:142px;padding:20px}
+  .role-admin .admin-overview-metric-main{flex-direction:row;align-items:baseline;gap:14px}
+  .role-admin .admin-overview-metric-main strong{font-size:38px}
+  .role-admin .admin-overview-attention{gap:16px;padding:20px}
+  .role-admin .admin-overview-attention-item{flex-wrap:wrap;gap:8px 12px;padding:14px}
+  .role-admin .admin-overview-attention-count{width:100%;font-size:14px}
+  .role-admin .admin-overview-attention-copy{flex:1}
+  .role-admin .admin-overview-loading-grid span{min-height:84px}
+  .role-admin .adm-layout{grid-template-columns:1fr}
+  .role-admin .adm-detail{position:static}
+  .role-admin .adm-toolbar{align-items:stretch;flex-direction:column}
+  .role-admin .adm-toolbar .adm-primary{width:100%}
+  .role-admin .adm-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .role-admin .adm-page :is(.adm-search,.adm-filter){min-width:0}
+  .role-admin .adm-page .adm-filter select{min-width:0;width:100%;max-width:none}
+  .role-admin .adm-search{grid-column:1/-1}
+  .role-admin .adm-actions{grid-template-columns:1fr}
+  .role-admin :is(.adm-modal-body,.sbj-modal-body){padding:20px}
+  .role-admin .adm-modal-body .adm-form-grid{grid-template-columns:1fr}
+  .role-admin .adm-layout>.adm-card:first-child::after{display:none}
+}
+@media(max-width:560px){
+  .role-admin .adm-filters{grid-template-columns:1fr}
+  .role-admin .adm-row{flex-wrap:wrap;gap:10px}
+  .role-admin .adm-row-copy{flex:1 1 160px;min-width:160px}
+  .role-admin .adm-status{margin-left:auto}
+}
+
+@media(min-width:1024px){
+  .managed-shell .content:has(.admin-overview){padding:28px clamp(24px,3.6vw,48px) 40px}
+  .role-admin .page-content.admin-overview{padding-bottom:0}
+  .role-admin .admin-overview-hero{height:282px}
+  .role-admin .admin-overview-hero-copy{padding:30px clamp(28px,3.5vw,52px)}
+  .role-admin .admin-overview-hero h1{font-size:clamp(34px,3.2vw,44px)}
+  .role-admin .admin-overview-hero p{margin:14px 0 22px}
+  .role-admin .admin-overview-hero-action{min-height:44px}
+  .role-admin .admin-overview-data{gap:26px;margin-top:26px}
+  .role-admin .admin-overview-metrics{gap:20px}
+  .role-admin .admin-overview-metric{min-height:178px;gap:20px;padding:24px 26px}
+  .role-admin .admin-overview-attention{gap:26px;padding:26px 30px}
+  .role-admin .admin-overview-attention-item{min-height:76px;padding:14px 18px}
+}
+@media(prefers-reduced-motion:reduce){.role-admin *{scroll-behavior:auto!important}.role-admin .admin-overview-loading-grid span{animation:none}}
+
+/* Smooth reveal motion for emerging pages, panels, alerts, and dialogs */
+.role-admin :is(.admin-overview-hero,.admin-overview-attention,.admin-overview-error,.adm-page .page-heading,.adm-layout>*,.adm-detail,.adm-inline-note,.adm-errors,.cls-detail-header-card,.cls-tab-content,.cls-archived-banner,.cls-feedback-banner,.cls-empty-box,.cls-not-found-card,.sbj-card,.sbj-feedback){animation:ecRiseIn var(--ec-motion-normal) var(--ec-motion-ease) backwards}
+.role-admin .admin-overview-metric{animation:ecRiseIn var(--ec-motion-slow) var(--ec-motion-ease) backwards}
+.role-admin .admin-overview-metric:nth-child(1){animation-delay:35ms}
+.role-admin .admin-overview-metric:nth-child(2){animation-delay:70ms}
+.role-admin .admin-overview-metric:nth-child(3){animation-delay:105ms}
+.role-admin .admin-overview-attention{animation-delay:95ms}
+.role-admin :is(.cls-modal-overlay,.sbj-modal-backdrop){animation:ecFadeIn var(--ec-motion-fast) ease-out backwards}
+.role-admin :is(.cls-modal,.sbj-modal){animation:ecDialogEnter var(--ec-motion-slow) var(--ec-motion-ease) backwards}

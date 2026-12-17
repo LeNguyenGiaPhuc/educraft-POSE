@@ -1,0 +1,13 @@
+/* Reserve the scrollbar gutter while dialogs temporarily lock page scrolling. */
+html { scrollbar-gutter: stable; }
+
+/* Pointer focus uses the existing control border, without a second square ring.
+   These overrides intentionally cover page-specific legacy focus styles. */
+html:not([data-keyboard-focus]) :is(:focus, :focus-within) {
+  outline: none !important;
+}
+
+html:not([data-keyboard-focus]) :is(input, select, textarea):focus,
+html:not([data-keyboard-focus]) :is(.adm-search, .adm-filter, .sbj-search-box, .cls-search-input, .cls-filter-select, .ai-search-box):focus-within {
+  box-shadow: none !important;
+}

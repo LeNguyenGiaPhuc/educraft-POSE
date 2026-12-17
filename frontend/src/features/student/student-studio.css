@@ -1,0 +1,48 @@
+.role-student{--student-ink:var(--ec-ink);--student-muted:var(--ec-muted);--student-surface:var(--ec-surface);--student-soft:var(--ec-paper);--student-border:var(--ec-border);--student-accent:var(--ec-iris);--student-accent-soft:var(--ec-lavender);color:var(--student-ink)}
+.role-student :is(.student-page,.student-calendar){padding-bottom:84px}
+.role-student .student-studio-hero{position:relative;isolation:isolate;display:grid;gap:8px;padding:22px 26px;border-radius:22px;background:var(--ec-cover-iris);box-shadow:var(--ec-paper-shadow);overflow:hidden}
+.role-student .student-studio-hero--page::before{content:'';position:absolute;z-index:-1;inset:auto -28px -50px auto;width:160px;height:112px;border-radius:13px;background:color-mix(in srgb,var(--ec-iris) 12%,transparent);box-shadow:-16px -11px 0 color-mix(in srgb,var(--ec-surface) 35%,transparent);transform:rotate(-12deg);pointer-events:none}
+.role-student .student-studio-hero--page::after{content:'';position:absolute;inset:0 0 auto auto;width:42px;height:42px;background:linear-gradient(225deg,var(--ec-paper) 50%,color-mix(in srgb,var(--ec-iris) 28%,var(--ec-cover-iris)) 51%);border-radius:0 0 0 12px;pointer-events:none}
+.role-student .student-studio-hero--matcha{background:var(--ec-cover-matcha)}
+.role-student .student-studio-hero--butter{background:var(--ec-cover-butter)}
+.role-student .student-studio-hero--clay{background:var(--ec-cover-clay)}
+.role-student .student-studio-hero h1{margin:0;color:var(--student-ink);font-size:clamp(30px,3.2vw,36px);font-weight:700;line-height:1.15;letter-spacing:-.025em}
+.role-student .student-studio-hero p{margin:6px 0 0;max-width:60ch;color:var(--student-muted);font-size:15px}
+.role-student :is(.student-page,.student-calendar) :is(h2,h3){color:var(--student-ink);font-weight:700;letter-spacing:-.015em}
+.role-student .student-page .student-action{min-height:44px;border-radius:999px;background:var(--student-accent);color:#fffcf5;font-size:14px;font-weight:700}
+.role-student .student-page .student-action.secondary{background:var(--student-surface);color:var(--student-ink);border:1px solid var(--student-border)}
+.role-student .student-page :is(button,a,select,input,textarea):focus-visible,.role-student .student-calendar :is(button,a,select,input,textarea):focus-visible{outline:3px solid rgba(90,79,207,.28);outline-offset:2px}
+.role-student .student-overview-hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;max-width:100%}
+.role-student .student-overview .student-scenario{padding:1px 4px 1px 12px;border-radius:14px;background:rgba(255,252,245,.9)}
+.role-student .student-overview .student-scenario select{height:40px;min-height:40px;border:0;border-radius:10px;background:transparent;padding:0 10px 0 4px;line-height:40px}
+@media(max-width:700px){.role-student .student-studio-hero{padding:18px}.role-student .student-studio-hero h1{font-size:28px}.role-student .student-overview .student-scenario{padding:2px 6px 2px 12px;gap:6px;font-size:13px}.role-student .student-overview .student-scenario select{padding:0 4px;font-size:13px}}
+@media(min-width:1024px){
+  .managed-shell .content:has(.student-overview){padding:28px clamp(28px,3.6vw,48px) 40px}
+  .role-student .student-overview{gap:24px;padding-bottom:0}
+  .role-student .student-overview .student-overview-hero{display:block;position:relative;min-height:248px;padding:0;border-radius:22px;background:linear-gradient(125deg,#fffcf5 0%,#f1effc 58%,#f8f2e8 100%)}
+  .role-student .student-overview .student-overview-hero-copy{position:relative;z-index:1;width:calc(100% - clamp(340px,34vw,420px));padding:28px 24px 28px 32px;gap:12px}
+  .role-student .student-overview .student-overview-badge{min-height:30px;padding:4px 12px}
+  .role-student .student-overview .student-overview-hero h1{font-size:clamp(32px,2.8vw,38px);line-height:1.12}
+  .role-student .student-overview .student-overview-hero p{font-size:15px;line-height:1.45}
+  .role-student .student-overview .student-overview-cta{min-height:44px;padding:9px 22px}
+  .role-student .student-overview .student-overview-hero img{position:absolute;inset:0 0 0 auto;display:block;width:clamp(350px,35vw,430px);max-width:none;height:100%;max-height:none;min-height:0;border-radius:0;object-fit:cover;object-position:50% 42%;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 18%);mask-image:linear-gradient(90deg,transparent 0%,#000 18%)}
+  .role-student .student-overview .student-stat-grid{gap:20px}
+  .role-student .student-overview .student-stat-card{min-height:142px;padding:22px 24px;gap:9px}
+  .role-student .student-overview .student-stat-card strong{font-size:34px;line-height:1.1}
+  .role-student .student-overview .student-stat-card small{line-height:1.35}
+  .role-student .student-overview .student-overview-grid{gap:20px}
+  .role-student .student-overview .panel{padding:24px 26px}
+  .role-student .student-overview .student-panel-inline-head,.role-student .student-overview .student-side-panel h2{margin-bottom:18px}
+  .role-student .student-overview .student-calm-empty{padding:22px 24px;gap:12px}
+  .role-student .student-overview .student-quick-grid,.role-student .student-overview .student-quick-list{gap:12px}
+  .role-student .student-overview .student-quick-link,.role-student .student-overview .student-deadline-item{min-height:58px;justify-content:flex-start;padding:12px 18px;gap:14px}
+  .role-student .student-overview .student-quick-link>span{flex:1;min-width:0;text-align:left}
+  .role-student .student-overview .student-quick-link small{line-height:1.35}
+}
+.role-student :is(.student-overview-hero,.student-studio-hero,.student-page .panel,.student-calendar .panel,.student-page .ec-table-shell,.subject-catalog-card,.results-list-card,.activity-list-card,.activity-detail-page>*,.practice-active-summary,.practice-grading-result,.sa-question,.lesson-ai-summary-result,.lesson-ai-summary-error,.lesson-material-preview,.sc-day-summary,.sc-detail,.sc-empty,.student-notice,.student-empty,.student-field-error,.student-page [role="alert"]){animation:ecRiseIn var(--ec-motion-normal) var(--ec-motion-ease) backwards}
+.role-student .student-overview .student-stat-card{animation:ecRiseIn var(--ec-motion-slow) var(--ec-motion-ease) backwards}
+.role-student .student-overview .student-stat-card:nth-child(1){animation-delay:35ms}
+.role-student .student-overview .student-stat-card:nth-child(2){animation-delay:65ms}
+.role-student .student-overview .student-stat-card:nth-child(3){animation-delay:95ms}
+.role-student .student-overview .student-next-panel{animation-delay:80ms}
+.role-student .student-overview .student-side-panel{animation-delay:110ms}
