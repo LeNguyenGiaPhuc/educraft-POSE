@@ -18,16 +18,12 @@ describe('LoginForm', () => {
     expect(html).not.toContain('Admin và Teacher dùng phiên backend')
   })
 
-  it('keeps all three existing demo account shortcuts', () => {
+  it('does not show demo account shortcuts or passwords', () => {
     const html = renderToStaticMarkup(<LoginForm onApiSignIn={async () => {}} />)
 
-    expect(html).toContain('Quản trị viên')
-    expect(html).toContain('Giáo viên')
-    expect(html).toContain('Học sinh')
-    expect(html).toContain('admin@demo.educraft')
-    expect(html).toContain('teacher@demo.educraft')
-    expect(html).toContain('student@demo.educraft')
-    expect(html).toContain('Chọn tài khoản để điền sẵn. Mật khẩu mẫu: demo123.')
+    expect(html).not.toContain('auth-demo-accounts')
+    expect(html).not.toContain('Thử với tài khoản mẫu')
+    expect(html).not.toContain('demo123')
     expect(html).not.toContain('backend')
     expect(html).not.toContain('Bản mô phỏng Student')
   })

@@ -364,25 +364,6 @@
 .landing-login-dialog .auth-submit:hover:not(:disabled) { background: #41325f; transform: translateY(-2px); box-shadow: 0 6px 0 #c9b898, 0 10px 20px #29234e1a; }
 .landing-login-dialog .auth-submit:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #c9b898; }
 .landing-login-dialog .auth-submit .ec-action-mark { background: #f5d67d; }
-.landing-login-dialog .auth-divider { margin-top: 30px; color: #71617a; font-weight: 500; }
-.landing-login-dialog .auth-divider::before, .landing-login-dialog .auth-divider::after { background: #d9cbb3; }
-.landing-login-dialog .auth-demo-accounts { gap: 9px; }
-.landing-login-dialog .auth-demo-account {
-  min-height: 60px;
-  padding: 9px 12px;
-  border-color: #e0d5c2;
-  border-radius: 7px;
-  background: #fffdf6;
-  box-shadow: 0 2px 0 #e9dfcd;
-}
-.landing-login-dialog .auth-demo-account:hover { border-color: #aa9471; background: #f5eddd; }
-.landing-login-dialog .auth-demo-avatar { border-radius: 50% 50% 5px 5px; background: #e2d9ef; color: #393052; }
-.landing-login-dialog .auth-demo-avatar.teacher { background: #edc5ad; }
-.landing-login-dialog .auth-demo-avatar.student { background: #d6dfb7; }
-.landing-login-dialog .auth-demo-copy strong { font-weight: 600; }
-.landing-login-dialog .auth-demo-copy small { color: #716879; }
-.landing-login-dialog .auth-demo-account > svg { color: #8b6b38; }
-.landing-login-dialog .auth-demo-help { color: #716879; line-height: 1.6; }
 .landing-login-close {
   position: absolute; top: 17px; right: 17px;
   display: grid; place-items: center; width: 44px; height: 44px;

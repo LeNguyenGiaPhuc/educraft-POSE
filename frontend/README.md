@@ -12,19 +12,8 @@ npm run dev
 
 Mở địa chỉ Vite in ra trong terminal. Kiểm tra mã bằng `npm run lint`, `npx tsc -b --noEmit`, `npm run build` và `npm test`.
 
-## Tài khoản xem trước
-
-| Vai trò | Email |
-| --- | --- |
-| Admin | `admin@demo.educraft` |
-| Teacher | `teacher@demo.educraft` |
-| Student | `student@demo.educraft` |
-
-Mật khẩu demo chung: `demo123`. Nút chọn tài khoản trên trang đăng nhập chỉ tự điền thông tin; cả ba vai trò đều dùng session backend.
-
 ## Cấu trúc chính
 
-- `src/data/demoAccounts.ts`: tài khoản mẫu dùng để điền nhanh biểu mẫu đăng nhập; phiên đăng nhập luôn do backend xác thực.
 - `src/data/navigation.ts`: menu theo vai trò.
 - `src/lib/api/adminDashboard.ts`: API tổng quan Admin.
 - `src/lib/api/teacher/dashboard.ts`: API tổng quan Teacher.

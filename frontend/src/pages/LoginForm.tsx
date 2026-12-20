@@ -3,9 +3,6 @@ import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { ConnectedAction } from '../design-system/ConnectedAction'
 import { Feedback } from '../design-system/Feedback'
 import { Field } from '../design-system/Field'
-import { demoAccounts } from '../data/demoAccounts'
-import type { AppUser } from '../lib/auth/app-session'
-import { roleNames } from '../data/navigation'
 import { ApiError } from '../lib/api/client'
 import { validateLoginCredentials, type LoginValidationErrors } from '../lib/auth/loginValidation'
 
@@ -23,13 +20,6 @@ export function LoginForm({ onApiSignIn }: Props) {
 
   function clearError(field: keyof LoginValidationErrors) {
     setFieldErrors((current) => ({ ...current, [field]: undefined }))
-    setFormError('')
-  }
-
-  function selectDemoAccount(user: AppUser) {
-    setUsername(user.email)
-    setPassword('demo123')
-    setFieldErrors({})
     setFormError('')
   }
 
@@ -112,18 +102,6 @@ export function LoginForm({ onApiSignIn }: Props) {
           {isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </ConnectedAction>
       </form>
-
-      <div className="auth-divider"><span>Thử với tài khoản mẫu</span></div>
-      <div className="auth-demo-accounts">
-        {demoAccounts.map((user) => (
-          <button key={user.role} type="button" className="auth-demo-account" onClick={() => selectDemoAccount(user)}>
-            <span className={`auth-demo-avatar ${user.role}`}>{user.initials}</span>
-            <span className="auth-demo-copy"><strong>{roleNames[user.role]}</strong><small>{user.email}</small></span>
-            <ArrowRight size={17} aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-      <p className="auth-demo-help">Chọn tài khoản để điền sẵn. Mật khẩu mẫu: demo123.</p>
     </div>
   )
 }
