@@ -73,6 +73,14 @@ export const studentNotebookService = {
         const period = activity.notebookCheck.periods[0];
         if (!period || period.closed_at || period.due_at <= new Date()) throw new ConflictError('Thời gian nộp đã đóng');
 
+        // Closing a period takes the same row lock. Recheck after the image upload.
+        const open = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT id FROM notebook_check_periods
+          WHERE id = ${period.id}::uuid AND closed_at IS NULL AND due_at > clock_timestamp()
+          FOR UPDATE
+        `;
+        if (!open.length || period.id !== preflightPeriod.id) throw new ConflictError('Thời gian nộp đã đóng');
+
         let submission = await tx.notebookSubmission.findUnique({
           where: { student_id_period_id: { student_id: studentId, period_id: period.id } },
           include: { files: { orderBy: { sort_order: 'asc' } } },
@@ -83,7 +91,6 @@ export const studentNotebookService = {
           const offset = mode === 'append' ? submission.files.length : 0;
           if (mode === 'replace') await tx.notebookSubmissionFile.deleteMany({ where: { submission_id: submission.id } });
           if (mode === 'append' && submission.files.length + files.length > 5) throw new BadRequestError('Mỗi bài nộp tối đa 5 ảnh');
-          await tx.notebookAIDraft.deleteMany({ where: { submission_id: submission.id } });
           submission = await tx.notebookSubmission.update({
             where: { id: submission.id },
             data: {
@@ -98,6 +105,7 @@ export const studentNotebookService = {
             },
             include: { files: { orderBy: { sort_order: 'asc' } } },
           });
+          await tx.notebookAIDraft.deleteMany({ where: { submission_id: submission.id } });
         } else {
           if (mode === 'append') throw new BadRequestError('Chưa có bài nộp hiện tại; hãy thay ảnh để tạo bài nộp mới');
           if (files.length > 5) throw new BadRequestError('Mỗi bài nộp tối đa 5 ảnh');
@@ -134,21 +142,28 @@ export const studentNotebookService = {
   },
 
   async deleteNotebookSubmission(studentId: string, submissionId: string) {
-    const submission = await prisma.notebookSubmission.findFirst({
-      where: {
-        id: submissionId,
-        student_id: studentId,
-        status: 'CURRENT',
-        period: { closed_at: null, due_at: { gt: new Date() }, activity: { activity: { status: 'PUBLISHED', classroomSubject: { classroom: { status: 'ACTIVE', enrollments: { some: { student_id: studentId, left_at: null } } } } } } },
-      },
-      include: { files: true },
-    });
-    if (!submission) throw new ConflictError('Bài nộp không còn ở trạng thái có thể xóa');
-    await prisma.$transaction(async (tx) => {
+    const files = await prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM notebook_submissions
+        WHERE id = ${submissionId}::uuid AND student_id = ${studentId}::uuid
+        FOR UPDATE
+      `;
+      if (!rows.length) throw new ConflictError('Bài nộp không còn ở trạng thái có thể xóa');
+      const submission = await tx.notebookSubmission.findFirst({
+        where: {
+          id: submissionId,
+          student_id: studentId,
+          status: 'CURRENT',
+          period: { closed_at: null, due_at: { gt: new Date() }, activity: { activity: { status: 'PUBLISHED', classroomSubject: { classroom: { status: 'ACTIVE', enrollments: { some: { student_id: studentId, left_at: null } } } } } } },
+        },
+        include: { files: true },
+      });
+      if (!submission) throw new ConflictError('Bài nộp không còn ở trạng thái có thể xóa');
       await tx.notebookSubmissionFile.deleteMany({ where: { submission_id: submissionId } });
       await tx.notebookSubmission.delete({ where: { id: submissionId } });
+      return submission.files;
     });
-    await deleteStorageFilesBestEffort(submission.files.map((file) => file.storage_key));
+    await deleteStorageFilesBestEffort(files.map((file) => file.storage_key));
     return { success: true };
   },
 

@@ -10,7 +10,6 @@ import {
   createAndPublishNotebookCheckSchema,
   createPeriodSchema,
   fileIdParamSchema,
-  finalizeSubmissionSchema,
   periodIdParamSchema,
   putCriteriaSchema,
   submissionIdParamSchema,
@@ -332,18 +331,6 @@ export const notebookCheckController = {
         processingStatus: submission.processing_status,
         aiDraft: submission.aiDraft,
       });
-    } catch (err) {
-      next(err);
-    }
-  },
-
-  async finalize(req: Request, res: Response, next: NextFunction): Promise<void> {
-    try {
-      if (!req.user) throw new UnauthorizedError();
-      const { submissionId } = submissionIdParamSchema.parse(req.params);
-      const body = finalizeSubmissionSchema.parse(req.body);
-      const data = await notebookCheckService.finalizeSubmission(req.user.id, submissionId, body);
-      sendSuccess(res, data);
     } catch (err) {
       next(err);
     }

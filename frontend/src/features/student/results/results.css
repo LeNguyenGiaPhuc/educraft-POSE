@@ -57,6 +57,18 @@
 .result-card > .student-panel-heading h3 { max-width: 42ch; margin: 9px 0 5px; font-size: clamp(22px, 2.1vw, 29px); line-height: 1.2; overflow-wrap: anywhere; }
 .result-card > .student-panel-heading p { margin: 0; color: var(--ec-muted); line-height: 1.45; }
 .result-card > .student-notice { margin: 20px 28px 0; }
+.result-card > .result-notebook-notice {
+  margin: 20px 28px 24px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--ec-surface-muted);
+  color: var(--ec-ink);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.result-card > .result-notebook-notice.warning { background: var(--ec-cover-clay); }
+.result-card--notebook > .student-panel-heading > div { min-width: 0; }
+.result-card--notebook > .student-panel-heading > svg { flex: none; }
 .result-score { display: grid; gap: 2px; flex: none; min-width: 126px; padding: 13px 17px; border-radius: 14px; background: var(--ec-surface); text-align: center; }
 .result-score strong { color: var(--ec-iris); font-size: 27px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .result-score span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
@@ -93,6 +105,7 @@
 @media (max-width: 560px) {
   .results-list-panel { padding: 16px; }
   .result-card > .student-panel-heading { display: grid; padding: 20px; }
+  .result-card--notebook > .student-panel-heading { display: flex; gap: 12px; }
   .result-score { justify-self: start; }
   .result-answers, .result-criteria { padding: 18px; }
   .result-question-heading { grid-template-columns: 34px minmax(0, 1fr); padding: 15px; }
@@ -101,6 +114,7 @@
   .result-source { margin: 0 15px 15px; }
   .result-criteria > div { padding: 15px; }
   .result-criteria dd { margin-left: 0; }
+  .result-card > .result-notebook-notice { margin: 16px 20px 20px; padding: 12px 14px; }
   .result-teacher { margin: 0 18px 18px; }
 }
 

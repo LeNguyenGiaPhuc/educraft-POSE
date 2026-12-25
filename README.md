@@ -1,6 +1,6 @@
 # EduCraft
 
-**EduCraft** là nền tảng hỗ trợ dạy và học trong lớp, kết hợp học liệu, hoạt động học tập và đánh giá vở viết với gợi ý AI. Hệ thống có ba không gian làm việc: quản trị viên, giáo viên và học sinh. Giáo viên kiểm tra và chốt kết quả đánh giá; AI không tự công bố điểm chính thức.
+**EduCraft** là nền tảng hỗ trợ dạy và học trong lớp, kết hợp học liệu, hoạt động học tập và đánh giá vở viết với gợi ý AI. Hệ thống có ba không gian làm việc: quản trị viên, giáo viên và học sinh. AI phản hồi từng tiêu chí vở ngay sau khi xử lý ảnh. Giáo viên chốt điểm bài tự luận được giao.
 
 ## Chức năng chính
 
@@ -10,7 +10,7 @@
 | Giáo viên | Soạn và công bố bài học, học liệu, lịch, quiz, tự luận và hoạt động kiểm tra vở; theo dõi bài nộp, chấm bài, kết quả và tiến độ lớp. |
 | Học sinh | Xem bài học và lịch, làm bài được giao, nộp vở, tự luyện, xem kết quả và tiến độ, hỏi trợ lý học tập trong phạm vi học liệu được công bố. |
 
-AI hỗ trợ xử lý học liệu, gợi ý câu hỏi, giải đáp có nguồn, nhận diện vở và tạo bản nháp nhận xét/chấm bài. Các tác vụ dài được xử lý bằng hàng đợi trong backend. Một số tính năng cần cấu hình nhà cung cấp AI; luồng nhập và chấm thủ công vẫn có thể dùng khi AI không khả dụng.
+AI hỗ trợ xử lý học liệu, gợi ý câu hỏi, giải đáp có nguồn, nhận diện vở, phản hồi theo tiêu chí và tạo bản nháp chấm tự luận. Các tác vụ dài được xử lý bằng hàng đợi trong backend. Một số tính năng cần cấu hình nhà cung cấp AI; luồng nhập và chấm thủ công vẫn có thể dùng khi AI không khả dụng.
 
 ## Kiến trúc và công nghệ
 
@@ -98,7 +98,7 @@ Các bài kiểm thử tích hợp backend dùng PostgreSQL thử nghiệm tách
 
 - Giữ `backend/.env`, chuỗi kết nối database, khóa Gemini và thông tin Supabase ngoài Git. Chỉ commit `.env.example` với giá trị mẫu.
 - Backend là điểm kiểm soát quyền truy cập dữ liệu học sinh, nội dung chat, bài nộp và ảnh vở. Các tệp riêng tư được trả qua API sau khi xác thực.
-- Chỉ giáo viên có quyền mới xem và chốt bản nháp đánh giá AI; kết quả kiểm tra vở không được cộng vào biểu đồ điểm quiz/tự luận.
+- Học sinh và giáo viên phụ trách xem kết quả AI của bộ ảnh mới nhất. Học sinh có thể bổ sung ảnh khi đợt còn mở và chưa hết hạn. Kiểm tra vở không tính vào biểu đồ điểm quiz/tự luận.
 
 ## Tài liệu chi tiết
 

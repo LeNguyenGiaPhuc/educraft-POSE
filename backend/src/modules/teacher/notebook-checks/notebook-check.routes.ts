@@ -79,11 +79,7 @@ router.get(
   notebookCheckController.getAnalysis
 );
 
-// Finalization
-router.post(
-  '/notebook-submissions/:submissionId/finalize',
-  notebookCheckController.finalize
-);
+// Historical assessments
 router.get(
   '/notebook-submissions/:submissionId/assessment',
   notebookCheckController.getAssessment

@@ -36,6 +36,7 @@ const submissionStatusSchema = z.enum([
   'MISSING',
   'PENDING',
   'PROCESSING',
+  'PROCESSED',
   'GRADED',
   'FAILED',
   'CURRENT',

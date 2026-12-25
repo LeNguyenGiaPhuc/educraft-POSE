@@ -71,8 +71,8 @@ export function summarizeLearning(
   const sentences: string[] = []
   const scope = history ? 'Phạm vi lớp đã học: ' : ''
   if (attempts.size === 0) {
-    if (notebookCount) sentences.push(`${scope}Đã có ${notebookCount} nhận xét vở được chốt${needsSupport ? ', còn tiêu chí cần bổ sung' : ''}; chưa có điểm đã chấm để nhận xét xu hướng.`)
-    else sentences.push(`${scope}Chưa có kết quả đã chấm hoặc nhận xét vở đã chốt để nhận xét.`)
+    if (notebookCount) sentences.push(`${scope}Đã có ${notebookCount} nhận xét vở${needsSupport ? ', còn tiêu chí cần bổ sung' : ''}; chưa có điểm đã chấm để nhận xét xu hướng.`)
+    else sentences.push(`${scope}Chưa có kết quả đã chấm hoặc nhận xét vở để nhận xét.`)
   } else {
     sentences.push(`${scope}Nhận xét dựa trên các bài đã chấm của ${history ? 'các lớp đã học' : 'lớp hiện tại'}; bài đang xử lý chưa được tính.`)
     if (trends.length === 0) sentences.push('Dữ liệu hiện có chưa đủ 6 bài trong cùng môn và nhóm để xác định xu hướng.')

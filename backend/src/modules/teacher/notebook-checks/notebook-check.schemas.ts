@@ -63,21 +63,6 @@ export const createPeriodSchema = z.object({
     .datetime({ message: 'Thời hạn nộp (dueAt) phải là định dạng ISO 8601 hợp lệ' }),
 });
 
-export const finalizeCriterionResultInputSchema = z.object({
-  criterionId: z.string().uuid({ message: 'ID tiêu chí phải là UUID hợp lệ' }),
-  status: z.enum(['RECORDED', 'NEEDS_SUPPLEMENTATION', 'UNDETERMINED'], {
-    message: 'Trạng thái tiêu chí phải là RECORDED, NEEDS_SUPPLEMENTATION hoặc UNDETERMINED',
-  }),
-  note: z.string().trim().nullable().optional(),
-});
-
-export const finalizeSubmissionSchema = z.object({
-  results: z
-    .array(finalizeCriterionResultInputSchema)
-    .min(1, 'Bản đánh giá phải có kết quả cho các tiêu chí'),
-  teacherComment: z.string().trim().nullable().optional(),
-});
-
 // Route parameter schemas
 export const classroomSubjectIdParamSchema = z.object({
   classroomSubjectId: z.string().uuid({ message: 'ID môn học của lớp phải là UUID hợp lệ' }),
@@ -110,4 +95,3 @@ export type CreateAndPublishNotebookCheckInput = z.infer<typeof createAndPublish
 export type UpdateNotebookCheckInput = z.infer<typeof updateNotebookCheckSchema>;
 export type PutCriteriaInput = z.infer<typeof putCriteriaSchema>;
 export type CreatePeriodInput = z.infer<typeof createPeriodSchema>;
-export type FinalizeSubmissionInput = z.infer<typeof finalizeSubmissionSchema>;

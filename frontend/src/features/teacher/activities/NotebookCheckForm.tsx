@@ -186,7 +186,7 @@ export function NotebookCheckForm({ classroomSubjectId, activity, isSaving, onCa
           ))}
         </div>
         <button type="button" className="ta-secondary" disabled={locked} onClick={addCriterion}><Plus size={14} /> Thêm tiêu chí</button>
-        {suggestions.length > 0 && <div className="ta-suggestions"><strong>Gợi ý từ ảnh mẫu</strong><p>Giáo viên chọn từng tiêu chí hoặc thêm tất cả; AI không tự động chốt.</p><button type="button" className="ta-secondary" disabled={locked} onClick={() => addSuggestions(suggestions)}>Thêm tất cả gợi ý</button>{suggestions.map((suggestion) => <button type="button" key={suggestion.content} className="ta-secondary" disabled={locked} onClick={() => addSuggestions([suggestion])}>Thêm: {suggestion.content}</button>)}</div>}
+        {suggestions.length > 0 && <div className="ta-suggestions"><strong>Gợi ý từ ảnh mẫu</strong><p>Chọn từng tiêu chí hoặc thêm tất cả để AI dùng khi kiểm tra vở.</p><button type="button" className="ta-secondary" disabled={locked} onClick={() => addSuggestions(suggestions)}>Thêm tất cả gợi ý</button>{suggestions.map((suggestion) => <button type="button" key={suggestion.content} className="ta-secondary" disabled={locked} onClick={() => addSuggestions([suggestion])}>Thêm: {suggestion.content}</button>)}</div>}
       </fieldset>
 
       {locked && <p className="tn-lock-note">Hoạt động đã có bài nộp nên ảnh mẫu và tiêu chí không thể thay đổi.</p>}

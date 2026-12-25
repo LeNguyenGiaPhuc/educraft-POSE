@@ -14,6 +14,7 @@ import {
 } from '../../../lib/api/teacher/results'
 import { teacherNotebookChecksApi, type TeacherNotebookPeriod } from '../../../lib/api/teacher/notebookChecks'
 import './submissions.css'
+import { NotebookSubmissionReviewPanel } from '../activities/NotebookSubmissionReviewPanel'
 import { filterSubmissionRows, findSubmissionRow, getSubmissionDetailId } from './submissionSelection'
 import { WrittenSubmissionReview } from './WrittenSubmissionReview'
 
@@ -25,7 +26,7 @@ type Props = {
 }
 
 const exerciseStatuses: TeacherSubmissionStatus[] = ['PENDING', 'PROCESSING', 'GRADED', 'FAILED']
-const notebookStatuses: TeacherSubmissionStatus[] = ['CURRENT', 'LOCKED', 'FINALIZED']
+const notebookStatuses: TeacherSubmissionStatus[] = ['PENDING', 'PROCESSING', 'PROCESSED', 'FAILED', 'FINALIZED']
 
 const statusLabels: Record<TeacherSubmissionStatus, string> = {
   MISSING: 'Chưa nộp',
@@ -34,7 +35,8 @@ const statusLabels: Record<TeacherSubmissionStatus, string> = {
   GRADED: 'Đã chấm',
   FAILED: 'Chấm thất bại',
   CURRENT: 'Đang xử lý',
-  LOCKED: 'Chờ giáo viên chốt',
+  LOCKED: 'Đã khóa',
+  PROCESSED: 'Có kết quả AI',
   FINALIZED: 'Đã chốt',
 }
 
@@ -52,7 +54,7 @@ function getStatusOptions(kind: TeacherSubmissionKind | '', hasActivity: boolean
     ? exerciseStatuses
     : kind === 'NOTEBOOK_CHECK'
       ? notebookStatuses
-      : [...exerciseStatuses, ...notebookStatuses]
+      : [...new Set([...exerciseStatuses, ...notebookStatuses])]
   return hasActivity ? [...values, 'MISSING'] : values
 }
 
@@ -65,7 +67,11 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
   const [isLoadingDetail, setIsLoadingDetail] = useState(Boolean(params.get('submissionId')))
   const [loadError, setLoadError] = useState('')
   const [detailError, setDetailError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
+  const [reload, setReload] = useState({ version: 0, background: false })
+  function reloadSubmissions(background = false) {
+    setReload(current => ({ version: current.version + 1, background }))
+  }
+  const [refreshing, setRefreshing] = useState(false)
   const [notebookPeriods, setNotebookPeriods] = useState<TeacherNotebookPeriod[]>([])
   const [isLoadingPeriods, setIsLoadingPeriods] = useState(false)
   const [availableActivities, setAvailableActivities] = useState<Array<{ id: string; title: string; kind: TeacherSubmissionKind }>>([])
@@ -81,6 +87,12 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
   useEffect(() => {
     let cancelled = false
 
+    if (activityId && kind === 'NOTEBOOK_CHECK' && !periodId) {
+      setItems([])
+      setIsLoading(false)
+      setRefreshing(false)
+      return
+    }
     teacherResultsApi.listSubmissions(classroomSubjectId, {
       activityId: activityId || undefined,
       periodId: periodId || undefined,
@@ -91,24 +103,28 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
     })
       .then((result) => {
         if (cancelled) return
+        setLoadError('')
         setItems(result.items)
         setMeta(result.meta)
       })
       .catch((error) => {
-        if (!cancelled) {
+        if (!cancelled && !reload.background) {
           setItems([])
           setMeta((current) => ({ ...current, totalItems: 0, totalPages: 0, hasNextPage: false, hasPrevPage: false }))
           setLoadError(errorMessage(error))
         }
       })
       .finally(() => {
-        if (!cancelled) setIsLoading(false)
+        if (!cancelled) {
+          setIsLoading(false)
+          setRefreshing(false)
+        }
       })
 
     return () => {
       cancelled = true
     }
-  }, [activityId, classroomSubjectId, kind, page, periodId, reloadKey, status])
+  }, [activityId, classroomSubjectId, kind, page, periodId, reload, status])
 
   useEffect(() => {
     let cancelled = false
@@ -178,8 +194,24 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
   const selectedSummary = findSubmissionRow(items, selectedId)
 
   useEffect(() => {
+    if (refreshing || isLoading || loadError || kind === 'EXERCISE' || (activityId && kind === 'NOTEBOOK_CHECK' && !periodId)) return
+    const waiting = items.some(item => item.kind === 'NOTEBOOK_CHECK' && ['PENDING', 'PROCESSING'].includes(item.status))
+    if (!waiting && !selectedSummary && !status && kind !== 'NOTEBOOK_CHECK' && !items.some(item => item.kind === 'NOTEBOOK_CHECK')) return
+    if (!waiting && selectedSummary?.kind === 'EXERCISE') return
+    if (!waiting && selectedResult?.kind === 'NOTEBOOK_CHECK' && (selectedResult.period.closedAt || selectedResult.assessment) &&
+        selectedResult.processingStatus !== 'FAILED') return
+    const timer = window.setTimeout(() => {
+      setRefreshing(true)
+      setReload(current => ({ version: current.version + 1, background: true }))
+    }, waiting ? 2000 : 8000)
+    return () => window.clearTimeout(timer)
+  }, [items, selectedSummary, selectedResult, kind, activityId, periodId, status, isLoading, loadError, reload, refreshing])
+
+  useEffect(() => {
     let cancelled = false
     if (!selectedSummary) {
+      setSelectedResult(null)
+      setIsLoadingDetail(false)
       return
     }
 
@@ -196,7 +228,10 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
 
     load
       .then((result) => {
-        if (!cancelled) setSelectedResult(result)
+        if (!cancelled) {
+          setDetailError('')
+          setSelectedResult(result)
+        }
       })
       .catch((error) => {
         if (!cancelled) {
@@ -215,7 +250,9 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
 
   function updateQuery(values: Record<string, string | null>) {
     const isListChange = Object.keys(values).some((key) => key !== 'submissionId')
-    if (isListChange) {
+    if (isListChange && !('submissionSearch' in values)) {
+      setRefreshing(false)
+      if (reload.background) reloadSubmissions()
       setIsLoading(true)
       setLoadError('')
       setSelectedResult(null)
@@ -235,6 +272,10 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
   }
 
   function selectItem(item: TeacherSubmissionSummary) {
+    if (item.id === selectedId) {
+      if (detailError) reloadSubmissions()
+      return
+    }
     setSelectedResult(null)
     setIsLoadingDetail(true)
     setDetailError('')
@@ -252,7 +293,7 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
     <div className="page-content ts-page">
       <div className="page-heading">
         <h1>{subjectName ? `${subjectName} · Bài nộp` : 'Bài nộp & kết quả'}</h1>
-        <p>{classroomName ? `${classroomName} · ` : ''}Bài học sinh đã nộp và kết quả giáo viên đã chốt.</p>
+        <p>{classroomName ? `${classroomName} · ` : ''}Theo dõi bài nộp, kết quả bài tập và phản hồi kiểm tra vở.</p>
       </div>
 
       {readOnly && <div className="ts-notice"><Archive size={16} /> Lớp đã lưu trữ. Dữ liệu chỉ được xem, không có thao tác thay đổi.</div>}
@@ -298,7 +339,7 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
       {!isLoading && loadError && (
         <div className="ts-state ts-error" role="alert">
           <AlertCircle size={20} /><span>{loadError}</span>
-          <button type="button" onClick={() => { setIsLoading(true); setLoadError(''); setReloadKey((value) => value + 1) }}><RotateCcw size={14} /> Thử lại</button>
+          <button type="button" onClick={() => { setIsLoading(true); setLoadError(''); reloadSubmissions() }}><RotateCcw size={14} /> Thử lại</button>
         </div>
       )}
       {!isLoading && !loadError && visibleItems.length === 0 && (
@@ -330,9 +371,9 @@ export function SubmissionsPage({ classroomSubjectId, classroomName, subjectName
             {selectedSummary && isLoadingDetail && <div className="ts-detail-empty" role="status">Đang tải chi tiết bài nộp...</div>}
             {selectedSummary && !selectedSummary.submissionId && !isLoadingDetail && <div className="ts-detail-empty"><FileCheck2 size={28} /><h2>Học sinh chưa nộp</h2><p>Học sinh này đang thuộc lớp hiện tại và chưa có bài nộp cho hoạt động này.</p></div>}
             {selectedSummary && !isLoadingDetail && detailError && <div className="ts-detail-empty ts-error" role="alert"><AlertCircle size={20} /><p>{detailError}</p></div>}
-            {selectedSummary && selectedResult?.kind === 'EXERCISE' && selectedResult.activity.exerciseType === 'WRITTEN' && selectedSummary.submissionId && <WrittenSubmissionReview key={selectedSummary.submissionId} submissionId={selectedSummary.submissionId} readOnly={readOnly} onFinalized={() => setReloadKey((value) => value + 1)} />}
+            {selectedSummary && selectedResult?.kind === 'EXERCISE' && selectedResult.activity.exerciseType === 'WRITTEN' && selectedSummary.submissionId && <WrittenSubmissionReview key={selectedSummary.submissionId} submissionId={selectedSummary.submissionId} readOnly={readOnly} onFinalized={() => reloadSubmissions()} />}
             {selectedSummary && selectedResult?.kind === 'EXERCISE' && selectedResult.activity.exerciseType !== 'WRITTEN' && <ExerciseResultDetail key={selectedSummary.submissionId ?? selectedSummary.id} result={selectedResult} />}
-            {selectedSummary && selectedResult?.kind === 'NOTEBOOK_CHECK' && <NotebookResultDetail key={selectedSummary.submissionId ?? selectedSummary.id} result={selectedResult} />}
+            {selectedSummary && selectedResult?.kind === 'NOTEBOOK_CHECK' && <NotebookResultDetail key={selectedSummary.submissionId ?? selectedSummary.id} result={selectedResult} readOnly={readOnly} onRetry={() => reloadSubmissions()} />}
           </section>
         </div>
       )}
@@ -369,23 +410,17 @@ function ExerciseResultDetail({ result }: { result: TeacherExerciseResult }) {
   )
 }
 
-function NotebookResultDetail({ result }: { result: TeacherNotebookResult }) {
+export function NotebookResultDetail({ result, readOnly, onRetry }: {
+  result: TeacherNotebookResult
+  readOnly: boolean
+  onRetry: () => void
+}) {
   return (
-    <div className="ts-detail">
+    <div className="ts-detail ts-notebook-result">
       <span className="ts-detail-type">Kiểm tra vở</span>
       <h2>{result.activity.title}</h2>
       <p className="ts-muted">{result.student.fullName} · Đợt {result.period.periodNo} · Nộp lúc {formatDate(result.submittedAt)}</p>
-      <div className="ts-result-summary"><strong>Theo tiêu chí vở</strong><span>{statusLabels[result.status]}</span></div>
-      <h3>Tiêu chí kiểm tra</h3>
-      <div className="ts-criteria-list">
-        {result.criteria.map((criterion) => {
-          const assessment = result.assessment?.results.find((item) => item.criterionId === criterion.id)
-          const criterionStatus = assessment?.status === 'RECORDED' ? 'Đã ghi nhận' : assessment?.status === 'NEEDS_SUPPLEMENTATION' ? 'Cần bổ sung' : 'Chưa xác định'
-          return <article key={criterion.id}><strong>{criterion.orderIndex + 1}. {criterion.content}</strong><span>{criterionStatus}</span>{assessment?.note && <small>{assessment.note}</small>}</article>
-        })}
-      </div>
-      {result.assessment?.teacherComment && <p className="ts-comment"><strong>Nhận xét giáo viên:</strong> {result.assessment.teacherComment}</p>}
-      {!result.assessment && <p className="ts-muted">Chưa có kết quả chốt chính thức.</p>}
+      <NotebookSubmissionReviewPanel result={result} readOnly={readOnly} onRetry={onRetry} />
     </div>
   )
 }

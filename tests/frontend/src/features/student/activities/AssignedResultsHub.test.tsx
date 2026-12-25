@@ -169,6 +169,21 @@ describe('Student unified Assigned & Results views', () => {
     expect(html).toMatch(/Hoạt động lớp cũ<\/p><strong>01<\/strong>/)
   })
 
+  it('shows AI feedback and keeps image revision available while the period is open', () => {
+    const period = notebookActivityFixture.notebookCheck!.periods[0]
+    const original = period.submissions[0]
+    const submission = { ...original, status: 'CURRENT', processing_status: 'PROCESSED',
+      assessment: { ...original.assessment!, evaluator: null } }
+    const activity = { ...notebookActivityFixture, notebookCheck: {
+      ...notebookActivityFixture.notebookCheck!, periods: [{ ...period, due_at: '2099-01-01T00:00:00Z', submissions: [submission] }],
+    } }
+    const html = renderToStaticMarkup(<NotebookWork activity={activity} readOnly={false} />)
+    expect(html).toContain('Kết quả AI')
+    expect(html).toContain('Cần bổ sung')
+    expect(html).toContain('Thêm ảnh vào bài hiện tại')
+    expect(html).not.toContain('giáo viên đã chốt')
+  })
+
   it('renders localized Vietnamese status labels in NotebookWork without leaking enum codes', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>

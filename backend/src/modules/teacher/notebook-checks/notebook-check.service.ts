@@ -9,7 +9,6 @@ import type {
   CreateNotebookCheckInput,
   CreateAndPublishNotebookCheckInput,
   CreatePeriodInput,
-  FinalizeSubmissionInput,
   PutCriteriaInput,
   UpdateNotebookCheckInput,
 } from './notebook-check.schemas.js';
@@ -37,8 +36,11 @@ function toPublicNotebookCheck(activity: NonNullable<NotebookCheckDetail>) {
 }
 
 function toPublicSubmission(submission: NonNullable<SubmissionReview>) {
+  const current = submission.processing_status === 'PROCESSED' &&
+    submission.analysis_version === submission.aiDraft?.analysis_version;
   return {
     ...submission,
+    aiDraft: current ? submission.aiDraft : null,
     period: {
       ...submission.period,
       activity: {
@@ -532,88 +534,5 @@ export const notebookCheckService = {
       buffer: await storage.open(file.storage_key),
       mimeType: file.mime_type,
     };
-  },
-
-  async finalizeSubmission(
-    actorId: string,
-    submissionId: string,
-    input: FinalizeSubmissionInput
-  ) {
-    const submission = await notebookSubmissionRepository.findSubmissionForReview(submissionId);
-    if (!submission) {
-      throw new NotFoundError('Không tìm thấy bài nộp');
-    }
-
-    await requireAssignedSubject(
-      actorId,
-      submission.period.activity.activity.classroom_subject_id,
-      { allowArchived: false }
-    );
-
-    // If already finalized, check idempotency
-    if (submission.status === 'FINALIZED' && submission.assessment) {
-      const existingResults = submission.assessment.results;
-      const matchesComment =
-        (submission.assessment.teacher_comment ?? null) ===
-        (input.teacherComment ?? null);
-
-      let matchesResults = existingResults.length === input.results.length;
-      if (matchesResults) {
-        for (const item of input.results) {
-          const matched = existingResults.find((r) => r.criterion_id === item.criterionId);
-          if (
-            !matched ||
-            matched.status !== item.status ||
-            (matched.note ?? null) !== (item.note ?? null)
-          ) {
-            matchesResults = false;
-            break;
-          }
-        }
-      }
-
-      if (matchesComment && matchesResults) {
-        return submission.assessment;
-      }
-
-      throw new ConflictError(
-        'Bài nộp đã được chốt đánh giá trước đó với kết quả khác; không thể ghi đè'
-      );
-    }
-
-    if (submission.status !== 'LOCKED') {
-      throw new ConflictError(
-        'Chỉ có thể chốt đánh giá cho bài nộp đã bị khóa (LOCKED)'
-      );
-    }
-
-    // Validate criteria exact match
-    const validCriterionIds = new Set(
-      submission.period.activity.criteria.map((c) => c.id)
-    );
-
-    const submittedCriterionIds = new Set(input.results.map((item) => item.criterionId));
-    if (
-      input.results.length !== validCriterionIds.size ||
-      submittedCriterionIds.size !== input.results.length
-    ) {
-      throw new BadRequestError(
-        'Số lượng kết quả tiêu chí không khớp với số tiêu chí của hoạt động này'
-      );
-    }
-
-    for (const item of input.results) {
-      if (!validCriterionIds.has(item.criterionId)) {
-        throw new BadRequestError(
-          `Tiêu chí "${item.criterionId}" không thuộc hoạt động kiểm tra vở này`
-        );
-      }
-    }
-
-    return notebookSubmissionRepository.finalizeSubmissionAtomically(
-      actorId,
-      submissionId,
-      input
-    );
   },
 };

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react'
+import { useEffect, useState, type ChangeEvent } from 'react'
 import type { StudentActivity } from '../../../lib/api/student'
 import { studentApi } from '../../../lib/api/student'
 import { formatVietnamDateTime } from '../../../lib/date/format'
@@ -6,8 +6,8 @@ import { formatVietnamDateTime } from '../../../lib/date/format'
 type NotebookSubmission = NonNullable<NonNullable<StudentActivity['notebookCheck']>['periods'][number]['submissions'][number]>
 
 const submissionStatusLabels: Record<string, string> = {
-  CURRENT: 'Đang lưu tạm',
-  LOCKED: 'Đã khóa chờ chấm',
+  CURRENT: 'Đã nộp',
+  LOCKED: 'Đã khóa',
   FINALIZED: 'Đã chốt đánh giá',
 }
 
@@ -19,15 +19,46 @@ const criterionStatusLabels: Record<string, string> = {
 
 export function NotebookWork({ readOnly, activity }: { readOnly: boolean; activity: StudentActivity }) {
   const notebook = activity.notebookCheck
-  const period = notebook?.periods[0]
+  const [period, setPeriod] = useState(notebook?.periods[0])
   const [submission, setSubmission] = useState<NotebookSubmission | null>(period?.submissions[0] ?? null)
   const [files, setFiles] = useState<File[]>([])
   const [mode, setMode] = useState<'append' | 'replace'>('append')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [now] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now())
+  const [checked, setChecked] = useState(false)
   const periodOpen = Boolean(period && !period.closed_at && Date.parse(period.due_at) > now && activity.status === 'PUBLISHED')
+  const failed = submission?.processing_status === 'FAILED' && !submission.assessment
+  const waiting = !submission?.assessment &&
+    (submission?.processing_status === 'PENDING' || submission?.processing_status === 'PROCESSING')
+
+  useEffect(() => {
+    if (loading) return
+    if (checked && !waiting && !failed && (readOnly || !periodOpen)) return
+    const refreshInterval = waiting ? 2000 : 8000
+    let active = true
+    const timer = window.setTimeout(async () => {
+      try {
+        const activities = await studentApi.activities()
+        if (!active) return
+        const latest = activities.find(item => item.id === activity.id)?.notebookCheck?.periods[0]
+        setPeriod(latest)
+        setSubmission(latest?.submissions[0] ?? null)
+      } catch {
+        // Keep the last successful response and retry on the next refresh.
+      } finally {
+        if (active) {
+          setChecked(true)
+          setNow(Date.now())
+        }
+      }
+    }, checked ? refreshInterval : 0)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [activity.id, loading, readOnly, waiting, failed, periodOpen, checked, now])
   const editable = !readOnly && periodOpen && (!submission || submission.status === 'CURRENT')
   const criteria = notebook?.criteria ?? []
 
@@ -51,10 +82,11 @@ export function NotebookWork({ readOnly, activity }: { readOnly: boolean; activi
     setMessage('')
     try {
       const saved = await studentApi.saveNotebookImages(activity.id, files, submission && mode === 'append' ? 'append' : 'replace')
-      const refreshed = await studentApi.activities()
-      const updatedActivity = refreshed.find((item) => item.id === activity.id)
-      const updatedSubmission = updatedActivity?.notebookCheck?.periods[0]?.submissions[0]
-      setSubmission(updatedSubmission ?? null)
+      setSubmission({
+        id: saved.id, status: saved.status, submitted_at: saved.submittedAt, updated_at: saved.updatedAt,
+        processing_status: 'PENDING', assessment: null,
+        files: saved.files.map(file => ({ id: file.id, mime_type: file.mimeType, sort_order: file.order, byte_size: 0 })),
+      })
       setFiles([])
       setConfirmDelete(false)
       setMessage(`Đã lưu ${saved.files.length} ảnh vào bài nộp.`)
@@ -87,7 +119,7 @@ export function NotebookWork({ readOnly, activity }: { readOnly: boolean; activi
       <div className="sa-work-header">
         <div>
           <h2>{activity.title}</h2>
-          <p className="student-muted">Giáo viên đánh giá theo từng tiêu chí bên dưới sau khi chốt.</p>
+          <p className="student-muted">AI kiểm tra từng tiêu chí. Em có thể bổ sung ảnh khi đợt nộp còn mở.</p>
         </div>
         {period && <span className="student-badge muted">Hạn {formatVietnamDateTime(period.due_at)}</span>}
       </div>
@@ -110,7 +142,7 @@ export function NotebookWork({ readOnly, activity }: { readOnly: boolean; activi
             <h3>{submission.status === 'CURRENT' ? 'Ảnh vở đã tải lên' : 'Bài nộp đã khóa'}</h3>
             <span className="student-badge muted">{submissionStatusLabels[submission.status] ?? 'Đã nộp'}</span>
           </div>
-          <p className="student-muted">Cập nhật lúc {formatVietnamDateTime(submission.submitted_at)}</p>
+          <p className="student-muted">Cập nhật lúc {formatVietnamDateTime(submission.updated_at ?? submission.submitted_at)}</p>
           <ul>
             {submission.files.map((file) => (
               <li key={file.id}>
@@ -121,15 +153,21 @@ export function NotebookWork({ readOnly, activity }: { readOnly: boolean; activi
             ))}
           </ul>
 
+          {!submission.assessment && (
+            <p className="student-notice" role="status">
+              {submission.processing_status === 'FAILED' ? 'Chấm gặp lỗi. Em có thể báo giáo viên để phân tích lại.' : 'AI đang xử lý ảnh vở…'}
+            </p>
+          )}
           {submission.assessment && (
             <section className="sa-assessment-box">
-              <strong>Kết quả giáo viên đã chốt</strong>
+              <strong>{submission.status === 'FINALIZED' ? 'Kết quả giáo viên đã chốt' : 'Kết quả AI'}</strong>
               <ul>
                 {submission.assessment.results.map((result) => (
                   <li key={result.criterion.content}>
                     <span>{result.criterion.content}:</span>{' '}
                     <strong>{criterionStatusLabels[result.status] ?? 'Chưa xác định'}</strong>
                     {result.note ? ` · ${result.note}` : ''}
+                    {result.evidence && <p>Bằng chứng: {result.evidence}</p>}
                   </li>
                 ))}
               </ul>
@@ -161,21 +199,21 @@ export function NotebookWork({ readOnly, activity }: { readOnly: boolean; activi
             </p>
           )}
           <div className="student-toolbar">
-            <button type="button" className="student-action" onClick={saveImages} disabled={loading || !files.length}>
+            <button type="button" className="student-action" onClick={saveImages} disabled={!checked || loading || !files.length}>
               {loading ? 'Đang lưu…' : 'Lưu bài nộp'}
             </button>
             {submission && !confirmDelete && (
-              <button type="button" className="student-action secondary" onClick={() => setConfirmDelete(true)} disabled={loading}>
+              <button type="button" className="student-action secondary" onClick={() => setConfirmDelete(true)} disabled={!checked || loading}>
                 Xóa bài nộp hiện tại
               </button>
             )}
             {submission && confirmDelete && (
               <div className="sa-confirm-delete" role="group" aria-label="Xác nhận xóa bài nộp">
                 <span>Xóa toàn bộ ảnh đã tải?</span>
-                <button type="button" className="student-action" onClick={deleteSubmission} disabled={loading}>
+                <button type="button" className="student-action" onClick={deleteSubmission} disabled={!checked || loading}>
                   Xác nhận xóa
                 </button>
-                <button type="button" className="student-action secondary" onClick={() => setConfirmDelete(false)} disabled={loading}>
+                <button type="button" className="student-action secondary" onClick={() => setConfirmDelete(false)} disabled={!checked || loading}>
                   Hủy
                 </button>
               </div>

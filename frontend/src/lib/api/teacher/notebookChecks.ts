@@ -136,15 +136,6 @@ export type TeacherNotebookAiAnalysis = {
   suggestions?: TeacherNotebookAiDraft['suggestions']
 }
 
-export type TeacherFinalizeNotebookInput = {
-  results: Array<{
-    criterionId: string
-    status: TeacherCriterionStatus
-    note?: string | null
-  }>
-  teacherComment?: string | null
-}
-
 type RawRecord = Record<string, unknown>
 
 function record(value: unknown): RawRecord {
@@ -443,14 +434,6 @@ export const teacherNotebookChecksApi = {
   async getAnalysis(submissionId: string): Promise<TeacherNotebookAiAnalysis> {
     const response = await apiRequest<unknown>(`/teacher/notebook-submissions/${encodeURIComponent(submissionId)}/analysis`)
     return mapAnalysis(response.data, submissionId)
-  },
-
-  async finalize(submissionId: string, input: TeacherFinalizeNotebookInput): Promise<TeacherNotebookAssessment> {
-    const response = await apiRequest<unknown>(`/teacher/notebook-submissions/${encodeURIComponent(submissionId)}/finalize`, {
-      method: 'POST',
-      body: input,
-    })
-    return mapAssessment(response.data) as TeacherNotebookAssessment
   },
 
   async getAssessment(submissionId: string): Promise<TeacherNotebookAssessment> {

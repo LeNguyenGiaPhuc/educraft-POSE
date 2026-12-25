@@ -278,9 +278,9 @@ export function ClassStatisticsPage({ classroomSubjectId, embedded = false }: { 
           <small>{statistics.exercise.gradedSubmissions} bài đã chấm</small>
         </article>
         <article className="ti-kpi-card is-clay">
-          <span>Kiểm tra vở đã chốt</span>
-          <strong>{statistics.notebook.finalizedSubmissions}/{statistics.notebook.submittedSubmissions}</strong>
-          <small>{statistics.notebook.periodCount} đợt · {formatRate(statistics.notebook.finalizationRate)} hoàn tất</small>
+          <span>Bài vở có kết quả</span>
+          <strong>{statistics.notebook.completedSubmissions}/{statistics.notebook.submittedSubmissions}</strong>
+          <small>{statistics.notebook.pendingSubmissions} đang xử lý · {statistics.notebook.failedSubmissions} gặp lỗi</small>
         </article>
       </section>
 
@@ -306,7 +306,7 @@ export function ClassStatisticsPage({ classroomSubjectId, embedded = false }: { 
             <div className="ti-criterion-grid">
               {statistics.notebook.criteria.map((item) => {
                 const totalIssues = item.needsSupplementation + item.undetermined
-                const totalDenominator = Math.max(1, statistics.notebook.finalizedSubmissions, totalIssues)
+                const totalDenominator = Math.max(1, statistics.notebook.completedSubmissions, totalIssues)
                 const warnPct = Math.round((item.needsSupplementation / totalDenominator) * 100)
                 return (
                   <article className="ti-criterion-card" key={item.criterionId}>

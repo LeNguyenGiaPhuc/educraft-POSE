@@ -3,6 +3,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { prisma } from '../../../../backend/src/lib/prisma.js';
 import { notebookCheckRepository } from '../../../../backend/src/modules/teacher/notebook-checks/notebook-check.repository.js';
 import { notebookSubmissionRepository } from '../../../../backend/src/modules/teacher/notebook-checks/notebook-submission.repository.js';
+import { resultsService } from '../../../../backend/src/modules/teacher/results/results.service.js';
+import { studentService } from '../../../../backend/src/modules/student/student.service.js';
 import { ConflictError } from '../../../../backend/src/shared/errors/app-error.js';
 
 describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', () => {
@@ -503,7 +505,7 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     await expect(submissionPromise).rejects.toThrow();
   });
 
-  it('closing a period atomically locks all CURRENT submissions to LOCKED', async () => {
+  it('locks the submission on close and publishes only the latest AI feedback to both roles', async () => {
     const { teacher, classroomSubject } = await createTeacherAndClassroomSubject('close');
 
     const student = await prisma.user.create({
@@ -527,6 +529,12 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     if (!activity) throw new Error('Activity creation failed');
     activityIds.push(activity.id);
 
+    const configured = await notebookCheckRepository.putCriteriaAtomically(teacher.id, activity.id, [
+      { content: 'Ghi nội dung chính' },
+    ]);
+    const criterionId = configured?.notebookCheck?.criteria[0]?.id;
+    if (!criterionId) throw new Error('Missing criterion');
+
     const period = await notebookCheckRepository.createPeriodAtomically(
       teacher.id,
       activity.id,
@@ -539,12 +547,18 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
         student_id: student.id,
         period_id: period.id,
         status: 'CURRENT',
+        analysis_version: 2,
       },
     });
     submissionIds.push(submission.id);
 
     expect(submission.status).toBe('CURRENT');
     expect(submission.locked_at).toBeNull();
+
+    const attempt = randomUUID();
+    await expect(notebookSubmissionRepository.claimSubmissionAnalysis(
+      submission.id, 2, attempt, new Date()
+    )).resolves.toBe(attempt);
 
     // Close period
     await notebookCheckRepository.closePeriodAtomically(teacher.id, period.id);
@@ -555,6 +569,27 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     });
     expect(lockedSub?.status).toBe('LOCKED');
     expect(lockedSub?.locked_at).not.toBeNull();
+
+    const analysis = {
+      submissionId: submission.id, attemptId: attempt, completedAt: new Date(),
+      draft: { ocrText: 'Bản chép riêng', suggestions: [{ criterionId, status: 'NEEDS_SUPPLEMENTATION', note: 'Bổ sung ý chính' }] },
+    };
+    await expect(notebookSubmissionRepository.saveAiDraftForAutomation({ ...analysis, analysisVersion: 1 }))
+      .resolves.toEqual({ applied: false });
+    await expect(notebookSubmissionRepository.saveAiDraftForAutomation({ ...analysis, analysisVersion: 2 }))
+      .resolves.toEqual({ applied: true });
+
+    const teacherView = await resultsService.getNotebookResult(teacher.id, submission.id);
+    expect(teacherView).toMatchObject({
+      status: 'LOCKED', processingStatus: 'PROCESSED', assessment: null, ocrText: 'Bản chép riêng',
+      feedback: [{ status: 'NEEDS_SUPPLEMENTATION', note: 'Bổ sung ý chính' }],
+    });
+    await expect(resultsService.getNotebookResult(randomUUID(), submission.id)).rejects.toThrow('không được phân công');
+    const { notebooks } = await studentService.listResults(student.id);
+    expect(notebooks).toHaveLength(1);
+    expect(notebooks[0]?.assessment).toMatchObject({ evaluator: null, results: teacherView.feedback });
+    expect(JSON.stringify(notebooks)).not.toContain('Bản chép riêng');
+    expect((await studentService.listResults(randomUUID())).notebooks).toEqual([]);
   });
 
   it('finalized notebook assessments and criterion results are strictly immutable', async () => {
@@ -608,34 +643,25 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
     const reloadedActivity = await notebookCheckRepository.findNotebookCheckById(activity.id);
     const criteria = reloadedActivity?.notebookCheck?.criteria ?? [];
 
-    // Two identical finalize requests must both return the same assessment.
-    const finalizeInput = {
-      results: [
-        { criterionId: criteria[0].id, status: 'RECORDED' as const, note: 'Đạt' },
-        {
-          criterionId: criteria[1].id,
-          status: 'NEEDS_SUPPLEMENTATION' as const,
-          note: 'Bổ sung',
+    // Seed a historical teacher assessment to check the database guards.
+    const assessment = await prisma.$transaction(async (tx) => {
+      const saved = await tx.notebookAssessment.create({
+        data: {
+          submission_id: submission.id,
+          evaluator_id: teacher.id,
+          reviewed_at: new Date(),
+          teacher_comment: 'Cần bổ sung tiêu chí 2',
+          results: { create: [
+            { criterion_id: criteria[0].id, status: 'RECORDED', note: 'Đạt' },
+            { criterion_id: criteria[1].id, status: 'NEEDS_SUPPLEMENTATION', note: 'Bổ sung' },
+          ] },
         },
-      ],
-      teacherComment: 'Cần bổ sung tiêu chí 2',
-    };
-    const concurrentAssessments = await Promise.all([
-      notebookSubmissionRepository.finalizeSubmissionAtomically(
-        teacher.id,
-        submission.id,
-        finalizeInput
-      ),
-      notebookSubmissionRepository.finalizeSubmissionAtomically(
-        teacher.id,
-        submission.id,
-        finalizeInput
-      ),
-    ]);
-    const assessment = concurrentAssessments[0];
-    if (!assessment) throw new Error('Assessment failed');
+        include: { results: true },
+      });
+      await tx.notebookSubmission.update({ where: { id: submission.id }, data: { status: 'FINALIZED' } });
+      return saved;
+    });
     assessmentIds.push(assessment.id);
-    expect(concurrentAssessments[1]?.id).toBe(assessment.id);
 
     // Verify submission status is FINALIZED
     const finSub = await prisma.notebookSubmission.findUnique({
@@ -673,30 +699,5 @@ describe('BE-06 teacher notebook check database constraints (real PostgreSQL)', 
         where: { id: criterionResult.id },
       })
     ).rejects.toThrow();
-
-    // Retry with SAME payload: returns existing assessment idempotently
-    const retrySame = await notebookSubmissionRepository.finalizeSubmissionAtomically(
-      teacher.id,
-      submission.id,
-      {
-        ...finalizeInput,
-      }
-    );
-    expect(retrySame?.id).toBe(assessment.id);
-
-    // Retry with DIFFERENT payload: throws ConflictError
-    await expect(
-      notebookSubmissionRepository.finalizeSubmissionAtomically(
-        teacher.id,
-        submission.id,
-        {
-          results: [
-            { criterionId: criteria[0].id, status: 'RECORDED', note: 'Đạt' },
-            { criterionId: criteria[1].id, status: 'RECORDED', note: 'Đổi thành đạt' },
-          ],
-          teacherComment: 'Đã đổi',
-        }
-      )
-    ).rejects.toThrow(ConflictError);
   });
 });

@@ -97,10 +97,11 @@ export type TeacherStatisticsResult = {
     periodCount: number
     expectedSubmissions: number
     submittedSubmissions: number
-    finalizedSubmissions: number
+    completedSubmissions: number
+    failedSubmissions: number
     pendingSubmissions: number
     submissionRate: number | null
-    finalizationRate: number | null
+    completionRate: number | null
     criteria: Array<{
       criterionId: string
       content: string
@@ -138,7 +139,7 @@ export type TeacherStudentProgressResult = {
 
 export type TeacherSubmissionKind = 'EXERCISE' | 'NOTEBOOK_CHECK'
 export type TeacherExerciseSubmissionStatus = 'PENDING' | 'PROCESSING' | 'GRADED' | 'FAILED'
-export type TeacherNotebookSubmissionStatus = 'CURRENT' | 'LOCKED' | 'FINALIZED'
+export type TeacherNotebookSubmissionStatus = 'PROCESSED' | 'CURRENT' | 'LOCKED' | 'FINALIZED'
 export type TeacherSubmissionStatus = TeacherExerciseSubmissionStatus | TeacherNotebookSubmissionStatus | 'MISSING'
 
 export type TeacherSubmissionSummary = {
@@ -249,6 +250,14 @@ export type TeacherNotebookResult = {
   updatedAt: string
   status: TeacherNotebookSubmissionStatus
   processingStatus: string
+  files: Array<{ id: string; sortOrder: number }>
+  ocrText: string | null
+  feedback: Array<{
+    criterion: { id: string; content: string }
+    status: string
+    note: string | null
+    evidence: string | null
+  }> | null
   criteria: Array<{
     id: string
     content: string

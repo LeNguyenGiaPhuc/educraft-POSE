@@ -1,3 +1,4 @@
+import { notebookFeedback } from '../../notebook-feedback.js';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../lib/prisma.js';
 import type { PromptTopicsQuery, StatisticsQuery } from './results.schemas.js';
@@ -47,10 +48,11 @@ export interface TeacherStatistics {
     periodCount: number;
     expectedSubmissions: number;
     submittedSubmissions: number;
-    finalizedSubmissions: number;
+    completedSubmissions: number;
+    failedSubmissions: number;
     pendingSubmissions: number;
     submissionRate: number | null;
-    finalizationRate: number | null;
+    completionRate: number | null;
     criteria: Array<{
       criterionId: string;
       content: string;
@@ -129,7 +131,10 @@ export const resultsAnalyticsRepository = {
     const notebookSubmissions = await prisma.notebookSubmission.findMany({
       where: { period: notebookPeriodFilter },
       select: {
-        status: true,
+        processing_status: true,
+        analysis_version: true,
+        aiDraft: { select: { analysis_version: true, generated_at: true, suggestions: true } },
+        period: { select: { activity: { select: { criteria: { select: { id: true, content: true } } } } } },
         assessment: {
           select: {
             results: {
@@ -174,17 +179,21 @@ export const resultsAnalyticsRepository = {
       string,
       { criterionId: string; content: string; needsSupplementation: number; undetermined: number }
     >();
-    let finalizedNotebookSubmissions = 0;
+    let completedNotebookSubmissions = 0;
     let pendingNotebookSubmissions = 0;
+    let failedNotebookSubmissions = 0;
 
     for (const submission of notebookSubmissions) {
-      if (submission.status === 'FINALIZED') {
-        finalizedNotebookSubmissions += 1;
+      const feedback = submission.assessment ?? notebookFeedback(submission, submission.period.activity.criteria);
+      if (feedback) {
+        completedNotebookSubmissions += 1;
+      } else if (submission.processing_status === 'FAILED') {
+        failedNotebookSubmissions += 1;
       } else {
         pendingNotebookSubmissions += 1;
       }
 
-      for (const result of submission.assessment?.results ?? []) {
+      for (const result of feedback?.results ?? []) {
         const current = criteria.get(result.criterion.id) ?? {
           criterionId: result.criterion.id,
           content: result.criterion.content,
@@ -245,15 +254,16 @@ export const resultsAnalyticsRepository = {
         periodCount: notebookPeriodCount,
         expectedSubmissions: expectedNotebookSubmissions,
         submittedSubmissions: notebookSubmissions.length,
-        finalizedSubmissions: finalizedNotebookSubmissions,
+        completedSubmissions: completedNotebookSubmissions,
         pendingSubmissions: pendingNotebookSubmissions,
+        failedSubmissions: failedNotebookSubmissions,
         submissionRate:
           expectedNotebookSubmissions > 0
             ? notebookSubmissions.length / expectedNotebookSubmissions
             : null,
-        finalizationRate:
+        completionRate:
           notebookSubmissions.length > 0
-            ? finalizedNotebookSubmissions / notebookSubmissions.length
+            ? completedNotebookSubmissions / notebookSubmissions.length
             : null,
         criteria: Array.from(criteria.values()).sort((left, right) => {
           const leftCount = left.needsSupplementation + left.undetermined;

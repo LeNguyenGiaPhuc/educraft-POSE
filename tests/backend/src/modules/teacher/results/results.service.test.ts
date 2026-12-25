@@ -1,3 +1,4 @@
+import { prisma } from '../../../../../../backend/src/lib/prisma.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BadRequestError, NotFoundError } from '../../../../../../backend/src/shared/errors/app-error.js';
 import * as teacherSubjectPolicy from '../../../../../../backend/src/modules/teacher/access/teacher-subject.policy.js';
@@ -37,6 +38,28 @@ describe('ResultsService', () => {
     expect(retry).not.toHaveBeenCalled();
   });
 
+  it('counts current AI feedback once and separates failed and pending work', async () => {
+    vi.spyOn(prisma.classroomEnrollment, 'count').mockResolvedValue(3);
+    vi.spyOn(prisma.exerciseActivity, 'findMany').mockResolvedValue([]);
+    vi.spyOn(prisma.exerciseSubmission, 'findMany').mockResolvedValue([]);
+    vi.spyOn(prisma.notebookCheckActivity, 'count').mockResolvedValue(1);
+    vi.spyOn(prisma.notebookCheckPeriod, 'count').mockResolvedValue(1);
+    const row = {
+      status: 'CURRENT', processing_status: 'PROCESSED', analysis_version: 3, assessment: null,
+      period: { activity: { criteria: [{ id: 'a', content: 'Heading' }] } },
+      aiDraft: { analysis_version: 3, generated_at: new Date(),
+        suggestions: [{ criterionId: 'a', status: 'NEEDS_SUPPLEMENTATION' }] },
+    };
+    vi.spyOn(prisma.notebookSubmission, 'findMany').mockResolvedValue([
+      row, { ...row, processing_status: 'FAILED' }, { ...row, analysis_version: 4 },
+    ] as never);
+    const { notebook } = await resultsAnalyticsRepository.findStatistics('class-1', 'cs-1', {});
+    expect(notebook).toMatchObject({
+      completedSubmissions: 1, failedSubmissions: 1, pendingSubmissions: 1,
+      criteria: [{ criterionId: 'a', needsSupplementation: 1 }],
+    });
+  });
+
   it('returns statistics in the assigned subject scope', async () => {
     vi.spyOn(teacherSubjectPolicy, 'requireAssignedSubject').mockResolvedValue(context);
     vi.spyOn(resultsAnalyticsRepository, 'findStatistics').mockResolvedValue({
@@ -64,10 +87,11 @@ describe('ResultsService', () => {
         periodCount: 0,
         expectedSubmissions: 0,
         submittedSubmissions: 0,
-        finalizedSubmissions: 0,
+        completedSubmissions: 0,
+        failedSubmissions: 0,
         pendingSubmissions: 0,
         submissionRate: null,
-        finalizationRate: null,
+        completionRate: null,
         criteria: [],
       },
     });

@@ -89,7 +89,7 @@ export function ActivitiesPage() {
           <h1>Bài tập & kết quả</h1>
           <p>
             {view === 'results'
-              ? 'Xem điểm bài tập, trích dẫn nguồn và nhận xét kiểm tra vở từ giáo viên.'
+              ? 'Xem điểm bài tập, trích dẫn nguồn và phản hồi kiểm tra vở theo từng tiêu chí.'
               : 'Làm bài tập được giao, nộp ảnh vở và theo dõi hạn nộp từng môn.'}
           </p>
         </div>
@@ -171,7 +171,7 @@ export function ActivitiesPage() {
                 </div>
               </div>
               {selected.kind === 'NOTEBOOK_CHECK' ? (
-                <NotebookWork readOnly={historyScope} activity={selected} />
+                <NotebookWork key={selected.id} readOnly={historyScope} activity={selected} />
               ) : (
                 <ExerciseWork key={selected.id} activity={toExercise(selected)!} readOnly={historyScope} />
               )}

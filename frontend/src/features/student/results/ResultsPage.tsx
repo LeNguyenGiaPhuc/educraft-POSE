@@ -6,7 +6,18 @@ import type { StudentResults, StudentWorkspace } from '../../../lib/api/student'
 import { formatVietnamDateTime } from '../../../lib/date/format'
 import { useApiData } from '../../../lib/api/useApiData'
 import '../student.css'
+import { notebookRefreshDelay } from './notebookRefreshDelay'
 import './results.css'
+
+function feedbackLabel(item: StudentResults['notebooks'][number]) {
+  if (item.assessment) return item.assessment.evaluator ? 'Đã chốt vở' : 'Kết quả AI'
+  return item.processing_status === 'FAILED' ? 'Chưa thể nhận xét' : 'Đang đọc ảnh vở'
+}
+
+function notebookBadgeTone(item: StudentResults['notebooks'][number]) {
+  if (item.assessment) return ''
+  return item.processing_status === 'FAILED' ? 'warning' : 'muted'
+}
 
 const criterionStatusLabels: Record<string, string> = {
   RECORDED: 'Đã ghi nhận',
@@ -26,7 +37,7 @@ type ResultsPanelProps = {
 }
 
 export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }: ResultsPanelProps) {
-  const { data, loading, error } = useApiData<StudentResults>('/student/results')
+  const { data, loading, error } = useApiData<StudentResults>('/student/results', notebookRefreshDelay)
   const [params, setParams] = useSearchParams()
   const requested = params.get('result')
   let selected: ResultSelection = null
@@ -69,7 +80,6 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
   })
 
   const notebooks = data.notebooks.filter((item) => {
-    if (!item.assessment) return false
     const classroom = item.period.activity.activity.classroomSubject.classroom
     if (!inScope(classroom.id)) return false
     if (subjectFilter === 'all') return true
@@ -102,7 +112,7 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
       <section className="panel student-empty">
         <BookCheck size={30} aria-hidden="true" />
         {returnLink}<h2>Chưa có kết quả để xem</h2>
-        <p>Kết quả bài tập đã chấm và kiểm tra vở đã chốt sẽ xuất hiện tại đây.</p>
+        <p>Kết quả bài tập đã chấm và phản hồi kiểm tra vở sẽ xuất hiện tại đây.</p>
       </section>
     )
   }
@@ -151,7 +161,7 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
 
           {notebooks.map((submission) => {
             const activity = submission.period.activity.activity
-            const assessment = submission.assessment!
+            const assessment = submission.assessment
             const isActive = activeSelection?.kind === 'NOTEBOOK' && activeSelection.item.id === submission.id
 
             return (
@@ -164,9 +174,9 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
                 <span className="results-list-copy">
                   <strong>{activity.title}</strong>
                   <small>Kiểm tra vở · {activity.classroomSubject.subject.name}</small>
-                  <small>Chốt {formatVietnamDateTime(assessment.reviewed_at)}</small>
+                  {assessment && <small>{formatVietnamDateTime(assessment.reviewed_at)}</small>}
                 </span>
-                <span className="student-badge">Đã chốt vở</span>
+                <span className={`student-badge ${notebookBadgeTone(submission)}`}>{feedbackLabel(submission)}</span>
               </button>
             )
           })}
@@ -256,20 +266,27 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
         {activeSelection?.kind === 'NOTEBOOK' && (() => {
           const submission = activeSelection.item
           const activity = submission.period.activity.activity
-          const assessment = submission.assessment!
+          const assessment = submission.assessment
 
           return (
-            <article key={submission.id} className="panel result-card">
+            <article key={submission.id} className="panel result-card result-card--notebook">
               <div className="student-panel-heading">
                 <div>
-                  <span className="student-badge">Giáo viên đã chốt</span>
+                  <span className={`student-badge ${notebookBadgeTone(submission)}`}>{assessment?.evaluator ? 'Giáo viên đã chốt' : feedbackLabel(submission)}</span>
                   <h3>{activity.title}</h3>
-                  <p>{activity.classroomSubject.subject.name} · {activity.classroomSubject.classroom.name} · Chốt {formatVietnamDateTime(assessment.reviewed_at)}</p>
+                  <p>{activity.classroomSubject.subject.name} · {activity.classroomSubject.classroom.name}{assessment && ` · ${formatVietnamDateTime(assessment.reviewed_at)}`}</p>
                 </div>
                 <BookCheck size={24} aria-hidden="true" />
               </div>
 
-              <dl className="result-criteria">
+              {!assessment && (
+                <p className={`result-notebook-notice ${notebookBadgeTone(submission)}`} role="status">
+                  {submission.processing_status === 'FAILED'
+                    ? 'Lần này hệ thống chưa đọc được ảnh vở của em. Em có thể nhờ thầy cô thử lại nhé.'
+                    : 'Hệ thống đang xem ảnh vở của em. Nhận xét sẽ tự hiện khi đã sẵn sàng.'}
+                </p>
+              )}
+              {assessment && <dl className="result-criteria">
                 {assessment.results.map((item, index) => (
                   <div key={item.criterion.id}>
                     <dt><span className="result-question-number">{String(index + 1).padStart(2, '0')}</span>{item.criterion.content}</dt>
@@ -278,15 +295,16 @@ export function ResultsPanel({ historyScope, subjectFilter = 'all', workspace }:
                         {criterionStatusLabels[item.status] ?? 'Chưa xác định'}
                       </span>
                       {item.note && <p>{item.note}</p>}
+                      {item.evidence && <p>Bằng chứng: {item.evidence}</p>}
                     </dd>
                   </div>
                 ))}
-              </dl>
+              </dl>}
 
-              <div className="result-teacher">
+              {assessment?.evaluator && <div className="result-teacher">
                 <strong>Giáo viên đánh giá: {assessment.evaluator.full_name}</strong>
                 {assessment.teacher_comment && <p>{assessment.teacher_comment}</p>}
-              </div>
+              </div>}
             </article>
           )
         })()}

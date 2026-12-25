@@ -8,8 +8,8 @@ import type { TeacherDashboardSummary } from '../../../lib/api/teacher/dashboard
 
 export function TeacherDashboardContent({ summary }: { summary: TeacherDashboardSummary }) {
   const pendingCopy = summary.pendingNotebookReviews === 0
-    ? 'Không có bài kiểm tra vở nào đang chờ đánh giá.'
-    : 'Bài nộp đang chờ giáo viên xem và chốt kết quả.'
+    ? 'Không có bài kiểm tra vở nào cần phân tích lại.'
+    : 'Mở Bài nộp & kết quả để thử phân tích lại.'
 
   return (
     <div className="td-dashboard-content">
@@ -27,7 +27,7 @@ export function TeacherDashboardContent({ summary }: { summary: TeacherDashboard
           <div className="ec-nest-body td-review-content">
             <span className="td-card-label">Công việc cần xử lý</span>
             <strong className="td-metric-value">{summary.pendingNotebookReviews}</strong>
-            <h2>Bài kiểm tra vở chờ đánh giá</h2>
+            <h2>Bài vở gặp lỗi khi chấm</h2>
             <p>{pendingCopy}</p>
             <Link className="td-card-link" to="/teacher/classes">
               Mở lớp của tôi <ArrowRight size={17} aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { notebookFeedback } from '../notebook-feedback.js';
 import { prisma } from '../../lib/prisma.js';
 import { env } from '../../config/env.js';
 import { AppError, BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors/app-error.js';
@@ -6,6 +7,10 @@ import { recordLessonScoreAndRefreshProgress } from '../progress/lesson-progress
 import { defaultStorageProvider } from '../storage/storage-factory.js';
 import { normalizeUploadFileName } from '../storage/file-validation.js';
 import { studentTutorAiProvider } from './student-tutor-ai.provider.js';
+
+const notebookFeedbackFields = {
+  aiDraft: { select: { analysis_version: true, generated_at: true, suggestions: true } },
+} as const;
 
 const publishedMaterialsInclude = {
   where: { status: 'PUBLISHED' as const },
@@ -294,7 +299,10 @@ export const studentService = {
                   orderBy: { submitted_at: 'desc' },
                   include: {
                     files: { orderBy: { sort_order: 'asc' }, select: { id: true, mime_type: true, byte_size: true, sort_order: true } },
-                    assessment: { include: { results: { include: { criterion: true } } } },
+                    ...notebookFeedbackFields,
+                    assessment: {
+                      include: { evaluator: { select: { full_name: true } }, results: { include: { criterion: true } } },
+                    },
                   },
                 },
               },
@@ -309,8 +317,11 @@ export const studentService = {
         ...activity.notebookCheck,
         periods: activity.notebookCheck.periods.map((period) => ({
           ...period,
-          submissions: period.submissions.map((submission) => ({
+          submissions: period.submissions.map(({ aiDraft, ...submission }) => ({
             ...submission,
+            assessment: submission.assessment ?? notebookFeedback(
+              { ...submission, aiDraft }, activity.notebookCheck?.criteria ?? []
+            ),
             files: submission.files.map((file) => ({ ...file, byte_size: Number(file.byte_size) })),
           })),
         })),
@@ -497,7 +508,7 @@ export const studentService = {
         },
       }),
       prisma.notebookSubmission.findMany({
-        where: { student_id: studentId, assessment: { isNot: null } },
+        where: { student_id: studentId },
         orderBy: { submitted_at: 'desc' },
         include: {
           period: {
@@ -510,11 +521,18 @@ export const studentService = {
               },
             },
           },
+          ...notebookFeedbackFields,
           assessment: { include: { evaluator: { select: { full_name: true } }, results: { include: { criterion: true } } } },
         },
       }),
     ]);
-    return { exercises: exerciseSubmissions, notebooks: notebookSubmissions };
+    const notebooks = notebookSubmissions.map(({ aiDraft, ...submission }) => ({
+      ...submission,
+      assessment: submission.assessment ?? notebookFeedback(
+        { ...submission, aiDraft }, submission.period.activity.criteria
+      ),
+    }));
+    return { exercises: exerciseSubmissions, notebooks };
   },
 
   async getProfile(studentId: string) {

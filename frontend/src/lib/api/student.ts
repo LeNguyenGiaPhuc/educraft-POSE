@@ -125,7 +125,7 @@ export type StudentActivity = {
     questions: Array<{ id: string; prompt: string; options: unknown; max_points: number | string; explanation: string; lesson_id: string; lesson: { id: string; title: string }; citations: Array<{ segment: { id: string; position_label: string } }> }>
     submissions: Array<{ id: string; grading_status: string; submitted_at: string; answers: Array<{ question_id: string; answer: string; earned_points: number | string | null; explanation: string | null }> }>
   } | null
-  notebookCheck?: { criteria: Array<{ id: string; content: string }>; periods: Array<{ id: string; period_no: number; due_at: string; closed_at: string | null; submissions: Array<{ id: string; status: string; submitted_at: string; files: Array<{ id: string; mime_type: string; byte_size: number | string; sort_order: number }>; assessment: { reviewed_at: string; evaluator: { full_name: string }; results: Array<{ criterion: { content: string }; status: string; note: string | null }> } | null }> }> } | null
+  notebookCheck?: { criteria: Array<{ id: string; content: string }>; periods: Array<{ id: string; period_no: number; due_at: string; closed_at: string | null; submissions: Array<{ id: string; status: string; processing_status?: string; updated_at?: string; submitted_at: string; files: Array<{ id: string; mime_type: string; byte_size: number | string; sort_order: number }>; assessment: { reviewed_at: string; evaluator: { full_name: string } | null; results: Array<{ evidence?: string | null; criterion: { content: string }; status: string; note: string | null }> } | null }> }> } | null
   classroomSubject: { classroom: { id: string; name: string }; subject: { id: string; name: string } }
 }
 export type StudentCitation = { excerpt: string | null; segment: { id: string; position_label: string; materialVersion: { file_name?: string | null; version_no: number; material: { file_name: string; lesson_id: string } } } }
@@ -141,9 +141,9 @@ export type StudentResults = {
     scoreResults: Array<{ earned_points: number | string; max_points: number | string; lesson: { id: string; title: string } }>
   }>
   notebooks: Array<{
-    id: string; submitted_at: string
+    id: string; submitted_at: string; processing_status?: string; status?: string
     period: { id: string; period_no: number; activity: { activity_id: string; activity: { title: string; classroom_subject_id: string; classroomSubject: { classroom: { id: string; name: string }; subject: { id: string; name: string } } }; criteria: Array<{ id: string; content: string }> } }
-    assessment: { reviewed_at: string; teacher_comment: string | null; evaluator: { full_name: string }; results: Array<{ status: string; note: string | null; criterion: { id: string; content: string } }> } | null
+    assessment: { reviewed_at: string; teacher_comment: string | null; evaluator: { full_name: string } | null; results: Array<{ evidence?: string | null; status: string; note: string | null; criterion: { id: string; content: string } }> } | null
   }>
 }
 export type StudentProfile = {

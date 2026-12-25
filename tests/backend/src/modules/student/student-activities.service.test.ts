@@ -7,6 +7,28 @@ import { defaultStorageProvider } from '../../../../../backend/src/modules/stora
 describe('Student activities response', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it.each([['CURRENT', 2, true], ['LOCKED', 2, true], ['CURRENT', 1, false]])(
+    'shows only feedback for the current images (%s, version %i)', async (status, version, visible) => {
+      vi.spyOn(prisma.classroomEnrollment, 'findMany').mockResolvedValue([{ classroom_id: 'class-1' }] as never);
+      const submission = {
+        status, processing_status: 'PROCESSED', analysis_version: 2, files: [], assessment: null,
+        aiDraft: {
+          analysis_version: version, generated_at: new Date(), ocr_text: 'Teacher transcript',
+          suggestions: [{ criterionId: 'c1', status: 'NEEDS_SUPPLEMENTATION', note: 'Missing heading' }],
+        },
+      };
+      vi.spyOn(prisma.activity, 'findMany').mockResolvedValue([{
+        notebookCheck: { criteria: [{ id: 'c1', content: 'Heading' }, { id: 'c2', content: 'Notes' }],
+          periods: [{ submissions: [submission] }] },
+      }] as never);
+      const [activity] = await studentService.listActivities('student-1');
+      const entry = activity?.notebookCheck?.periods[0]?.submissions[0];
+      expect(entry).not.toHaveProperty('aiDraft');
+      expect(entry?.assessment?.results.map(row => row.status) ?? null)
+        .toEqual(visible ? ['NEEDS_SUPPLEMENTATION', 'UNDETERMINED'] : null);
+    }
+  );
+
   it('converts notebook file sizes to JSON-safe numbers', async () => {
     vi.spyOn(prisma.classroomEnrollment, 'findMany').mockResolvedValue([{ classroom_id: 'class-1' }] as never);
     vi.spyOn(prisma.activity, 'findMany').mockResolvedValue([{
@@ -30,6 +52,31 @@ describe('Student activities response', () => {
 
     expect(file?.byte_size).toBe(1_024);
     expect(() => JSON.stringify(result)).not.toThrow();
+  });
+
+  it('rejects an upload if the teacher closes the period before the save acquires the lock', async () => {
+    const activity = {
+      id: 'activity-1',
+      classroomSubject: { classroom_id: 'class-1', classroom: { status: 'ACTIVE' } },
+      notebookCheck: { periods: [{ id: 'period-1', closed_at: null, due_at: new Date(Date.now() + 60_000) }] },
+    };
+    vi.spyOn(prisma.activity, 'findFirst').mockResolvedValue(activity as never);
+    vi.spyOn(prisma.classroomEnrollment, 'findFirst').mockResolvedValue({ id: 'enrollment-1' } as never);
+    vi.spyOn(prisma.notebookSubmission, 'findUnique').mockResolvedValue(null);
+    vi.spyOn(defaultStorageProvider, 'put').mockResolvedValue();
+    vi.spyOn(defaultStorageProvider, 'delete').mockResolvedValue();
+    const create = vi.fn();
+    vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => callback({
+      $queryRaw: vi.fn().mockResolvedValueOnce([{ id: 'activity-1' }]).mockResolvedValueOnce([]),
+      activity: { findFirst: vi.fn().mockResolvedValue(activity) },
+      classroomEnrollment: { findFirst: vi.fn().mockResolvedValue({ id: 'enrollment-1' }) },
+      notebookSubmission: { findUnique: vi.fn().mockResolvedValue(null), create },
+    }));
+    await expect(studentNotebookService.saveNotebookImages('student-1', 'activity-1', [{
+      originalname: 'notebook.png', mimetype: 'image/png', size: 8,
+      buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    }], 'replace')).rejects.toThrow('Thời gian nộp đã đóng');
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('creates a versioned notebook submission and enqueues analysis in the same transaction', async () => {
@@ -59,7 +106,7 @@ describe('Student activities response', () => {
       files: [{ id: 'file-1', mime_type: 'image/png', sort_order: 1 }],
     });
     vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => callback({
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn().mockResolvedValue([{ id: 'period-1' }]),
       activity: { findFirst: vi.fn().mockResolvedValue(activity) },
       classroomEnrollment: { findFirst: vi.fn().mockResolvedValue({ id: 'enrollment-1' }) },
       notebookSubmission: {
@@ -116,7 +163,7 @@ describe('Student activities response', () => {
     });
     const jobUpsert = vi.fn().mockResolvedValue({ count: 1 });
     vi.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => callback({
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn().mockResolvedValue([{ id: 'period-1' }]),
       activity: { findFirst: vi.fn().mockResolvedValue(activity) },
       classroomEnrollment: { findFirst: vi.fn().mockResolvedValue({ id: 'enrollment-1' }) },
       notebookSubmission: {

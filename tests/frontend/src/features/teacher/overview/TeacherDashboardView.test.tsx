@@ -47,7 +47,7 @@ describe('Teacher Dashboard presentation', () => {
     })
 
     expect(html).toContain('>0<')
-    expect(html).toContain('Không có bài kiểm tra vở nào đang chờ đánh giá.')
+    expect(html).toContain('Không có bài kiểm tra vở nào cần phân tích lại.')
     expect(html).not.toContain('Đang tải')
     expect(html).not.toContain('Không thể tải')
   })

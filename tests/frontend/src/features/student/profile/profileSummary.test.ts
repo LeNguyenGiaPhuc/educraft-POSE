@@ -32,5 +32,5 @@ it('uses persisted difficulties (at most two), handles no data and notebook-only
   const only = summarizeLearning([], [], notebooks, subjects, false)
   expect(only.text).toContain('nhận xét vở')
   expect(only.assignedAverage).toBeNull()
-  expect(summarizeLearning([], [], [], subjects, false).text).toContain('Chưa có kết quả đã chấm hoặc nhận xét vở đã chốt')
+  expect(summarizeLearning([], [], [], subjects, false).text).toContain('Chưa có kết quả đã chấm hoặc nhận xét vở')
 })

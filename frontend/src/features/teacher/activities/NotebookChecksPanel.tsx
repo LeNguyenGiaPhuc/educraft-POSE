@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Archive, ArrowLeft, CalendarPlus, Eye, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { ApiError } from '../../../lib/api/client'
@@ -8,12 +8,10 @@ import {
   type TeacherNotebookCheckDetail,
   type TeacherNotebookCheckStatus,
   type TeacherNotebookPeriod,
-  type TeacherNotebookSubmissionSummary,
 } from '../../../lib/api/teacher/notebookChecks'
 import { NotebookCheckForm } from './NotebookCheckForm'
-import { NotebookSubmissionReviewPanel } from './NotebookSubmissionReviewPanel'
 import { TeacherEmptyState } from '../components/TeacherEmptyState'
-import { getNotebookSelection, hasOpenNotebookPeriod, submissionStatusLabel } from './notebookReviewState'
+import { hasOpenNotebookPeriod } from './notebookReviewState'
 import { notebookCheckCalendarPath } from '../schedule/calendarLinks'
 
 type Props = {
@@ -209,45 +207,14 @@ function NotebookCheckDetail({ detail, readOnly, isSaving, notice, error, onBack
   onRefresh: (detail: TeacherNotebookCheckDetail) => void
 }) {
   const [periods, setPeriods] = useState<TeacherNotebookPeriod[]>(detail.periods)
-  const [selectedPeriodId, setSelectedPeriodId] = useState(() => getNotebookSelection(detail.periods, '').periodId)
-  const selectedPeriodIdRef = useRef(selectedPeriodId)
-  const [submissions, setSubmissions] = useState<TeacherNotebookSubmissionSummary[]>([])
-  const [selectedSubmissionId, setSelectedSubmissionId] = useState('')
   const [dueAt, setDueAt] = useState('')
   const [periodError, setPeriodError] = useState('')
   const [fileError, setFileError] = useState('')
   const hasOpenPeriod = hasOpenNotebookPeriod(periods)
-  const selectedPeriod = periods.find((period) => period.id === selectedPeriodId)
-
   useEffect(() => {
     setPeriods(detail.periods)
-    const nextSelection = getNotebookSelection(detail.periods, selectedPeriodIdRef.current)
-    selectedPeriodIdRef.current = nextSelection.periodId
-    setSelectedPeriodId(nextSelection.periodId)
-    setSelectedSubmissionId(nextSelection.submissionId)
-    setSubmissions([])
     setPeriodError('')
   }, [detail])
-
-  useEffect(() => {
-    if (!selectedPeriodId) {
-      setSubmissions([])
-      return
-    }
-    let cancelled = false
-    setSubmissions([])
-    setPeriodError('')
-    teacherNotebookChecksApi.listSubmissions(selectedPeriodId)
-      .then((nextSubmissions) => {
-        if (!cancelled) setSubmissions(nextSubmissions)
-      })
-      .catch((loadError) => {
-        if (!cancelled) setPeriodError(errorMessage(loadError))
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [detail, selectedPeriodId])
 
   async function createPeriod() {
     if (!dueAt) {
@@ -257,10 +224,6 @@ function NotebookCheckDetail({ detail, readOnly, isSaving, notice, error, onBack
     try {
       const period = await teacherNotebookChecksApi.createPeriod(detail.id, toIso(dueAt))
       setPeriods((current) => [...current, period])
-      selectedPeriodIdRef.current = period.id
-      setSelectedPeriodId(period.id)
-      setSelectedSubmissionId('')
-      setSubmissions([])
       setDueAt('')
       setPeriodError('')
     } catch (createError) {
@@ -272,11 +235,6 @@ function NotebookCheckDetail({ detail, readOnly, isSaving, notice, error, onBack
     try {
       const closed = await teacherNotebookChecksApi.closePeriod(period.id)
       setPeriods((current) => current.map((item) => item.id === closed.id ? closed : item))
-      if (selectedPeriodIdRef.current === closed.id) {
-        setSubmissions((current) => current.map((submission) =>
-          submission.status === 'CURRENT' ? { ...submission, status: 'LOCKED' } : submission
-        ))
-      }
       setPeriodError('')
     } catch (closeError) {
       setPeriodError(errorMessage(closeError))
@@ -304,10 +262,10 @@ function NotebookCheckDetail({ detail, readOnly, isSaving, notice, error, onBack
   }
 
   return (
-    <section className="panel tn-panel">
+    <section className="panel tn-panel tn-panel--detail">
       <button type="button" className="ta-back" onClick={onBack}><ArrowLeft size={15} /> Danh sách kiểm tra vở</button>
       <div className="tn-panel-heading"><div><h2>{detail.title}</h2>{detail.description && <p>{detail.description}</p>}<p><strong>{statusLabels[detail.status]}</strong> · {detail.criteria.length} tiêu chí · {detail.referenceFiles.length} ảnh mẫu</p></div><div className="ta-actions">{detail.status !== 'DRAFT' && <Link className="ta-secondary" to={notebookCheckCalendarPath({ classroomSubjectId: detail.classroomSubjectId, activityId: detail.id, title: detail.title, details: detail.description })}>Thêm vào lịch</Link>}{!readOnly && <><button type="button" className="ta-secondary" onClick={onEdit} disabled={isSaving || !canDeleteNotebookCheck(detail)}>Sửa</button>{detail.status === 'DRAFT' && <button type="button" className="ta-primary" onClick={onPublish} disabled={isSaving}>Công bố</button>}{canDeleteNotebookCheck(detail) && <button type="button" className="ta-delete-btn" onClick={onDelete} disabled={isSaving}><Trash2 size={14} /> Xóa</button>}</>}</div></div>
-      {readOnly && <div className="ta-readonly"><Archive size={16} /> Lớp đã lưu trữ. Chỉ xem dữ liệu Notebook.</div>}
+      {readOnly && <div className="ta-readonly"><Archive size={16} /> Lớp đã lưu trữ. Chỉ có thể xem lại các đợt kiểm tra vở.</div>}
       {notice && <p className="ta-success" role="status">{notice}</p>}
       {error && <p className="ta-error" role="alert">{error}</p>}
 
@@ -316,10 +274,39 @@ function NotebookCheckDetail({ detail, readOnly, isSaving, notice, error, onBack
         <section className="tn-section"><h3>Ảnh vở mẫu</h3><p className="tn-help">{detail.referenceFiles.length} ảnh đã tải lên.</p>{fileError && <p className="ta-error" role="alert">{fileError}</p>}<ul className="tn-file-list">{detail.referenceFiles.map((file) => <li key={file.id}><span>Ảnh {file.sortOrder} · {file.mimeType} · {(file.byteSize / 1024 / 1024).toFixed(2)}MB</span><span className="tn-file-actions"><button type="button" className="ta-secondary" onClick={() => void openReferenceFile(file.id)}>Mở ảnh</button>{!readOnly && !detail.criteriaLockedAt && <button type="button" className="ta-delete-btn" onClick={() => void deleteReferenceFile(file.id)}>Xóa</button>}</span></li>)}</ul></section>
       </div>
 
-      <section className="tn-section" id="tn-periods"><div className="tn-section-heading"><div><h3>Đợt nộp</h3><p className="tn-help">Mỗi hoạt động chỉ có một đợt đang mở.</p></div>{!readOnly && detail.status === 'PUBLISHED' && !hasOpenPeriod && <div className="tn-period-create"><input aria-label="Hạn đóng đợt nộp" type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} /><button type="button" className="ta-secondary" onClick={() => void createPeriod()}><CalendarPlus size={14} /> Tạo đợt</button></div>}</div>{hasOpenPeriod && !readOnly && <p className="tn-help">Hãy đóng đợt hiện tại trước khi tạo đợt mới.</p>}{periodError && <p className="ta-error" role="alert">{periodError}</p>}{periods.length === 0 ? <p className="tn-empty">Chưa có đợt nộp.</p> : <div className="tn-period-list">{periods.map((period) => <div className={`tn-period-row ${selectedPeriodId === period.id ? 'is-selected' : ''}`} key={period.id}><button type="button" onClick={() => { selectedPeriodIdRef.current = period.id; setSelectedPeriodId(period.id); setSelectedSubmissionId(''); setSubmissions([]); setPeriodError('') }}><strong>Đợt {period.periodNo}</strong><span>Hạn {formatVietnamDateTime(period.dueAt)} · {period.submissionCount} bài nộp · {period.closedAt ? 'Đã đóng' : 'Đang mở'}</span></button>{!readOnly && !period.closedAt && <button type="button" className="ta-secondary" onClick={() => void closePeriod(period)}>Đóng đợt</button>}</div>)}</div>}</section>
-
-      {selectedPeriodId && <section className="tn-section"><div className="tn-section-heading"><h3>Bài nộp trong đợt</h3><strong>{submissions.length} bài</strong></div>{submissions.length === 0 ? <p className="tn-empty">Chưa có bài nộp trong đợt này.</p> : <div className="tn-submission-list">{submissions.map((submission) => <button type="button" key={submission.id} className={`tn-submission-row ${selectedSubmissionId === submission.id ? 'is-selected' : ''}`} onClick={() => setSelectedSubmissionId(submission.id)}><span><strong>{submission.studentName}</strong><small>{submission.files.length} ảnh · {submissionStatusLabel(submission.status)} · {submission.processingStatus === 'PROCESSED' ? 'Đã có gợi ý AI' : submission.processingStatus === 'FAILED' ? 'AI cần thử lại' : 'AI đang xử lý'}</small></span><Eye size={15} aria-hidden="true" /></button>)}</div>}</section>}
-      {selectedSubmissionId && <NotebookSubmissionReviewPanel submissionId={selectedSubmissionId} readOnly={readOnly} periodClosed={Boolean(selectedPeriod?.closedAt)} onFinalized={() => { void teacherNotebookChecksApi.getDetail(detail.id).then(onRefresh) }} />}
+      <section className="tn-section" id="tn-periods">
+        <div className="tn-section-heading">
+          <div>
+            <h3>Đợt nộp</h3>
+            <p className="tn-help">Xem ảnh vở và nhận xét trong tab <strong>Bài nộp &amp; kết quả</strong>.</p>
+          </div>
+          {!readOnly && detail.status === 'PUBLISHED' && !hasOpenPeriod && (
+            <div className="tn-period-create">
+              <input aria-label="Hạn đóng đợt nộp" type="datetime-local" value={dueAt} onChange={event => setDueAt(event.target.value)} />
+              <button type="button" className="ta-secondary" onClick={() => void createPeriod()}><CalendarPlus size={14} /> Tạo đợt</button>
+            </div>
+          )}
+        </div>
+        {hasOpenPeriod && !readOnly && <p className="tn-help tn-period-hint">Để mở đợt mới, hãy đóng đợt đang nhận bài.</p>}
+        {periodError && <p className="ta-error" role="alert">{periodError}</p>}
+        {periods.length === 0 && <p className="tn-empty">Chưa có đợt nộp.</p>}
+        <div className="tn-period-list">
+          {periods.map(period => (
+            <div className="tn-period-row" key={period.id}>
+              <div className="tn-period-info">
+                <div className="tn-period-title">
+                  <strong>Đợt {period.periodNo}</strong>
+                  <span className={`ta-status tn-period-status ${period.closedAt ? 'ec-status-neutral' : 'ec-status-success'}`}>
+                    {period.closedAt ? 'Đã đóng' : 'Đang mở'}
+                  </span>
+                </div>
+                <span className="tn-period-meta">Hạn {formatVietnamDateTime(period.dueAt)} · {period.submissionCount} bài nộp</span>
+              </div>
+              {!readOnly && !period.closedAt && <button type="button" className="ta-secondary" onClick={() => void closePeriod(period)}>Đóng đợt</button>}
+            </div>
+          ))}
+        </div>
+      </section>
     </section>
   )
 }

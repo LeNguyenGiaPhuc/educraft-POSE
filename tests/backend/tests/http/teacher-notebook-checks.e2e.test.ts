@@ -338,14 +338,7 @@ describe('Teacher Notebook Checks API (E2E)', () => {
       expect(res.body.data).toEqual({ processingStatus: 'PENDING', analysisVersion: 2 });
     });
 
-    it('POST /notebook-submissions/:id/finalize finalizes submission with 200', async () => {
-      vi.spyOn(notebookCheckService, 'finalizeSubmission').mockResolvedValue({
-        id: 'ass-1',
-        submission_id: sampleSubmissionId,
-        teacher_comment: 'Tốt',
-        results: [],
-      } as any);
-
+    it('rejects manual notebook finalization', async () => {
       const res = await request(app)
         .post(`/api/v1/teacher/notebook-submissions/${sampleSubmissionId}/finalize`)
         .set('Cookie', ['educraft_session=mock_cookie'])
@@ -360,8 +353,7 @@ describe('Teacher Notebook Checks API (E2E)', () => {
           teacherComment: 'Tốt',
         });
 
-      expect(res.status).toBe(200);
-      expect(res.body.data.id).toBe('ass-1');
+      expect(res.status).toBe(404);
     });
 
     it('DELETE /notebook-checks/:activityId/reference-files/:fileId deletes file with 200', async () => {

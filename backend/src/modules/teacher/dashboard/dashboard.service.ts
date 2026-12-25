@@ -23,6 +23,7 @@ export const teacherDashboardService = {
       prisma.notebookSubmission.count({
         where: {
           status: { in: ['CURRENT', 'LOCKED'] },
+          processing_status: 'FAILED',
           period: {
             activity: {
               activity: assignedSubject,

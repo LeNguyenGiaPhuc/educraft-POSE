@@ -6,6 +6,7 @@ import { formatVietnamDateTime } from '../../../lib/date/format'
 import { StudentScenarioControl } from '../ScenarioControl'
 import { studentAssignedResultPath, studentNotebookResultPath, studentPracticeHistoryPath } from '../studentNavigation'
 import { filterProfileNotebooks, filterProfilePoints, paginateProgress, profileExerciseType, readProgressFilters } from './profileHelpers'
+import { notebookRefreshDelay } from '../results/notebookRefreshDelay'
 import { summarizeLearning } from './profileSummary'
 import { ProgressChart, type ProgressChartEntry } from './ProgressChart'
 import '../student.css'
@@ -17,7 +18,7 @@ const secondaryKeys = ['type', 'lesson', 'activity', 'range', 'start', 'end', 'p
 export function ProfilePage() {
   const { data: workspace, loading: workspaceLoading, error: workspaceError } = useApiData<StudentWorkspace>('/student/workspace')
   const { data, loading, error } = useApiData<StudentProfile>('/student/profile')
-  const { data: results, loading: resultsLoading, error: resultsError } = useApiData<StudentResults>('/student/results')
+  const { data: results, loading: resultsLoading, error: resultsError } = useApiData<StudentResults>('/student/results', notebookRefreshDelay)
   const [params, setParams] = useSearchParams()
   const history = params.get('class') === 'history' || (!workspace?.current && Boolean(workspace?.history.length))
   const memberships = history ? workspace?.history ?? [] : workspace?.current ? [workspace.current] : []
@@ -130,7 +131,7 @@ export function ProfilePage() {
       <section className="panel profile-details" aria-label="Chi tiết tiến độ">
         <nav className="profile-tabs" aria-label="Nội dung tiến độ">{tabs.map(tab => <button key={tab.id} type="button" aria-pressed={filters.tab === tab.id} onClick={() => changeFilter('tab', tab.id)}>{tab.label}</button>)}</nav>
         <div className="profile-filters">
-          <label className="student-field">{filters.tab === 'notebooks' ? 'Thời gian chốt vở' : 'Thời gian làm bài'}<select value={filters.range} onChange={event => changeFilter('range', event.target.value)}><option value="all">Tất cả thời gian</option><option value="7">7 ngày gần đây</option><option value="30">30 ngày gần đây</option><option value="custom">Tùy chọn ngày</option></select></label>
+          <label className="student-field">{filters.tab === 'notebooks' ? 'Thời gian đánh giá vở' : 'Thời gian làm bài'}<select value={filters.range} onChange={event => changeFilter('range', event.target.value)}><option value="all">Tất cả thời gian</option><option value="7">7 ngày gần đây</option><option value="30">30 ngày gần đây</option><option value="custom">Tùy chọn ngày</option></select></label>
           {filters.tab === 'notebooks' ? <label className="student-field">Chọn hoạt động<select value={filters.activity} onChange={event => changeFilter('activity', event.target.value)}><option value="all">Tất cả hoạt động</option>{[...activities].map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label> : <>
             <label className="student-field">Loại bài<select value={filters.type} onChange={event => changeFilter('type', event.target.value)}><option value="all">Tất cả loại bài</option><option value="QUIZ">Trắc nghiệm</option><option value="WRITTEN">Tự luận ngắn</option></select></label>
             <label className="student-field">Bài học<select value={filters.lesson} onChange={event => changeFilter('lesson', event.target.value)}><option value="all">Tất cả bài học</option>{[...lessons].map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label>
@@ -151,7 +152,7 @@ export function ProfilePage() {
           {resultsLoading ? <p role="status">Đang tải nhận xét vở…</p> : resultsError || !results ? <p role="alert">{resultsError || 'Không tải được nhận xét vở.'}</p> : <>
             {notebookPage.items.length === 0 && !filters.error && <p className="profile-empty">Chưa có nhận xét vở nào phù hợp bộ lọc.</p>}
             <ul className="profile-results">{notebookPage.items.map(item => <li key={item.id} className="profile-result-row">
-              <div><strong>{item.period.activity.activity.title} · Đợt {item.period.period_no}</strong><small>Chốt {formatVietnamDateTime(item.assessment?.reviewed_at)}</small>
+              <div><strong>{item.period.activity.activity.title} · Đợt {item.period.period_no}</strong><small>{item.assessment?.evaluator ? 'Giáo viên' : 'AI'} · {formatVietnamDateTime(item.assessment?.reviewed_at)}</small>
                 <div className="profile-notebook-counts">{[{ id: 'RECORDED', label: 'Đã ghi nhận' }, { id: 'NEEDS_SUPPLEMENTATION', label: 'Cần bổ sung' }, { id: 'UNDETERMINED', label: 'Chưa xác định' }].map(status => <span key={status.id}>{status.label}: {item.assessment?.results.filter(row => row.status === status.id).length ?? 0}</span>)}</div>
                 {item.assessment?.teacher_comment && <p>{item.assessment.teacher_comment}</p>}
               </div><Link className="student-source" to={studentNotebookResultPath({ ...scope, submissionId: item.id })}>Xem kết quả</Link>

@@ -132,7 +132,7 @@ describe('teacher notebook checks API', () => {
     expect(fetch).toHaveBeenCalledWith('/api/v1/teacher/notebook-checks/activity%2Fid/reference-files/file%2Fid/download', expect.objectContaining({ credentials: 'include' }))
   })
 
-  it('loads review, analysis and finalizes every criterion', async () => {
+  it('loads review and analysis and retries failed processing', async () => {
     stubJson({
       id: 'submission-id',
       status: 'LOCKED',
@@ -152,12 +152,9 @@ describe('teacher notebook checks API', () => {
     expect(review.criteria).toHaveLength(1)
 
     await teacherNotebookChecksApi.getAnalysis('submission/id')
-    await teacherNotebookChecksApi.finalize('submission/id', {
-      results: [{ criterionId: 'criterion-id', status: 'RECORDED', note: 'Đủ ý' }],
-      teacherComment: 'Tốt',
-    })
+    await teacherNotebookChecksApi.retryAnalysis('submission/id')
 
     expect(fetch).toHaveBeenNthCalledWith(2, '/api/v1/teacher/notebook-submissions/submission%2Fid/analysis', expect.objectContaining({ credentials: 'include' }))
-    expect(fetch).toHaveBeenNthCalledWith(3, '/api/v1/teacher/notebook-submissions/submission%2Fid/finalize', expect.objectContaining({ method: 'POST' }))
+    expect(fetch).toHaveBeenNthCalledWith(3, '/api/v1/teacher/notebook-submissions/submission%2Fid/analysis/retry', expect.objectContaining({ method: 'POST' }))
   })
 })

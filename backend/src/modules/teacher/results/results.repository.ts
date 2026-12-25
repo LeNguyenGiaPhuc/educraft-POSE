@@ -6,6 +6,11 @@ import { createActivityFilter, toNumber } from './results-query.helpers.js';
 
 const exerciseStatuses = new Set(['PENDING', 'PROCESSING', 'GRADED', 'FAILED']);
 const notebookStatuses = new Set(['CURRENT', 'LOCKED', 'FINALIZED']);
+const processingStatuses = new Set(['PENDING', 'PROCESSING', 'PROCESSED', 'FAILED']);
+
+function notebookStatus(row: { status: string; processing_status: string }) {
+  return row.status === 'FINALIZED' ? row.status : row.processing_status;
+}
 
 export interface SubmissionSummary {
   id: string;
@@ -67,7 +72,7 @@ function createNotebookSubmissionWhere(
   classroomSubjectId: string,
   query: SubmissionQuery
 ): Prisma.NotebookSubmissionWhereInput | null {
-  if (query.status && !notebookStatuses.has(query.status)) {
+  if (query.status && !notebookStatuses.has(query.status) && !processingStatuses.has(query.status)) {
     return null;
   }
 
@@ -84,7 +89,12 @@ function createNotebookSubmissionWhere(
   }
 
   if (query.status) {
-    where.status = query.status as SubmissionStatus;
+    if (processingStatuses.has(query.status)) {
+      where.processing_status = query.status as 'PENDING' | 'PROCESSING' | 'PROCESSED' | 'FAILED';
+      where.status = { not: 'FINALIZED' };
+    } else {
+      where.status = query.status as SubmissionStatus;
+    }
   }
 
   return where;
@@ -189,6 +199,8 @@ export const resultsRepository = {
             id: true,
             submitted_at: true,
             status: true,
+            processing_status: true,
+            aiDraft: { select: { generated_at: true } },
             assessment: {
               select: {
                 reviewed_at: true,
@@ -254,9 +266,9 @@ export const resultsRepository = {
           fullName: row.student.full_name,
         },
         submittedAt: row.submitted_at.toISOString(),
-        status: row.status,
+        status: notebookStatus(row),
         score: null,
-        gradedAt: toIso(row.assessment?.reviewed_at ?? null),
+        gradedAt: toIso(row.assessment?.reviewed_at ?? row.aiDraft?.generated_at ?? null),
         isCurrentMember: currentStudentIds.has(row.student.id),
       });
     }
@@ -447,6 +459,8 @@ export const resultsRepository = {
           id: true,
           submitted_at: true,
           status: true,
+          processing_status: true,
+          aiDraft: { select: { generated_at: true } },
           assessment: { select: { reviewed_at: true } },
           student: {
             select: {
@@ -462,7 +476,8 @@ export const resultsRepository = {
       for (const submission of submissions) {
         submissionsByStudent.set(submission.student.id, submission);
         const isCurrentMember = currentStudents.has(submission.student.id);
-        if (!query.status || query.status === submission.status) {
+        const status = notebookStatus(submission);
+        if (!query.status || query.status === status || query.status === submission.status) {
           items.push({
             id: submission.id,
             submissionId: submission.id,
@@ -475,9 +490,9 @@ export const resultsRepository = {
               fullName: submission.student.full_name,
             },
             submittedAt: submission.submitted_at.toISOString(),
-            status: submission.status,
+            status,
             score: null,
-            gradedAt: toIso(submission.assessment?.reviewed_at ?? null),
+            gradedAt: toIso(submission.assessment?.reviewed_at ?? submission.aiDraft?.generated_at ?? null),
             isCurrentMember,
           });
         }
@@ -616,6 +631,10 @@ export const resultsRepository = {
         updated_at: true,
         status: true,
         processing_status: true,
+        analysis_version: true,
+        analysis_requested_at: true,
+        aiDraft: { select: { analysis_version: true, generated_at: true, suggestions: true, ocr_text: true } },
+        files: { orderBy: { sort_order: 'asc' }, select: { id: true, sort_order: true } },
         student: {
           select: {
             id: true,

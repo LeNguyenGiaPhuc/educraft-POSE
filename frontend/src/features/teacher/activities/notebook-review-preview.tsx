@@ -4,7 +4,8 @@ import '../../../index.css'
 import '../../../design-system/foundation.css'
 import './activities.css'
 import './activities-studio.css'
-import { NotebookSubmissionReviewPanel } from './NotebookSubmissionReviewPanel'
+import { NotebookResultDetail } from '../submissions/SubmissionsPage'
+import type { TeacherNotebookResult } from '../../../lib/api/teacher/results'
 
 const fixture = {
   id: 'fixture-submission',
@@ -72,7 +73,14 @@ export function Preview() {
   return (
     <main className="role-teacher page-content ta-page tn-review-preview">
       <p className="tn-review-preview-label">Development fixture · Review Desk · dữ liệu mô phỏng</p>
-      <NotebookSubmissionReviewPanel submissionId="fixture-submission" readOnly={false} periodClosed={false} />
+      <NotebookResultDetail readOnly={false} onRetry={() => {}} result={{
+        id: fixture.id, activity: { title: 'Kiểm tra vở' }, student: { fullName: fixture.student.full_name },
+        period: { periodNo: fixture.period.period_no }, submittedAt: fixture.submitted_at,
+        files: fixture.files.map(file => ({ id: file.id, sortOrder: file.sort_order })),
+        processingStatus: 'PROCESSED', assessment: null, ocrText: fixture.aiDraft.ocr_text,
+        criteria: fixture.period.activity.criteria,
+        feedback: fixture.aiDraft.suggestions.map(item => ({ ...item, criterion: { id: item.criterion_id } })),
+      } as unknown as TeacherNotebookResult} />
     </main>
   )
 }

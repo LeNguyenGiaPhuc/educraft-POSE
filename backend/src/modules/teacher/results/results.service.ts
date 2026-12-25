@@ -1,3 +1,5 @@
+import { notebookSubmissionRepository } from '../notebook-checks/notebook-submission.repository.js';
+import { notebookFeedback } from '../../notebook-feedback.js';
 import { BadRequestError, NotFoundError } from '../../../shared/errors/app-error.js';
 import { requireAssignedSubject, assertCurrentSummaryContext } from '../access/teacher-subject.policy.js';
 import type { AssignedSubjectContext } from '../access/teacher-subject.policy.js';
@@ -130,6 +132,7 @@ function mapExerciseResult(submission: ExerciseSubmissionResult) {
 function mapNotebookResult(submission: NotebookSubmissionResult) {
   const activity = submission.period.activity.activity;
   const classroomSubject = activity.classroomSubject;
+  const feedback = submission.assessment ? null : notebookFeedback(submission, submission.period.activity.criteria);
   const assessment = submission.assessment
     ? {
         id: submission.assessment.id,
@@ -192,6 +195,9 @@ function mapNotebookResult(submission: NotebookSubmissionResult) {
     updatedAt: submission.updated_at.toISOString(),
     status: submission.status,
     processingStatus: submission.processing_status,
+    files: submission.files.map(file => ({ id: file.id, sortOrder: file.sort_order })),
+    ocrText: feedback ? submission.aiDraft?.ocr_text : null,
+    feedback: feedback?.results ?? null,
     criteria: submission.period.activity.criteria.map((criterion) => ({
       id: criterion.id,
       content: criterion.content,
@@ -272,6 +278,10 @@ export const resultsService = {
     }
 
     await requireAssignedSubject(actorId, submission.period.activity.activity.classroom_subject_id);
+    if (submission.status !== 'FINALIZED' &&
+        submission.processing_status === 'PENDING' && !submission.analysis_requested_at) {
+      await notebookSubmissionRepository.ensurePendingAnalysisJob(submission.id, submission.analysis_version);
+    }
     return mapNotebookResult(submission);
   },
 
