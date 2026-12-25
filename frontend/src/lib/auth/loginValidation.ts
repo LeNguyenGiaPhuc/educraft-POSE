@@ -7,7 +7,7 @@ export function validateLoginCredentials(username: string, password: string): Lo
   const errors: LoginValidationErrors = {}
 
   if (!username.trim()) {
-    errors.username = 'Vui lòng nhập tên đăng nhập.'
+    errors.username = 'Vui lòng nhập tên đăng nhập hoặc email.'
   }
 
   if (!password) {

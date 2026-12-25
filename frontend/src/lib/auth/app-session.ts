@@ -40,3 +40,8 @@ export async function loginWithBackend(username: string, password: string): Prom
   const apiUser = await authApi.login(username, password)
   return toAppUser(apiUser)
 }
+
+export async function loginWithGoogle(credential: string): Promise<AppUser> {
+  const apiUser = await authApi.loginWithGoogle(credential)
+  return toAppUser(apiUser)
+}

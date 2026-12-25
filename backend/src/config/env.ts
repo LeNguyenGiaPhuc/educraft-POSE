@@ -31,6 +31,7 @@ const envSchema = z.object({
     }, 'FRONTEND_ORIGINS must contain valid HTTP(S) origins'),
   SESSION_COOKIE_NAME: z.string().trim().min(1).regex(/^[A-Za-z0-9_-]+$/).default('educraft_session'),
   SESSION_MAX_AGE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+  GOOGLE_CLIENT_ID: z.preprocess(emptyStringAsUndefined, z.string().trim().min(1).optional()),
   ROSTER_TOKEN_SECRET: z.string().trim().min(32, 'ROSTER_TOKEN_SECRET must contain at least 32 characters'),
   AI_PROVIDER: z.enum(['disabled', 'gemini']).default('disabled'),
   GEMINI_API_KEY: z.preprocess(emptyStringAsUndefined, z.string().trim().min(1).optional()),

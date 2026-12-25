@@ -4,7 +4,7 @@ import { RoleLayout } from './components/RoleLayout'
 import { PageTitle } from './components/PageTitle'
 import { navigation } from './data/navigation'
 import { authApi } from './lib/api/auth'
-import { loginWithBackend, resolveInitialSession, type AppUser, type Role } from './lib/auth/app-session'
+import { loginWithBackend, loginWithGoogle, resolveInitialSession, type AppUser, type Role } from './lib/auth/app-session'
 import { AdminOverviewPage } from './features/admin/overview/AdminOverviewPage'
 import { TeacherOverviewPage } from './features/teacher/overview/TeacherOverviewPage'
 import { teacherRouteElements } from './features/teacher/routes'
@@ -37,6 +37,11 @@ function App() {
     setUser(nextUser)
   }
 
+  async function signInWithGoogle(credential: string) {
+    const nextUser = await loginWithGoogle(credential)
+    setUser(nextUser)
+  }
+
   async function signOut() {
     await authApi.logout().catch(() => undefined)
     setUser(null)
@@ -50,7 +55,7 @@ function App() {
     <BrowserRouter>
       <PageTitle />
       <Routes>
-        <Route path="/" element={user ? <Navigate to={`/${user.role}`} replace /> : <LandingPage onApiSignIn={signInWithApi} />} />
+        <Route path="/" element={user ? <Navigate to={`/${user.role}`} replace /> : <LandingPage onApiSignIn={signInWithApi} onGoogleSignIn={signInWithGoogle} />} />
         <Route path="/login" element={<Navigate to={user ? `/${user.role}` : '/?login=1'} replace />} />
         {(['admin', 'teacher', 'student'] as Role[]).map((role) => (
           <Route

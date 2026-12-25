@@ -3,7 +3,7 @@ import { env } from '../../config/env.js';
 import { authService } from './auth.service.js';
 import { sessionService } from './session.service.js';
 import { sendSuccess } from '../../shared/http/response.js';
-import { loginSchema, changePasswordSchema } from './auth.schemas.js';
+import { loginSchema, googleLoginSchema, changePasswordSchema } from './auth.schemas.js';
 import { UnauthorizedError } from '../../shared/errors/app-error.js';
 
 function getAuthenticatedUser(req: Request) {
@@ -14,33 +14,44 @@ function getAuthenticatedUser(req: Request) {
 }
 
 export class AuthController {
+  async googleLogin(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { credential } = googleLoginSchema.parse(req.body);
+      const { user, rawToken, expiresAt } = await authService.loginWithGoogle(credential);
+      this.sendLoginResponse(res, user, rawToken, expiresAt);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async login(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const validated = loginSchema.parse(req.body);
       const { user, rawToken, expiresAt } = await authService.login(validated);
-
-      // Set secure HttpOnly cookie with rawToken (Postgres stores only SHA-256 hash)
-      res.cookie(env.SESSION_COOKIE_NAME, rawToken, {
-        httpOnly: true,
-        secure: env.isProduction,
-        sameSite: 'lax',
-        expires: expiresAt,
-        path: '/',
-      });
-
-      sendSuccess(res, {
-        user: {
-          id: user.id,
-          username: user.username,
-          fullName: user.fullName,
-          role: user.role,
-          contact: user.contact,
-          mustChangePassword: user.mustChangePassword,
-        },
-      });
+      this.sendLoginResponse(res, user, rawToken, expiresAt);
     } catch (err) {
       next(err);
     }
+  }
+
+  private sendLoginResponse(res: Response, user: { id: string; username: string; fullName: string; role: string; contact: string | null; mustChangePassword: boolean }, rawToken: string, expiresAt: Date): void {
+    res.cookie(env.SESSION_COOKIE_NAME, rawToken, {
+      httpOnly: true,
+      secure: env.isProduction,
+      sameSite: 'lax',
+      expires: expiresAt,
+      path: '/',
+    });
+    sendSuccess(res, {
+      user: {
+        id: user.id,
+        username: user.username,
+        fullName: user.fullName,
+        role: user.role,
+        contact: user.contact,
+        mustChangePassword: user.mustChangePassword,
+      },
+    });
   }
 
   async logout(req: Request, res: Response, next: NextFunction): Promise<void> {
