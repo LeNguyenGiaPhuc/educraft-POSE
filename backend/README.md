@@ -1,5 +1,13 @@
 # EduCraft database
 
+## Đăng nhập Google
+
+Tạo OAuth client loại **Web application** trong Google Cloud Console, thêm địa chỉ frontend vào **Authorized JavaScript origins**, rồi đặt client ID vào `GOOGLE_CLIENT_ID` trong `backend/.env` và `VITE_GOOGLE_CLIENT_ID` trong `frontend/.env`. Hai giá trị phải giống nhau; khởi động lại backend và Vite sau khi đổi cấu hình. Với bản triển khai, cấu hình biến môi trường tương ứng trên cả hai dịch vụ và build lại frontend.
+
+Đăng nhập bằng mật khẩu ưu tiên tên đăng nhập đã có, kể cả tên dạng email. Nếu tên đăng nhập không khớp, email liên hệ chỉ được dùng khi khớp đúng một tài khoản.
+
+Google Sign-In dùng email Google đã xác minh để tìm **đúng một** tài khoản EduCraft đang hoạt động có `contact` là email đó. Tài khoản phải được quản trị viên tạo trước; liên hệ bằng số điện thoại không dùng được cách này. Với email ngoài `gmail.com`, Google Workspace cần cung cấp `hd` khớp miền email. Hệ thống không tự tạo tài khoản qua Google.
+
 ## AI tạo hoạt động
 
 Các chức năng AI dùng Gemini khi `AI_PROVIDER=gemini` và có `GEMINI_API_KEY`. Mỗi chức năng có system prompt riêng trong module tương ứng; dữ liệu bài học, yêu cầu giáo viên và tiêu chí chấm luôn được gửi ở user content.

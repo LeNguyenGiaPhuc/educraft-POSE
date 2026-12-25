@@ -9,6 +9,7 @@ import './landing.css'
 
 type Props = {
   onApiSignIn: (username: string, password: string) => Promise<void>
+  onGoogleSignIn: (credential: string) => Promise<void>
 }
 
 function OrigamiFlight() {
@@ -89,7 +90,7 @@ function PaperWorld() {
   )
 }
 
-export function LandingPage({ onApiSignIn }: Props) {
+export function LandingPage({ onApiSignIn, onGoogleSignIn }: Props) {
   const [searchParams, setSearchParams] = useSearchParams()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const heroRef = useRef<HTMLElement>(null)
@@ -185,7 +186,7 @@ export function LandingPage({ onApiSignIn }: Props) {
         <button className="landing-login-close" type="button" aria-label="Đóng đăng nhập" onClick={() => dialogRef.current?.close()}>
           <X size={22} aria-hidden="true" />
         </button>
-        <LoginForm onApiSignIn={onApiSignIn} />
+        <LoginForm onApiSignIn={onApiSignIn} onGoogleSignIn={onGoogleSignIn} isOpen={loginOpen} />
       </dialog>
     </div>
   )

@@ -4,6 +4,7 @@ import { createApp } from '../../../../backend/src/app.js';
 import { prisma } from '../../../../backend/src/lib/prisma.js';
 import { passwordService } from '../../../../backend/src/modules/auth/password.service.js';
 import { sessionService } from '../../../../backend/src/modules/auth/session.service.js';
+import { authService } from '../../../../backend/src/modules/auth/auth.service.js';
 import type { UserRole, AccountStatus } from '@prisma/client';
 
 describe('Auth API (E2E)', () => {
@@ -74,7 +75,7 @@ describe('Auth API (E2E)', () => {
 
       expect(res.status).toBe(401);
       expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
-      expect(res.body.error.message).toBe('Tên đăng nhập hoặc mật khẩu không chính xác');
+      expect(res.body.error.message).toBe('Tên đăng nhập, email hoặc mật khẩu không chính xác');
     });
 
     it('returns the same 401 INVALID_CREDENTIALS when user does not exist', async () => {
@@ -87,7 +88,7 @@ describe('Auth API (E2E)', () => {
 
       expect(res.status).toBe(401);
       expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
-      expect(res.body.error.message).toBe('Tên đăng nhập hoặc mật khẩu không chính xác');
+      expect(res.body.error.message).toBe('Tên đăng nhập, email hoặc mật khẩu không chính xác');
     });
 
     it('returns the same 401 INVALID_CREDENTIALS when user is INACTIVE', async () => {
@@ -111,6 +112,30 @@ describe('Auth API (E2E)', () => {
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_ERROR');
     });
+  });
+
+  it('sets the same session cookie after Google login', async () => {
+    vi.spyOn(authService, 'loginWithGoogle').mockResolvedValue({
+      user: {
+        id: mockUser.id,
+        username: mockUser.username,
+        fullName: mockUser.full_name,
+        role: mockUser.role,
+        status: 'ACTIVE',
+        contact: mockUser.contact,
+        mustChangePassword: false,
+        sessionId: '',
+      },
+      rawToken: 'google-session-token',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const res = await request(app).post('/api/v1/auth/google').send({ credential: 'id-token' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.user.username).toBe(mockUser.username);
+    expect(res.headers['set-cookie']).toEqual(expect.arrayContaining([expect.stringContaining('educraft_session=google-session-token')]));
+    expect(JSON.stringify(res.body)).not.toContain('google-session-token');
   });
 
   describe('GET /api/v1/auth/me', () => {

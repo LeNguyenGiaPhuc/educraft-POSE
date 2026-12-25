@@ -24,6 +24,14 @@ export const authApi = {
     return response.data.user
   },
 
+  async loginWithGoogle(credential: string): Promise<ApiUser> {
+    const response = await apiRequest<AuthResponse>('/auth/google', {
+      method: 'POST',
+      body: { credential },
+    })
+    return response.data.user
+  },
+
   async me(): Promise<ApiUser> {
     const response = await apiRequest<AuthResponse>('/auth/me')
     return response.data.user

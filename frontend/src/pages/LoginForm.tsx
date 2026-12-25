@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { ConnectedAction } from '../design-system/ConnectedAction'
 import { Feedback } from '../design-system/Feedback'
@@ -8,15 +8,89 @@ import { validateLoginCredentials, type LoginValidationErrors } from '../lib/aut
 
 type Props = {
   onApiSignIn: (username: string, password: string) => Promise<void>
+  onGoogleSignIn: (credential: string) => Promise<void>
+  isOpen?: boolean
 }
 
-export function LoginForm({ onApiSignIn }: Props) {
+type GoogleIdentity = {
+  accounts: {
+    id: {
+      initialize: (options: { client_id: string; callback: (response: { credential: string }) => void }) => void
+      renderButton: (element: HTMLElement, options: { theme: string; size: string; width: number; text: string; shape: string; locale: string }) => void
+    }
+  }
+}
+
+declare global {
+  interface Window { google?: GoogleIdentity }
+}
+
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim()
+
+export function LoginForm({ onApiSignIn, onGoogleSignIn, isOpen = true }: Props) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<LoginValidationErrors>({})
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const googleButtonRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!googleClientId || !isOpen) return
+    let active = true
+    let initialized = false
+    let renderedWidth = 0
+    const render = () => {
+      if (!active || !googleButtonRef.current || !window.google) return
+      const width = Math.min(400, Math.floor(googleButtonRef.current.clientWidth))
+      if (width < 200 || width === renderedWidth) return
+      if (!initialized) {
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: ({ credential }) => {
+            if (!active) return
+            setFormError('')
+            setIsSubmitting(true)
+            void onGoogleSignIn(credential).catch((error: unknown) => {
+              if (active) setFormError(error instanceof ApiError ? error.message : 'Đăng nhập Google không thành công. Vui lòng thử lại.')
+            }).finally(() => {
+              setIsSubmitting(false)
+            })
+          },
+        })
+        initialized = true
+      }
+      googleButtonRef.current.replaceChildren()
+      window.google.accounts.id.renderButton(googleButtonRef.current, {
+        theme: 'outline', size: 'large', width, text: 'signin_with', shape: 'rectangular', locale: 'vi',
+      })
+      renderedWidth = width
+    }
+
+    const resizeObserver = new ResizeObserver(render)
+    if (googleButtonRef.current) resizeObserver.observe(googleButtonRef.current)
+    const script = document.querySelector<HTMLScriptElement>('script[data-google-identity]') ?? document.createElement('script')
+    const handleScriptError = () => {
+      if (active) setFormError('Không tải được nút đăng nhập Google. Vui lòng thử lại sau.')
+      script.remove()
+    }
+    if (window.google) render()
+    else script.addEventListener('load', render)
+    script.addEventListener('error', handleScriptError)
+    if (!script.isConnected) {
+      script.src = 'https://accounts.google.com/gsi/client'
+      script.async = true
+      script.dataset.googleIdentity = 'true'
+      document.head.appendChild(script)
+    }
+    return () => {
+      active = false
+      resizeObserver.disconnect()
+      script.removeEventListener('load', render)
+      script.removeEventListener('error', handleScriptError)
+    }
+  }, [isOpen, onGoogleSignIn])
 
   function clearError(field: keyof LoginValidationErrors) {
     setFieldErrors((current) => ({ ...current, [field]: undefined }))
@@ -55,9 +129,9 @@ export function LoginForm({ onApiSignIn }: Props) {
       <form onSubmit={submit} noValidate>
         <Field
           id="username"
-          label="Tên đăng nhập"
+          label="Tên đăng nhập hoặc email"
           autoComplete="username"
-          placeholder="Nhập tên đăng nhập"
+          placeholder="Nhập tên đăng nhập hoặc email đã lưu"
           value={username}
           error={fieldErrors.username}
           disabled={isSubmitting}
@@ -102,6 +176,19 @@ export function LoginForm({ onApiSignIn }: Props) {
           {isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </ConnectedAction>
       </form>
+      <div className="auth-google-login">
+        <div className="auth-login-divider">hoặc</div>
+        {googleClientId ? (
+          <div ref={googleButtonRef} className="auth-google-button" />
+        ) : (
+          <>
+            <button className="auth-google-unavailable" type="button" disabled aria-describedby="google-login-status">
+              Đăng nhập bằng Google
+            </button>
+            <p className="auth-google-status" id="google-login-status">Google Auth chưa được cấu hình trên máy này.</p>
+          </>
+        )}
+      </div>
     </div>
   )
 }

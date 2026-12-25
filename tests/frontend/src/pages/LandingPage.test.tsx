@@ -7,7 +7,7 @@ describe('LandingPage', () => {
   it('keeps one entry point and includes the complete login form', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
-        <LandingPage onApiSignIn={async () => {}} />
+        <LandingPage onApiSignIn={async () => {}} onGoogleSignIn={async () => {}} />
       </MemoryRouter>,
     )
 
